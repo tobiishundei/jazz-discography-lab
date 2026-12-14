@@ -1,0 +1,55 @@
+.management-table th:nth-child(3),.management-table th:nth-child(4),.management-table td:nth-child(3),.management-table td:nth-child(4){text-align:right;white-space:nowrap}.management-table td:last-child{min-width:100px}.management-table td:last-child:has(details[open]){min-width:300px}.management-busy{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:6px}.management-spinner{width:32px;height:32px;flex-shrink:0;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:management-spin 1s linear infinite}@keyframes management-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.management-spinner{animation:none}}button:disabled{opacity:.6;cursor:wait}
+
+/* Local source-management layout (compatible with the existing CSP). */
+.final-management-table {table-layout:fixed; min-width:900px}
+.final-management-table th:not(:first-child), .final-management-table tr[data-name] td:not(:first-child) {white-space:nowrap}
+.final-management-table tr[data-name] td:first-child {overflow-wrap:anywhere}
+.final-management-table .source-detail-row[hidden] {display:none!important}
+.final-management-table .source-detail-row td {white-space:normal;min-width:0;text-align:left}
+.source-detail-panel {overflow-wrap:anywhere}
+.source-actions {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
+.source-actions form {margin:0}
+.source-delete-area {border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+.source-delete-button {border-color:#b65c5c;color:var(--text)}
+.final-management-table col:nth-child(1){width:34%}
+.final-management-table col:nth-child(2){width:12%}
+.final-management-table col:nth-child(3){width:11%}
+.final-management-table col:nth-child(4){width:11%}
+.final-management-table col:nth-child(5){width:13%}
+.final-management-table col:nth-child(6){width:9%}
+.final-management-table col:nth-child(7){width:10%}
+
+.final-management-table th:not(:first-child){white-space:normal;overflow-wrap:anywhere}
+.final-management-table tr[data-name] td:nth-child(5){white-space:normal}
+.final-management-table .source-detail-row td{white-space:normal}
+
+/* HTML import assistance; native file selection remains available without JS. */
+.html-location h3 {margin-top:0}
+.html-location code {overflow-wrap:anywhere;white-space:normal}
+.html-location [role=status]:empty,.html-drop-zone [role=status]:empty {display:none}
+.html-drop-zone {border:1px dashed var(--line);border-radius:6px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+.html-drop-zone.drag-over {border-color:var(--accent);background:var(--panel);outline:2px solid var(--accent)}
+.html-drop-zone label {display:block;margin-bottom:6px}
+.html-drop-zone .localized-file {margin:8px 0}
+.html-drop-zone #html-drop-hint {margin-top:0;font-weight:600}
+.original-preservation {overflow-wrap:anywhere}
+.original-preservation label {display:block}
+
+/* Keep the source folder and file input within one compact visual group. */
+.html-import-group {border:1px solid var(--line);border-radius:6px;padding:12px;min-width:0}
+.html-import-group .html-location {margin:0;padding:0;border:0}
+.html-import-group .html-location p {margin:6px 0}
+.html-import-group .html-location .source-actions {gap:8px;margin:6px 0}
+.html-import-group .html-drop-zone {margin:8px 0 0}
+.folder-feedback:empty {display:none}
+.archive-location {min-width:0;overflow-wrap:anywhere}
+.archive-location dl {margin:8px 0}
+.archive-location dt {font-weight:600;margin-top:8px}
+.archive-location dd {margin:4px 0}
+.archive-location code {white-space:normal;overflow-wrap:anywhere;word-break:normal}
+
+.management-busy-content{min-width:0;flex:1;overflow-wrap:anywhere}
+.management-progress-stages{list-style:none;padding:0;margin:.7rem 0}
+.management-progress-stages li{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;padding:.35rem 0;border-bottom:1px solid var(--line)}
+.management-progress-stages li[data-state="running"]{font-weight:bold}
+.management-progress-stages li[data-state="pending"],.management-progress-stages li[data-state="skipped"]{opacity:.75}

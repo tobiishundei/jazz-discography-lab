@@ -1,0 +1,26 @@
+[project]
+name = "jazz-discography-lab"
+version = "0.1.0"
+requires-python = ">=3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "flask>=3.1,<4",
+    "jsonschema>=4.26.0",
+    "lxml>=6.2.1",
+    "werkzeug>=3.1.9,<4",
+]
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["jdl*", "common_json*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"common_json" = ["schemas/*.json"]
+"jdl.web" = ["locales/*.json", "templates/*.html", "static/css/*.css", "static/js/*.js"]
+"jdl.storage" = ["*.sql"]

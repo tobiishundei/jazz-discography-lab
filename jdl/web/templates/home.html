@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if pending %}
+<h1>{{ pending }}</h1><p>{{ t("home.pending") }}</p>
+{% else %}
+<div class="home-page">
+<h1>jazz-discography-lab</h1>
+<p class="muted">Discography Research Environment</p>
+<p>{{ t("home.intro") }}</p>
+{% if not overview.registered %}
+<section class="panel home-notice"><h2>{{ ui_icon('database') }} {{ t("home.empty_title") }}</h2><p>{{ t("home.empty_body") }}</p><a href="{{ url_for('web.sources_view') }}">{{ t("home.sources_link") }}</a>{{ source_flow() }}<ol><li>{{ t("home.step1") }}</li><li>{{ t("home.step2") }}</li><li>{{ t("home.step3") }}</li><li>{{ t("home.step4") }}</li><li>{{ t("home.step5") }}</li></ol></section>
+{% elif not overview.enabled %}
+<section class="panel home-notice"><h2>{{ ui_icon('eye-off') }} {{ t("home.disabled_title") }}</h2><p>{{ t("home.disabled_body") }}</p><a href="{{ url_for('web.sources_view') }}">{{ t("home.sources_link") }}</a></section>
+{% endif %}
+<h2>{{ t("home.overview") }}</h2>
+<div class="metrics home-metrics">
+{% for label,count,section in [(t("home.active"),overview.enabled,'sources'),(t("research.heading_count"),overview.sessions,'sessions'),(t("nav.recordings"),overview.recordings,'recordings'),(t("home.names"),overview.personnel,'personnel')] %}
+<a class="panel home-card" href="{{ url_for('web.sources_view') if section == 'sources' else url_for('web.pending',section=section,page=1) }}"><span>{{ ui_icon({'sources':'database','sessions':'heading','recordings':'recording','personnel':'person'}[section]) }} {{ label }}</span><strong class="count">{{ '{:,}'.format(count) }}</strong></a>
+{% endfor %}
+</div>
+<p class="muted">{{ t("home.counts_note") }}</p>
+<h2>{{ t("home.start") }}</h2>
+<div class="home-search-grid">
+{% for section,label,description in [('sessions',t("home.sessions_search"),t("home.sessions_desc")),('recordings',t("home.recordings_search"),t("home.recordings_desc")),('personnel',t("home.personnel_search"),t("home.personnel_desc"))] %}
+<a class="panel home-card" href="{{ url_for('web.pending',section=section) }}"><h3>{{ ui_icon({'sessions':'session','recordings':'recording','personnel':'person'}[section]) }} {{ label }}</h3><p>{{ description }}</p><span>{{ t("home.search_link", label=label) }}</span></a>
+{% endfor %}
+<a class="panel home-card" href="{{ url_for('web.review_view') }}"><h3>{{ ui_icon('info') }} {{ t('review.title') }}</h3><p>{{ t('home.review_desc') }}</p><span>{{ t('home.search_link',label=t('review.title')) }}</span></a>
+</div>
+<h2>{{ t("home.manage") }}</h2>
+<div class="home-search-grid">
+<a class="panel home-card" href="{{ url_for('web.sources_view') }}"><h3>{{ ui_icon('database') }} {{ t("nav.sources") }}</h3><p>{{ t("home.manage_desc") }}</p><p>{{ t("home.source_counts", registered=overview.registered, enabled=overview.enabled, disabled=overview.disabled) }}</p><span>{{ t("home.sources_link") }} →</span></a>
+<a class="panel home-card" href="{{ url_for('web.dictionary_view') }}"><h3>{{ ui_icon('book') }} {{ t('nav.dictionaries') }}</h3><p>{{ t('home.dictionary_desc') }}</p><div class="home-dictionary-types">{% for icon,key in [('music','dictionary.title'),('list-music','dictionary.modifier_role_title'),('contact','dictionary.modifier_person_title')] %}<div>{{ ui_icon(icon) }} {{ t(key) }}</div>{% endfor %}</div><span>{{ t('home.search_link',label=t('nav.dictionaries')) }}</span></a>
+</div>
+<h2>{{ t("home.guide") }}</h2>
+<section class="panel home-guide">
+<details><summary>{{ t("home.guide_import") }}</summary><p>{{ t("home.guide_import_body") }}</p></details>
+<details><summary>{{ t("home.guide_search") }}</summary><p>{{ t("home.guide_search_body") }}</p><ul><li>{{ t("home.example1") }}</li><li>{{ t("home.example2") }}</li><li>{{ t("home.example3") }}</li></ul><p>{{ t("home.example_note") }}</p></details>
+<details><summary>{{ t("home.guide_data") }}</summary><p>{{ t("home.guide_data_body") }}</p></details>
+<details><summary>{{ t("home.guide_dictionary") }}</summary><p>{{ t("home.guide_dictionary_body") }}</p></details>
+<details><summary>{{ t("home.guide_backup") }}</summary><p>{{ t("home.guide_backup_body") }}</p></details>
+</section>
+<p class="muted home-version">jazz-discography-lab v0.1.0 · Apache License 2.0</p>
+</div>
+{% endif %}
+{% endblock %}

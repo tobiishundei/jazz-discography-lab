@@ -1,0 +1,11 @@
+<div class="management-busy" hidden>
+  <span class="management-spinner" aria-hidden="true"></span>
+  <div class="management-busy-content">
+    <strong data-busy-text role="status"></strong><p data-busy-file></p>
+    <p data-busy-elapsed>{{ t('management.elapsed') }}<span data-busy-seconds>0</span>{{ t('management.seconds') }}</p>
+    <ol data-progress-stages hidden class="management-progress-stages"></ol>
+    <p data-progress-status role="status" class="muted" hidden></p>
+    <small data-busy-wait>{{ t('management.waiting_for_a_response_do_not_close_this_page_until_the_operation_finishes') }}</small>
+    <p data-progress-recovery hidden><a href="/sources">{{ t('management.return_to_source_management') }}</a></p>
+  </div>
+</div>

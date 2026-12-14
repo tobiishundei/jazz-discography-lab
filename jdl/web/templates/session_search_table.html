@@ -1,0 +1,10 @@
+<p class="muted">{{ t("research.session_order") }}</p>
+<p class="muted">{{ t("date.order_note") }}</p>
+<div class="session-scroll"><table class="research-table session-results session-only-results"><thead><tr><th>{{ t("research.date") }}</th><th>{{ t("research.place") }}</th><th>{{ t("research.session_name") }}</th><th>{{ t("research.count") }}</th><th>{{ t("research.subject") }}</th></tr></thead><tbody>
+{% for item in result.items %}<tr >
+<td class="date-place-cell">{% for f in unique_date_places(item.date_place_sources) %}<div>{{ date_label(f) }}{% if f.release_date_raw %}<small class="date-release-note">{{ release_date_label(f) }}</small>{% endif %}</div>{% else %}{{ t("research.missing") }}{% endfor %}</td>
+<td class="date-place-cell">{% for f in unique_date_places(item.date_place_sources) %}<div>{{ place_label(f) }}</div>{% else %}{{ t("research.missing") }}{% endfor %}</td>
+<td><a href="{{ url_for('web.detail_page',section='sessions',record_id=item.record_id,source_id=item.source_document_id,artifact=item.common_json_document_id,block=item.first_recording_table_id) }}">{{ item.record.title_raw|default('', true)|trim or t("research.unnamed") }}</a>{% if item.session_block_count > 1 %}<small>{{ t('research.block_position', ordinal=item.block_ordinal, total=item.session_block_count) }}</small>{% endif %}</td>
+<td>{{ t('count.recordings', count=item.recording_count) }}</td>
+<td>{{ item.display_subject_name or session_heading_name(item.source_name) }}</td></tr>{% endfor %}
+</tbody></table></div>

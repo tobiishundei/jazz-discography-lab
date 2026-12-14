@@ -1,0 +1,23 @@
+{% macro evidence(facts) %}
+{% if facts %}<details><summary>{{ ui_icon('book') }} {{ t('research.block_provenance') }}</summary>
+<p class="muted">{{ t('date.evidence_note') }}</p>
+<ol>{% for f in facts %}{% set parsed = date_evidence(f) %}<li>
+{{ t('research.block_source_number', number=f.source_block_number if f.source_block_number is not none else '?') }}: {{ f.raw or t('research.missing') }}{% if f.source_metadata_block_id %} <small>{{ f.source_metadata_block_id }}</small>{% endif %}
+<dl>
+<dt>{{ t('date.raw') }}</dt><dd>{{ f.date_raw or t('research.missing') }}</dd>
+<dt>{{ t('date.parse_status') }}</dt><dd>{{ t('date.status.partial_separated' if parsed.parse_status == 'partial' and f.boundary_status != 'unseparated' else 'date.status.' ~ parsed.parse_status) }}</dd>
+{% if f.place_qualifier and f.place_qualifier != 'unqualified' %}<dt>{{ t('date.place_uncertainty') }}</dt><dd>{{ t('date.qualifier_label.' ~ f.place_qualifier) }}</dd>{% endif %}
+{% if f.boundary_status == 'compound' %}
+{% if f.dated_place %}<dt>{{ t('date.dated_place') }}</dt><dd>{{ f.dated_place }}</dd>{% endif %}
+{% if f.release_date_raw %}<dt>{{ release_date_label(f) }}</dt><dd>{{ f.release_date_raw }}<small>{{ t('date.release_scope_note') }}</small></dd>{% endif %}
+{% if f.unresolved_clauses %}<dt>{{ t('date.unresolved_clauses') }}</dt><dd><ul>{% for clause in f.unresolved_clauses %}<li>{{ clause }}</li>{% endfor %}</ul></dd>{% endif %}{% endif %}
+{% if parsed.expression %}{% set expr = parsed.expression %}
+<dt>{{ t('date.structure') }}</dt><dd>{{ t('date.kind.' ~ expr.kind) }}</dd>
+<dt>{{ t('date.uncertainty') }}</dt><dd>{{ t('date.qualifier_label.' ~ expr.qualifier) }}</dd>
+{% for v in expr.values %}<dt>{{ t('date.value') }} {{ loop.index }}</dt><dd>
+{{ t('date.year_label') }}: {{ v.year if v.year is not none else t('research.unknown') }} / {{ t('date.month_label') }}: {{ v.month if v.month is not none else t('research.unknown') }} / {{ t('date.day_label') }}: {{ v.day if v.day is not none else t('research.unknown') }};
+{{ t('date.precision') }}: {{ t('date.precision.' ~ v.precision) }}{% if v.season %}; {{ t('date.season_label') }}: {{ t('date.season.' ~ v.season) }}{% endif %}{% if v.period %}; {{ t('date.period_label') }}: {{ t('date.period_label.' ~ v.period) }}{% endif %}{% if v.qualifier != 'unqualified' %}; {{ t('date.uncertainty') }}: {{ t('date.qualifier_label.' ~ v.qualifier) }}{% endif %}</dd>{% endfor %}
+{% if expr.unresolved_tokens %}<dt>{{ t('date.unresolved_tokens') }}</dt><dd>{{ expr.unresolved_tokens|join(' ') }}</dd>{% endif %}
+{% endif %}</dl></li>{% endfor %}</ol>
+</details>{% endif %}
+{% endmacro %}

@@ -1,0 +1,109 @@
+from contextlib import closing
+from flask import Blueprint, current_app, render_template, abort
+from jdl.storage import connect_database
+
+bp = Blueprint("web", __name__)
+from jdl.search.matching import normalized, personnel_matches
+import json
+
+
+def home_overview(conn):
+    registered = enabled = sessions = recordings = 0
+    names = set()
+    for active, session_count, recording_count, personnel in conn.execute(
+        "SELECT COALESCE(m.is_enabled,1), "
+        "json_array_length(d.payload, '$.sessions'), "
+        "json_array_length(d.payload, '$.recordings'), "
+        "json_extract(d.payload, '$.personnel_segments') "
+        "FROM source_documents s JOIN common_json_documents d "
+        "ON d.common_json_document_id=s.active_common_json_document_id "
+        "AND d.source_document_id=s.source_document_id "
+        "LEFT JOIN source_management m ON m.source_document_id=s.source_document_id"
+    ):
+        registered += 1
+        if not active:
+            continue
+        enabled += 1
+        sessions += session_count
+        recordings += recording_count
+        for row in json.loads(personnel):
+            names.update(normalized(g['name']) for g in
+                         personnel_matches(row, None, None, 'exact') if g['name'])
+    return dict(registered=registered, enabled=enabled, disabled=registered-enabled,
+                sessions=sessions, recordings=recordings, personnel=len(names))
+
+
+@bp.get("/")
+def home():
+    with closing(connect_database(current_app.config["DATABASE"], read_only=True)) as conn:
+        conn.execute("PRAGMA query_only = ON")
+        conn.execute("BEGIN")
+        overview = home_overview(conn)
+    return render_template("home.html", overview=overview)
+
+
+@bp.get("/<section>")
+def pending(section):
+    if section in CONFIG:
+        return search_view(section)
+    labels = {"sessions": "セッション", "recordings": "録音曲", "personnel": "演奏者", "sources": "資料管理"}
+    if section not in labels:
+        abort(404)
+    return render_template("home.html", pending=labels[section])
+
+
+from .search_views import CONFIG, search_view, detail_view
+
+
+@bp.get('/search/<section>')
+def search_page(section):
+    if section not in CONFIG:
+        abort(404)
+    return search_view(section)
+
+
+@bp.get('/<section>/detail')
+def detail_page(section):
+    if section not in CONFIG:
+        abort(404)
+    return detail_view(section)
+
+
+from .management_views import (sources_view, preview_view, register_view, activate_view,
+                               open_html_folder_view, open_archive_folder_view,
+                               progress_view, progress_result_view)
+
+bp.add_url_rule('/sources', view_func=sources_view, methods=['GET'])
+bp.add_url_rule('/sources/open-html-folder', view_func=open_html_folder_view, methods=['POST'])
+bp.add_url_rule('/sources/open-archive-folder', view_func=open_archive_folder_view, methods=['POST'])
+bp.add_url_rule('/sources/import', view_func=preview_view, methods=['POST'])
+bp.add_url_rule('/sources/register', view_func=register_view, methods=['POST'])
+bp.add_url_rule('/sources/progress/<key>', view_func=progress_view, methods=['GET'])
+bp.add_url_rule('/sources/progress/<key>/result', view_func=progress_result_view, methods=['GET'])
+bp.add_url_rule('/sources/activate', view_func=activate_view, methods=['POST'])
+
+from .metadata_views import metadata_view, enabled_view
+bp.add_url_rule("/sources/metadata", view_func=metadata_view, methods=["GET", "POST"])
+
+bp.add_url_rule("/sources/enabled", view_func=enabled_view, methods=["POST"])
+
+from .backup_views import backup_view, delete_view
+bp.add_url_rule("/sources/backup", view_func=backup_view, methods=["POST"])
+bp.add_url_rule("/sources/delete", view_func=delete_view, methods=["POST"])
+
+from .dictionary_views import dictionary_view, dictionary_export
+bp.add_url_rule('/dictionaries/roles', view_func=dictionary_view, methods=['GET', 'POST'])
+bp.add_url_rule('/dictionaries/roles/export', view_func=dictionary_export, methods=['GET'])
+
+from .review_views import review_view
+bp.add_url_rule('/reviews', view_func=review_view, methods=['GET'])
+from .dictionary_views import dictionary_import
+bp.add_url_rule('/dictionaries/roles/import', view_func=dictionary_import, methods=['GET','POST'])
+
+# Separate endpoints prevent cross-dictionary mutations and import commits.
+bp.add_url_rule('/dictionaries/modifiers', endpoint='modifier_dictionary_view', view_func=dictionary_view, defaults={'kind': 'modifiers'}, methods=['GET', 'POST'])
+bp.add_url_rule('/dictionaries/modifiers/export', endpoint='modifier_dictionary_export', view_func=dictionary_export, defaults={'kind': 'modifiers'}, methods=['GET'])
+bp.add_url_rule('/dictionaries/modifiers/import', endpoint='modifier_dictionary_import', view_func=dictionary_import, defaults={'kind': 'modifiers'}, methods=['GET', 'POST'])
+
+# Scope is fixed by the endpoint; shared import/export retain both modifier scopes.
+bp.add_url_rule('/dictionaries/modifiers/person', endpoint='person_modifier_dictionary_view', view_func=dictionary_view, defaults={'kind': 'modifiers', 'scope': 'person'}, methods=['GET', 'POST'])

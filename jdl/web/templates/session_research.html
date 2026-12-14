@@ -1,0 +1,57 @@
+{% from 'personnel_names.html' import group_rows with context %}
+{% from 'date_evidence.html' import evidence with context %}
+{% macro detail_link(target, id, label) -%}
+<a href="{{ url_for('web.detail_page', section=target, record_id=id, source_id=item.source_document_id, artifact=item.common_json_document_id) }}">{{ label }}</a>
+{%- endmacro %}
+{% set rel = item.related %}
+{% set tables = rel.get('recording_tables', []) %}
+{% set recordings = rel.get('recordings', []) %}
+{% set selected_block = item.first_recording_table_id is defined %}
+{% if item.session_blocks|length > 1 %}
+<section class="panel">
+  <h2>{{ ui_icon('group') }} {{ t('research.block_navigation') }}</h2>
+  <p>{{ t('research.block_position', ordinal=item.block_ordinal, total=item.session_block_count) if selected_block else t('research.full_heading_scope') }}</p>
+  <p class="muted">{{ t('research.block_definition') }}</p>
+  <p>{% if selected_block %}<a href="{{ url_for('web.detail_page', section='sessions', record_id=item.record_id, source_id=item.source_document_id, artifact=item.common_json_document_id, review=request.args.get('review')) }}">{{ t('research.block_parent') }}</a>{% endif %}</p>
+  <ul class="group-links">{% for b in item.session_blocks %}<li>{% if selected_block and b.first_recording_table_id == item.first_recording_table_id %}<strong aria-current="true">{{ t('research.block_nav_item', ordinal=b.ordinal, recordings=b.recording_count) }}</strong>{% else %}<a href="{{ url_for('web.detail_page', section='sessions', record_id=item.record_id, source_id=item.source_document_id, artifact=item.common_json_document_id, block=b.first_recording_table_id, review=request.args.get('review')) }}">{{ t('research.block_nav_item', ordinal=b.ordinal, recordings=b.recording_count) }}</a>{% endif %}</li>{% endfor %}</ul>
+</section>
+{% elif selected_block %}<p class="muted group-scope">{{ ui_icon('group') }} {{ t('research.single_group_scope') }} · <a href="{{ url_for('web.detail_page', section='sessions', record_id=item.record_id, source_id=item.source_document_id, artifact=item.common_json_document_id, review=request.args.get('review')) }}">{{ t('research.block_parent') }}</a></p>
+{% else %}<p class="muted group-scope">{{ ui_icon('heading') }} {{ t('research.full_heading_scope') }}</p>
+{% endif %}
+<section class="panel research-overview">
+  <h2>{{ ui_icon('group' if selected_block and item.session_blocks|length > 1 else 'session') }} {{ t("research.block_overview" if selected_block and item.session_blocks|length > 1 else "research.session_overview") }}</h2>
+  <dl class="research-facts">
+    <div><dt>{{ t('research.date') }}</dt><dd>{% for f in item.date_place_sources %}<div>{{ date_label(f) }}{% if f.release_date_raw %}<small class="date-release-note">{{ release_date_label(f) }}</small>{% endif %} <small>{{ t('research.origin_' ~ f.date_origin) }}</small></div>{% else %}{{ t('research.missing') }}{% endfor %}</dd></div>
+    <div><dt>{{ t('research.place') }}</dt><dd>{% for f in item.date_place_sources %}<div>{{ place_label(f) }} <small>{{ t('research.origin_' ~ f.place_origin) }}</small></div>{% else %}{{ t('research.missing') }}{% endfor %}</dd></div>
+    <div><dt>{{ t('research.source') }}</dt><dd>{{ item.source_name }}</dd></div>
+    <div><dt>{{ t("research.count") }}</dt><dd>{{ t('count.recordings', count=recordings|length) }}</dd><small>{{ t("research.alternate") }}</small></div>
+  </dl>
+  {{ evidence(item.date_place_sources) }}
+  {% if selected_block %}
+  {% if item.matches.reviews %}<details><summary>{{ t('research.block_review_count', count=item.matches.reviews|length) }}</summary><pre>{{ item.matches.reviews|tojson(indent=2) }}</pre></details>{% endif %}{% endif %}
+</section>
+<section class="panel research-section">
+  <h2>{{ ui_icon('people') }} {{ t("research.personnel") }}</h2>
+  <p class="muted">{{ t("research.personnel_group_note") }}</p>
+  <div class="research-scroll"><table class="research-table">
+    <thead><tr><th>{{ t("research.candidate") }}</th><th>{{ t("research.role") }}</th><th>{{ t("research.additional_information") }}</th><th>{{ t("research.participation") }}</th><th>{{ t("research.original") }}</th></tr></thead>
+    <tbody>
+    {% for group in session_personnel_display_groups(item) %}{{ group_rows(group,item,true) }}{% else %}<tr><td colspan="5">{{ t("research.no_personnel") }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<section class="panel research-section">
+  <h2>{{ ui_icon('recording') }} {{ t("research.recordings_releases") }}</h2>
+  <div class="research-scroll"><table class="research-table recording-list raw-release-list">
+    <thead><tr><th>No.</th><th>{{ t("research.matrix") }}</th><th>{{ t("research.title") }}</th><th>{{ t("research.associated") }}</th></tr></thead>
+    <tbody>{% for row in session_recording_rows(recordings) %}
+      <tr><td>{{ row.number if row.number is not none else '—' }}</td><td>{{ row.matrix or '—' }}</td><td>{{ detail_link('recordings', row.recording.recording_id, row.title or t("research.missing_title")) }}</td><td>{{ row.releases or '—' }}</td></tr>
+    {% else %}<tr><td colspan="4">{{ t("research.no_recordings") }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="panel research-section">
+  <h2>{{ ui_icon('release') }} {{ t("research.block_release_candidates" if selected_block else "research.release_refs") }}</h2>{% if selected_block %}<p class="muted">{{ t("research.block_release_note") }}</p>{% endif %}
+  <div class="research-scroll"><table class="research-table"><thead><tr><th>{{ t("research.catalog_label") }}</th><th>{{ t("research.release_title") }}</th><th>{{ t("research.release_year") }}</th></tr></thead><tbody>
+  {% for s, title in release_display_rows(rel.get('release_statements', [])) %}<tr><td>{{ s.identifier_raw or '—' }}</td><td>{{ title or s.text_raw }}</td><td>{{ s.year_raw or t("research.unknown") }}</td></tr>{% else %}<tr><td colspan="3">{{ t("research.missing") }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>

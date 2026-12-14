@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{ ui_language() }}" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ t('shutdown.title') }} · jazz-discography-lab</title>
+{% if state != 'accepted' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% endif %}
+</head>
+<body>
+<main>
+<h1>{{ t('shutdown.title') }}</h1>
+<section class="panel result">
+{% if state == 'accepted' %}
+<h2>{{ t('shutdown.accepted') }}</h2>
+<p>{{ t('shutdown.accepted_note') }}</p>
+{% else %}
+{% if state == 'busy' %}<p role="alert"><strong>{{ t('shutdown.busy') }}</strong></p>{% endif %}
+<p>{{ t('shutdown.confirm') }}</p>
+<p>{{ t('shutdown.unsaved') }}</p>
+<form method="post" action="{{ url_for('shutdown_view') }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button type="submit">{{ t('shutdown.action') }}</button>
+<a class="secondary-action" href="/">{{ t('shutdown.cancel') }}</a>
+</form>
+{% endif %}
+</section>
+</main>
+</body></html>

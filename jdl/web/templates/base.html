@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="{{ ui_language() }}" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}jazz-discography-lab{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+{% macro source_flow() %}<div class="source-flow" aria-label="{{ t('management.flow_title') }}">{% for icon, title, description in [('original','management.original_source','management.original_description'),('analysis','management.analysis_result','management.analysis_description'),('database','management.registered_source','management.registered_description')] %}<div>{{ ui_icon(icon) }}<strong>{{ t(title) }}</strong><small>{{ t(description) }}</small></div>{% endfor %}</div>{% endmacro %}
+{% macro ui_range(page, size, shown, total) -%}
+{% if shown %}<span class="result-range muted">{{ t('research.range', first=(page-1)*size+1, last=(page-1)*size+shown, total=total) }}</span>{% endif %}
+{%- endmacro %}
+{% macro ui_pager(page, pages, total, href) -%}
+{% if total %}<div class="pagination" role="navigation" aria-label="{{ t('research.pagination') }}">
+{% if page > pages %}<a href="{{ href(pages) }}">{{ t('research.last_page') }}</a>{% else %}
+{% if pages > 1 and page > 1 %}<a rel="prev" href="{{ href(page-1) }}">{{ t('research.prev') }}</a>{% endif %}
+<span>{{ t('research.page', page=page, total=pages) }}</span>
+{% if pages > 1 and page < pages %}<a rel="next" href="{{ href(page+1) }}">{{ t('research.next') }}</a>{% endif %}
+{% endif %}</div>{% endif %}
+{%- endmacro %}
+{% macro ui_empty(message, icon='search') -%}<div class="panel empty-result">{{ ui_icon(icon) }}<p>{{ t(message) }}</p></div>{%- endmacro %}
+{% macro no_search_sources() -%}<section class="panel empty-result">{{ ui_icon('eye-off') }}<p>{{ t('research.no_search_sources') }}</p><a href="{{ url_for('web.sources_view') }}">{{ t('home.sources_link') }}</a></section>{%- endmacro %}
+<body data-ui-messages='{{ management_messages()|tojson }}'>
+<header><div><strong>jazz-discography-lab</strong><small>Discography Research Environment · v0.1.0</small></div><div class="header-controls"><button id="language" type="button" data-language="{{ 'ja' if ui_language() == 'en' else 'en' }}" data-dirty="{{ t('common.language_dirty') }}" {% if request.method != 'GET' %}disabled title="{{ t('common.language_guard') }}"{% endif %}>{{ '日本語' if ui_language() == 'en' else 'English' }}</button><button id="theme" type="button">{{ t("common.theme") }}</button></div></header>
+<div class="layout"><nav aria-label="{{ t('common.menu') }}">
+{% for path, label, icon in [('/', 'nav.home', 'home'), ('/sessions', 'nav.sessions', 'session'), ('/recordings', 'nav.recordings', 'recording'), ('/personnel', 'nav.musicians', 'person'), ('/reviews', 'review.title', 'info'), ('/sources', 'nav.sources', 'database'), ('/dictionaries/roles', 'nav.dictionaries', 'book')] %}
+{% if path == '/sources' %}<hr class="nav-divider">{% endif %}
+{% set active = request.path == path or (path != '/' and request.path.startswith(path ~ '/')) or (path in ['/sessions','/recordings','/personnel'] and request.path == '/search' ~ path) or (path == '/dictionaries/roles' and request.path.startswith('/dictionaries/')) %}
+<a href="{{ path }}" {% if active %}aria-current="{{ 'page' if request.path == path else 'location' }}"{% endif %}>{{ ui_icon(icon) }}<span>{{ t(label) }}</span></a>
+{% endfor %}
+{% if shutdown_available %}<hr class="nav-divider"><a href="{{ url_for('shutdown_view') }}" target="_blank" rel="noopener">{{ ui_icon('power') }}<span>{{ t('shutdown.action') }}</span></a>{% endif %}
+</nav><main>{% block content %}{% endblock %}</main></div>
+<footer>{{ t("common.footer") }}</footer>
+</body></html>

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Jazz Discography Lab
+Comment=Jazz discography research application
+Comment[ja]=ジャズのディスコグラフィー研究アプリケーション
+Exec=@JDL_EXEC@
+Icon=jazz-discography-lab
+Terminal=false
+Categories=Education;Music;
+StartupNotify=false

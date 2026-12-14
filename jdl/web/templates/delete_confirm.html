@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
+<script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
+<h1>{{ ui_icon('delete') }} {{ t('management.permanent_source_deletion') }}</h1>
+<section class="panel"><h2>{{ preview.name }}</h2><p>{{ t('management.disabled_status') }}</p>
+<table class="research-table"><tbody>
+<tr><th>{{ t('management.sessions_active_dataset') }}</th><td class="numeric">{{ '{:,}'.format(counts[0]) }}</td></tr>
+<tr><th>{{ t('management.recordings_active_dataset') }}</th><td class="numeric">{{ '{:,}'.format(counts[1]) }}</td></tr>
+{% for key,label in [('source_snapshots',t('management.snapshot')),('common_json_documents',t('management.parsed_dataset')),('source_management',t('management.source_management_information')),('source_management_history',t('management.management_history'))] %}<tr><th>{{ label }}{{ t('management.all_history') }}</th><td class="numeric">{{ '{:,}'.format(history_counts[key]) }}</td></tr>{% endfor %}
+</tbody></table>
+<p>{{ t('management.a_full_database_backup_is_created_and_verified_before_deletion') }}</p><p>{{ t('management.label_destination') }}<code>{{ backup_root }}</code></p>
+<p>{{ t('management.other_sources_and_saved_html_files_are_not_deleted') }}</p><p>{{ t('management.archive_delete_note') }}</p><p><strong>{{ t('management.this_operation_cannot_be_undone_through_normal_ui_operations') }}</strong></p>
+<form method="post" action="{{ url_for('web.delete_view') }}" data-busy="{{ t('management.creating_backup_and_deleting') }}" data-filename="{{ preview.name }}">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="source_id" value="{{ preview.source_id }}"><input type="hidden" name="action" value="commit"><input type="hidden" name="token" value="{{ token }}">
+<label>{{ t('management.enter_the_exact_source_name_to_confirm') }}<input name="typed_name" data-exact-name="{{ preview.name }}" required autocomplete="off" placeholder="{{ preview.name }}"></label>
+<p><label><input type="checkbox" name="acknowledged" value="1" required> {{ t('management.i_have_reviewed_the_deletion_target_and_the_consequences_of_this_operation') }}</label></p>
+<button type="submit" class="destructive-action">{{ ui_icon('delete') }} {{ t('management.permanently_delete') }}</button> <a href="{{ url_for('web.sources_view') }}">{{ t('management.cancel') }}</a>
+{% include 'management_busy.html' %}</form></section>
+{% endblock %}

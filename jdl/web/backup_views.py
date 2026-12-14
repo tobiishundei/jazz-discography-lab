@@ -1,0 +1,73 @@
+from .i18n import t
+"""Explicit local backup and deletion operations."""
+import secrets
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+from contextlib import closing
+from flask import current_app, request, session, render_template, abort
+from jdl.storage import connect_database, ManagementError
+from jdl.storage.database import StorageError
+from jdl.storage.backup import create_backup
+from jdl.storage.deletion import deletion_preview, delete_source
+from .management_views import db, csrf_token, require_csrf, message
+
+
+def backup_listing(path):
+    directory = Path(path).resolve().parent / 'backups'
+    rows = []
+    if directory.is_symlink():
+        return directory, rows, t('management.invalid_backup_destination')
+    try:
+        if directory.exists():
+            for item in directory.iterdir():
+                if item.is_symlink() or not item.is_file() or item.suffix != '.sqlite3' or item.name.startswith('.'):
+                    continue
+                stat = item.stat()
+                kind = next((label for prefix, label in [('manual-', t('management.manual')), ('before-delete-', t('management.before_deletion')), ('before-restore-', t('management.before_restore')), ('jazz-discography-lab-v1-', t('management.before_schema_migration'))] if item.name.startswith(prefix)), t('management.other'))
+                rows.append(dict(name=item.name, kind=kind, date=datetime.fromtimestamp(stat.st_mtime).strftime('%Y-%m-%d %H:%M:%S'), size=f'{stat.st_size / 1048576:,.1f} MiB', timestamp=stat.st_mtime))
+        rows.sort(key=lambda row: (row['timestamp'], row['name']), reverse=True)
+        return directory, rows, None
+    except OSError:
+        return directory, [], t('management.could_not_list_backups')
+
+
+def backup_view():
+    require_csrf()
+    try:
+        path = create_backup(db())
+    except (StorageError, ManagementError, OSError, sqlite3.Error):
+        current_app.logger.exception('Backup failed')
+        return message(t('management.could_not_create_backup'), 409)
+    return message(t('management.backup_done', path=str(path)))
+
+
+def delete_view():
+    require_csrf()
+    source_id = request.form.get('source_id', '')
+    action = request.form.get('action')
+    try:
+        if action == 'preview':
+            preview = deletion_preview(db(), source_id)
+            if preview['enabled']:
+                return message(t('management.disable_the_source_first'), 409)
+            with closing(connect_database(db())) as conn:
+                counts = conn.execute("SELECT json_array_length(d.payload, '$.sessions'), json_array_length(d.payload, '$.recordings') FROM source_documents s JOIN common_json_documents d ON d.source_document_id=s.source_document_id AND d.common_json_document_id=s.active_common_json_document_id WHERE s.source_document_id=?", (source_id,)).fetchone()
+            if counts is None or deletion_preview(db(), source_id) != preview:
+                return message(t('management.the_source_has_changed_review_it_again'), 409)
+            token = secrets.token_hex(32)
+            # Signed session contains only compact fingerprints, never research payloads.
+            session['delete_preview'] = dict(token=token, preview=preview)
+            return render_template('delete_confirm.html', preview=preview, counts=counts, history_counts={t:n for t,n,h in preview['fingerprint']}, token=token, csrf=csrf_token(), backup_root=Path(db()).resolve().parent / 'backups')
+        if action != 'commit':
+            abort(400)
+        pending = session.pop('delete_preview', None)
+        if not pending or pending['token'] != request.form.get('token') or pending['preview']['source_id'] != source_id:
+            abort(400)
+        expected = pending['preview']
+        expected['fingerprint'] = tuple(tuple(row) for row in expected['fingerprint'])
+        path = delete_source(db(), source_id, expected=expected, typed_name=request.form.get('typed_name', ''), acknowledged=request.form.get('acknowledged') == '1')
+    except (StorageError, ManagementError, OSError, sqlite3.Error):
+        current_app.logger.exception('Deletion failed')
+        return message(t('management.could_not_delete_the_source_check_its_status_confirmation_details_and_backup_destination'), 409)
+    return message(t('management.delete_done', path=str(path)))

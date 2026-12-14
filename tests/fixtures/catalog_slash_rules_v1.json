@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "sources": {
+    "jazzdisco_charlie_parker": {
+      "name": "Jazz Discography Project",
+      "title": "Charlie Parker Discography",
+      "url": "https://www.jazzdisco.org/charlie-parker/discography/"
+    },
+    "miles_ahead_bird_box": {
+      "name": "Miles Ahead",
+      "locator": "Peter Losin - Charlie Parker discography, Bird Box CD sets",
+      "url": null
+    },
+    "jazzshiryokan_verve_box": {
+      "name": "ジャズ資料館",
+      "title": "Bird: The Complete Charlie Parker on Verve",
+      "url": "https://jazzshiryokan.net/jazzDB/disc_detail.php?recordID=R2484"
+    },
+    "surugaya_verve_box": {
+      "name": "駿河屋",
+      "locator": "J00J 29001/10 Japanese CD box set",
+      "url": null
+    },
+    "eil_bird_in_sweden": {
+      "name": "EIL",
+      "locator": "Charlie Parker - Bird In Sweden, Spotlite 124/125",
+      "url": null
+    },
+    "musicbase_bird_in_sweden": {
+      "name": "Musicbase",
+      "locator": "Charlie Parker - Bird In Sweden, Spotlite 124/125",
+      "url": null
+    },
+    "cashbox_bird_in_sweden": {
+      "name": "Cash Box",
+      "locator": "1976-07-17 issue, Bird In Sweden review",
+      "url": null
+    },
+    "jazzcodex_essential": {
+      "name": "Jazz Codex",
+      "locator": "The Essential Charlie Parker, V-8409 and V6-8409",
+      "url": null
+    },
+    "discogs_essential": {
+      "name": "Discogs",
+      "title": "The Essential Charlie Parker",
+      "url": "https://www.discogs.com/master/372965"
+    },
+    "jazzdisco_vsp_series": {
+      "name": "Jazz Discography Project",
+      "locator": "Verve VSP/VSPS series catalog",
+      "url": null
+    },
+    "vsp_soul_source": {
+      "name": "Release listing",
+      "locator": "Soul Source, VSPS-19, stereo",
+      "url": null
+    },
+    "vsp_bird_wings": {
+      "name": "Release listing",
+      "locator": "Bird Wings, VSP-23, mono",
+      "url": null
+    },
+    "vsp_art_of_ballad": {
+      "name": "Release listing",
+      "locator": "The Art Of The Ballad 2, VSP-38, mono",
+      "url": null
+    }
+  },
+  "rules": [
+    {
+      "rule_id": "slash-jazz-up-jutb-3001-3003",
+      "label": "Jazz Up",
+      "region_raw": "It",
+      "identifier_raw": "JUTB 3001/02/03",
+      "slash_type": "abbreviated_numeric_sequence",
+      "interpretation": "abbreviated_number_list",
+      "release_relationship": "multi_disc_set",
+      "evidence_status": "supported",
+      "catalog_number_candidates": [
+        "JUTB 3001",
+        "JUTB 3002",
+        "JUTB 3003"
+      ],
+      "physical_media_count": 3,
+      "media_format": "CD",
+      "source_ids": [
+        "jazzdisco_charlie_parker",
+        "miles_ahead_bird_box"
+      ],
+      "notes": [
+        "Three-CD set supported by discography research.",
+        "Individual printed disc numbers not inspected."
+      ]
+    },
+    {
+      "rule_id": "slash-spotlite-lp-124-125",
+      "label": "Spotlite",
+      "region_raw": "E",
+      "identifier_raw": "LP 124/125",
+      "slash_type": "equal_width_numeric_pair",
+      "interpretation": "explicit_number_pair",
+      "release_relationship": "multi_disc_set",
+      "evidence_status": "supported",
+      "catalog_number_candidates": [
+        "LP 124",
+        "LP 125"
+      ],
+      "physical_media_count": 2,
+      "media_format": "LP",
+      "source_ids": [
+        "jazzdisco_charlie_parker",
+        "eil_bird_in_sweden",
+        "musicbase_bird_in_sweden",
+        "cashbox_bird_in_sweden"
+      ],
+      "notes": [
+        "Double-LP release.",
+        "Individual printed disc numbers not inspected.",
+        "Release year requires separate verification."
+      ]
+    },
+    {
+      "rule_id": "slash-verve-j00j-29001-29010",
+      "label": "Verve",
+      "region_raw": "J",
+      "identifier_raw": "J00J 29001/10",
+      "slash_type": "abbreviated_numeric_pair",
+      "interpretation": "numbered_range",
+      "release_relationship": "multi_disc_set",
+      "evidence_status": "supported",
+      "catalog_number_candidates": [
+        "J00J 29001",
+        "J00J 29002",
+        "J00J 29003",
+        "J00J 29004",
+        "J00J 29005",
+        "J00J 29006",
+        "J00J 29007",
+        "J00J 29008",
+        "J00J 29009",
+        "J00J 29010"
+      ],
+      "physical_media_count": null,
+      "media_format": "CD",
+      "source_ids": [
+        "jazzdisco_charlie_parker",
+        "jazzshiryokan_verve_box",
+        "surugaya_verve_box"
+      ],
+      "notes": [
+        "Ten-number catalog range.",
+        "An additional bonus CD is reported.",
+        "Physical media count must not be inferred from catalog range."
+      ]
+    },
+    {
+      "rule_id": "slash-verve-v-v6-8409",
+      "label": "Verve",
+      "region_raw": null,
+      "identifier_raw": "V/V6-8409",
+      "slash_type": "shared_suffix_prefixes",
+      "interpretation": "alternative_prefixes",
+      "release_relationship": "release_variants",
+      "evidence_status": "supported",
+      "catalog_number_candidates": [
+        "V-8409",
+        "V6-8409"
+      ],
+      "physical_media_count": null,
+      "media_format": "LP",
+      "source_ids": [
+        "jazzdisco_charlie_parker",
+        "jazzcodex_essential",
+        "discogs_essential"
+      ],
+      "notes": [
+        "V-8409: mono release.",
+        "V6-8409: stereo release.",
+        "Catalog numbers do not uniquely identify individual pressings."
+      ]
+    },
+    {
+      "rule_id": "slash-verve-vsp-vsps-19",
+      "label": "Verve",
+      "region_raw": null,
+      "identifier_raw": "VSP/VSPS-19",
+      "slash_type": "shared_suffix_prefixes",
+      "interpretation": "alternative_prefixes",
+      "release_relationship": "release_variants_candidate",
+      "evidence_status": "partial",
+      "catalog_number_candidates": [
+        "VSP-19",
+        "VSPS-19"
+      ],
+      "physical_media_count": null,
+      "media_format": "LP",
+      "source_ids": [
+        "jazzdisco_vsp_series",
+        "vsp_soul_source"
+      ],
+      "notes": [
+        "Stereo release reported.",
+        "Both individual variants not verified."
+      ]
+    },
+    {
+      "rule_id": "slash-verve-vsp-vsps-23",
+      "label": "Verve",
+      "region_raw": null,
+      "identifier_raw": "VSP/VSPS-23",
+      "slash_type": "shared_suffix_prefixes",
+      "interpretation": "alternative_prefixes",
+      "release_relationship": "release_variants_candidate",
+      "evidence_status": "partial",
+      "catalog_number_candidates": [
+        "VSP-23",
+        "VSPS-23"
+      ],
+      "physical_media_count": null,
+      "media_format": "LP",
+      "source_ids": [
+        "jazzdisco_vsp_series",
+        "vsp_bird_wings"
+      ],
+      "notes": [
+        "Mono release reported.",
+        "Both individual variants not verified."
+      ]
+    },
+    {
+      "rule_id": "slash-verve-vsp-vsps-38",
+      "label": "Verve",
+      "region_raw": null,
+      "identifier_raw": "VSP/VSPS-38",
+      "slash_type": "shared_suffix_prefixes",
+      "interpretation": "alternative_prefixes",
+      "release_relationship": "release_variants_candidate",
+      "evidence_status": "partial",
+      "catalog_number_candidates": [
+        "VSP-38",
+        "VSPS-38"
+      ],
+      "physical_media_count": null,
+      "media_format": "LP",
+      "source_ids": [
+        "jazzdisco_vsp_series",
+        "vsp_art_of_ballad"
+      ],
+      "notes": [
+        "Mono release reported.",
+        "Both numbers may appear on shared artwork.",
+        "Both individual variants not verified."
+      ]
+    },
+    {
+      "rule_id": "slash-verve-vsp-vsps-41",
+      "label": "Verve",
+      "region_raw": null,
+      "identifier_raw": "VSP/VSPS-41",
+      "slash_type": "shared_suffix_prefixes",
+      "interpretation": "alternative_prefixes",
+      "release_relationship": "release_variants_candidate",
+      "evidence_status": "series_supported",
+      "catalog_number_candidates": [
+        "VSP-41",
+        "VSPS-41"
+      ],
+      "physical_media_count": null,
+      "media_format": "LP",
+      "source_ids": [
+        "jazzdisco_vsp_series"
+      ],
+      "notes": [
+        "Interpretation based on series notation.",
+        "Individual variants not verified."
+      ]
+    },
+    {
+      "rule_id": "slash-verve-vsp-vsps-43",
+      "label": "Verve",
+      "region_raw": null,
+      "identifier_raw": "VSP/VSPS-43",
+      "slash_type": "shared_suffix_prefixes",
+      "interpretation": "alternative_prefixes",
+      "release_relationship": "release_variants_candidate",
+      "evidence_status": "series_supported",
+      "catalog_number_candidates": [
+        "VSP-43",
+        "VSPS-43"
+      ],
+      "physical_media_count": null,
+      "media_format": "LP",
+      "source_ids": [
+        "jazzdisco_vsp_series"
+      ],
+      "notes": [
+        "Interpretation based on series notation.",
+        "Individual variants not verified."
+      ]
+    }
+  ]
+}

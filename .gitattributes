@@ -1,0 +1,41 @@
+# Default text handling
+* text=auto eol=lf
+
+# Source code and scripts
+*.py text eol=lf
+*.sh text eol=lf
+
+# Structured data and configuration
+*.json text eol=lf
+*.toml text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.csv text eol=lf
+*.tsv text eol=lf
+*.xml text eol=lf
+*.html text eol=lf
+*.lock text eol=lf
+
+# Documentation
+*.md text eol=lf
+*.rst text eol=lf
+*.txt text eol=lf
+
+# Repository configuration
+.gitattributes text eol=lf
+.gitignore text eol=lf
+
+# Binary files
+*.png binary -eol
+*.jpg binary -eol
+*.jpeg binary -eol
+*.gif binary -eol
+*.webp binary -eol
+*.ico binary -eol
+*.pdf binary -eol
+*.zip binary -eol
+*.gz binary -eol
+*.whl binary -eol
+*.so binary -eol
+*.dll binary -eol
+*.dylib binary -eol

@@ -1,0 +1,62 @@
+# Python virtual environments
+/.venv/
+/venv/
+/env/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Python build and distribution artifacts
+/build/
+/dist/
+*.egg-info/
+.eggs/
+
+# Local research data and generated artifacts
+/data/
+
+# Local VS Code settings
+/.vscode/
+
+# Other local IDE settings
+/.idea/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.netrc
+.pypirc
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# Operating system artifacts
+.DS_Store
+Thumbs.db
+
+# Temporary development artifacts
+/.work/
+
+# User research library
+/library/

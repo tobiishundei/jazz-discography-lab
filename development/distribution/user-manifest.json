@@ -1,0 +1,759 @@
+{
+  "manifest_version": 1,
+  "distribution_type": "user",
+  "project": "jazz-discography-lab",
+  "files": [
+    {
+      "path": ".python-version",
+      "category": "environment"
+    },
+    {
+      "path": "DATA_POLICY.md",
+      "category": "documentation"
+    },
+    {
+      "path": "LICENSE",
+      "category": "documentation"
+    },
+    {
+      "path": "README.md",
+      "category": "documentation"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "category": "documentation"
+    },
+    {
+      "path": "common_json/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/__main__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/adapters/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/adapters/existing_datasets.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/adapters/jazzdisco.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/derived/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/derived/integrated.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/derived/reverse_index.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/derived/review.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/personnel.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/release/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/release/candidates.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/release/catalog.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/release/links.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/release/special.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/release/statements.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/domains/session_recording.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/errors.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/generation.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/identifiers.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/reconstruct.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/references.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/schema.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/schemas/common-json-0.2.0.schema.json",
+      "category": "resource"
+    },
+    {
+      "path": "common_json/schemas/common-json-0.3.0.schema.json",
+      "category": "resource"
+    },
+    {
+      "path": "common_json/schemas/common-json.schema.json",
+      "category": "resource"
+    },
+    {
+      "path": "common_json/serialization.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/source_config.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/transform.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/validation/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/validation/identifiers.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/validation/link_occurrences.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/validation/link_summaries.py",
+      "category": "runtime"
+    },
+    {
+      "path": "common_json/validation/references.py",
+      "category": "runtime"
+    },
+    {
+      "path": "dictionaries/catalog_slash_rules.json",
+      "category": "resource"
+    },
+    {
+      "path": "dictionaries/labels.json",
+      "category": "resource"
+    },
+    {
+      "path": "dictionaries/modifiers.json",
+      "category": "resource"
+    },
+    {
+      "path": "dictionaries/roles.json",
+      "category": "resource"
+    },
+    {
+      "path": "docs/installation.md",
+      "category": "documentation"
+    },
+    {
+      "path": "docs/maintenance.md",
+      "category": "documentation"
+    },
+    {
+      "path": "docs/troubleshooting.md",
+      "category": "documentation"
+    },
+    {
+      "path": "docs/user-guide.md",
+      "category": "documentation"
+    },
+    {
+      "path": "install.sh",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/allowed.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/cli.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/common.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/install.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/launcher.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/ownership.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/registration.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/runtime.py",
+      "category": "runtime"
+    },
+    {
+      "path": "installer/uninstall.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/catalog_number_analysis.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/catalog_slash_analysis.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/label_analysis.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/parse_catalog_commas.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/parse_catalog_numberless.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/parse_catalog_numbers.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/parse_catalog_qualifiers.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/parse_catalog_slashes.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/parse_catalog_title_references.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/parse_labels.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/catalog/validate_catalog_number.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/extraction/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/extraction/extract_metadata.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/extraction/extract_personnel.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/extraction/extract_recordings.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/extraction/extract_sessions.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/extraction/recording_link_analysis.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/linking/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/linking/integrate_recording_releases.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/linking/link_personnel_conditions.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/linking/link_recording_personnel.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/linking/link_recording_releases.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/linking/release_link_candidates.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/linking/resolve_references.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/paths.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/modifier_dictionary.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/parse_personnel.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/parse_personnel_alternatives.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/parse_personnel_conditions.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/parse_personnel_groups.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/parse_personnel_membership.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/parse_personnel_mixed.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/parse_personnel_uncertainty.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/personnel_quality_analysis.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/personnel_syntax.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/refine_personnel.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/role_dictionary.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/role_recognition.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/user_modifier_dictionary.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/personnel/user_role_dictionary.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/release/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/release/parse_recording_releases.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/release/parse_release_lines.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/release/release_field_extraction.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/release/resolve_release_context.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/date_display.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/date_facts.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/details.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/matching.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/models.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/personnel_activity.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/personnel_summary.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/queries.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/recording_facts.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/review_queries.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/session_blocks.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/search/session_facts.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/source_archive.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/__main__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/backup.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/database.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/deletion.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/document_input.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/importer.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/management.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/metadata.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/migration.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/models.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/restore.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/storage/schema.sql",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/storage/schema_v1.sql",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/__main__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/app.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/backup_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/dictionary_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/i18n.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/library_paths.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/lifecycle.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/locales/en.json",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/locales/ja.json",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/management_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/metadata_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/personnel_display.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/personnel_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/progress.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/review_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/routes.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/search_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/static/css/app.css",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/static/css/management.css",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/static/js/app.js",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/static/js/management.js",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/base.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/date_evidence.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/delete_confirm.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/detail.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/display_controls.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/enabled_confirm.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/error.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/home.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/import_preview.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/management_busy.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/management_result.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/metadata_edit.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/personnel_names.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/personnel_research.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/personnel_search_table.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/recording_research.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/recording_search_table.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/review_list.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/role_dictionary.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/role_dictionary_import.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/search.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/session_research.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/session_search_table.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/shutdown.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/sources.html",
+      "category": "resource"
+    },
+    {
+      "path": "launcher/jazz-discography-lab",
+      "category": "runtime"
+    },
+    {
+      "path": "launcher/jazz-discography-lab.desktop",
+      "category": "runtime"
+    },
+    {
+      "path": "launcher/jazz-discography-lab.svg",
+      "category": "runtime"
+    },
+    {
+      "path": "pyproject.toml",
+      "category": "environment"
+    },
+    {
+      "path": "uninstall.sh",
+      "category": "runtime"
+    },
+    {
+      "path": "uv.lock",
+      "category": "environment"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+    "version": 2,
+    "entries": [
+        {
+            "modifier": "left",
+            "aliases": [],
+            "scope": "role"
+        },
+        {
+            "modifier": "overdubbed",
+            "aliases": [],
+            "scope": "role"
+        },
+        {
+            "modifier": "rhythm",
+            "aliases": [],
+            "scope": "role"
+        },
+        {
+            "modifier": "right",
+            "aliases": [],
+            "scope": "role"
+        },
+        {
+            "modifier": "solo",
+            "aliases": [],
+            "scope": "role"
+        }
+    ]
+}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="support-page dictionary-page">
+<h1>{{ ui_icon('book') }} {{ t('nav.dictionaries') }}</h1>
+<p>{{ t('dictionary.description') }}</p>
+<div class="dictionary-tabs" aria-label="{{ t('nav.dictionaries') }}">
+{% for endpoint, label, icon in [('web.dictionary_view','dictionary.title','music'),('web.modifier_dictionary_view','dictionary.modifier_role_title','list-music'),('web.person_modifier_dictionary_view','dictionary.modifier_person_title','contact')] %}
+<a href="{{ url_for(endpoint) }}" {% if view_endpoint == endpoint %}aria-current="page"{% endif %}>{{ ui_icon(icon) }} <span>{{ t(label) }}</span></a>
+{% endfor %}
+</div>
+<h2>{{ ui_icon(dictionary_icon) }} {{ t(title_key) }}</h2>
+<p>{{ t(description_key) }}</p>
+<section class="panel dictionary-notice">
+<h3>{{ ui_icon('info') }} {{ t('dictionary.change_title') }}</h3>
+<p>{{ t('dictionary.notice') }}</p>
+<details><summary>{{ t('dictionary.change_flow_title') }}</summary>
+<ol class="dictionary-flow">
+{% for icon,label in [('book','dictionary.change_step1'),('original','dictionary.change_step2'),('analysis','dictionary.change_step3'),('database','dictionary.change_step4')] %}
+<li>{{ ui_icon(icon) }} {{ t(label) }}</li>
+{% endfor %}
+</ol>
+{% if modifier %}<p class="muted">{{ t('dictionary.scope_notice') }}</p>{% endif %}
+</details>
+<a href="{{ url_for('web.sources_view') }}">{{ t('dictionary.reanalysis_link') }}</a>
+</section>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<section class="panel research-section">
+<h3>{{ ui_icon('search') }} {{ t('dictionary.search_title') }}</h3>
+<form method="get" class="search-grid"><label>{{ t('dictionary.search_terms') }} <input name="q" value="{{ query }}"></label><button>{{ ui_icon('search') }} {{ t('dictionary.search') }}</button></form>
+{% macro fields(role='', category='', aliases=[], locked=false) %}
+<div class="dictionary-fields">
+<label>{{ t('dictionary.modifier' if modifier else 'dictionary.role') }} <input name="role" value="{{ role }}" required {% if locked %}readonly{% endif %}></label>
+{% if not modifier %}<label>{{ t('dictionary.category') }} <select name="category" required>{% if not category %}<option value="" selected disabled>—</option>{% endif %}{% for c in categories if not locked or c == category %}<option {% if c == category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>{% endif %}
+<label>{{ t('dictionary.aliases') }} <textarea name="aliases">{{ aliases|join('\n') }}</textarea></label>
+</div>
+{% endmacro %}
+{% macro hidden(action) %}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="action" value="{{ action }}">{% if modifier %}<input type="hidden" name="scope" value="{{ modifier_scope }}">{% endif %}{% endmacro %}
+{% if revision is not none %}
+<details {% if request.args.get('candidate') or request.args.get('from_review') %}open{% endif %}><summary>{{ t('dictionary.add') }}</summary>
+<form method="post" class="support-editor">{{ hidden('add') }}{% if request.args.get('from_review') %}<p>{{ t('dictionary.candidate_notice') }}</p>{% if request.args.get('review_text') %}<p>{{ t('dictionary.review_candidate') }}: <code>{{ request.args.get('review_text')[:300] }}</code></p>{% endif %}{% endif %}{{ fields(request.args.get('candidate','')) }}<div><button class="dictionary-primary">{{ t('dictionary.add_submit') }}</button></div></form></details>
+{% endif %}
+</section>
+<div class="dictionary-list-heading"><h2>{{ t('dictionary.list_title') }}</h2>
+{% if revision is not none %}<div class="support-actions"><a href="{{ url_for(import_endpoint) }}">{{ t('dictionary.import_all_modifiers' if modifier else 'dictionary.import') }}</a><a href="{{ url_for(export_endpoint) }}">{{ t('dictionary.export_all_modifiers' if modifier else 'dictionary.export') }}</a></div>{% endif %}</div>
+{% if modifier %}<p class="muted">{{ t('dictionary.io_scope_notice') }}</p>{% endif %}
+<section class="panel research-section"><div class="research-scroll"><table class="research-table support-table dictionary-table{% if modifier %} dictionary-modifier-table{% endif %}"><thead><tr><th>{{ t('dictionary.modifier' if modifier else 'dictionary.role') }}</th>{% if not modifier %}<th>{{ t('dictionary.category') }}</th>{% endif %}<th>{{ t('dictionary.aliases_column') }}</th><th>{{ t('dictionary.origin') }}</th><th>{{ t('dictionary.actions') }}</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.role }}</td>{% if not modifier %}<td>{{ row.category }}</td>{% endif %}<td>{{ row.aliases|join(' / ') }}</td><td>{{ t('dictionary.standard') if row.standard else t('dictionary.user') }}{% if row.standard and row.editable %} + {{ t('dictionary.user') }}{% endif %}</td><td>{% if revision is not none %}<details><summary>{{ t('dictionary.edit') if row.editable else t('dictionary.add_alias') }}</summary><form method="post" class="support-editor">{{ hidden('edit' if row.editable else 'add') }}<input type="hidden" name="original" value="{{ row.role }}">{{ fields(row.role,row.category,row.aliases,row.standard) }}<button>{{ ui_icon('save') }} {{ t('dictionary.save') }}</button></form>
+{% if row.editable %}<form method="post" class="support-editor">{{ hidden('delete') }}<input type="hidden" name="original" value="{{ row.role }}"><label><input type="checkbox" name="confirm" value="yes" required>{{ t('dictionary.confirm_delete') }}</label><button class="destructive-action">{{ ui_icon('delete') }} {{ t('dictionary.delete') }}</button></form>{% endif %}</details>{% endif %}</td></tr>{% else %}<tr><td colspan="{{ 4 if modifier else 5 }}" class="muted">{{ t('dictionary.empty') }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+</div>
+{% endblock %}

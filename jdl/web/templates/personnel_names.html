@@ -1,0 +1,15 @@
+{% macro names_for(p) %}{% if p.status in ('parsed','parsed_conditions','parsed_partial') and p.names and not p.alternative_names and not p.components and not p.participants and not p.scope_ambiguous and not p.context_review_required and not p.qualifier_raw %}yes{% else %}no{% endif %}{% endmacro %}
+{% macro person_link(p, name, item) %}<a href="{{ url_for('web.detail_page',section='personnel',record_id=p.personnel_segment_id,source_id=item.source_document_id,artifact=item.common_json_document_id,name=name) }}">{{ name }}</a>{% endmacro %}
+{% macro fallback(p,item) %}<a href="{{ url_for('web.detail_page',section='personnel',record_id=p.personnel_segment_id,source_id=item.source_document_id,artifact=item.common_json_document_id) }}">{{ summary(p) }}</a>{% if p.alternative_names %}<small>{{ t("research.aliases") }}{{ p.alternative_names|join(' / ') }}</small>{% endif %}{% endmacro %}
+{% macro node_notes(p, name=none) %}
+{% for modifier in p.person_modifiers|default([]) if name is none or modifier.name == name %}<small class="person-modifier">{{ t("research.person_modifier") }}: {% if name is none %}{{ modifier.name }} — {% endif %}{{ modifier.modifier }}</small>{% endfor %}
+{% if p.status == 'parsed_partial' and (name is none or name in p.names) %}<small class="muted partial-personnel">{{ t("research.partial_personnel") }}</small>{% for review in p.review_items|default([]) if review.code in ('personnel_boundary','role_completion_ambiguous') %}<small class="muted">{{ t("research.review") }}: {{ review.text_raw }}</small>{% endfor %}{% endif %}
+{% for component in p.components|default([]) %}{{ node_notes(component, name) }}{% endfor %}
+{% endmacro %}
+{% macro group_rows(group,item,session=false) %}
+{% set p=group.segment %}{% set names=p.names if names_for(p)|trim == 'yes' else [none] %}
+{% for name in names %}{% set first_name=loop.first %}{% for r in group.rows %}<tr>
+{% if loop.first %}<td rowspan="{{ group.rows|length }}">{% if name %}{{ person_link(p,name,item) }}{% for alias in p.person_aliases|default([]) if alias.name == name %}<small>{{ t("research.aliases") }}{{ alias.alias }}</small>{% endfor %}{% else %}{{ fallback(p,item) }}{% endif %}{{ node_notes(p,name) }}{% if group.inherited|default(false) or (session and p.session_id != item.record_id) %}<small>{{ t("research.reference") }}{% for raw in group.reference_texts|default([]) %} · {{ raw }}{% endfor %}{% if group.inherited|default(false) %} · <a href="{{ url_for('web.detail_page',section='sessions',record_id=p.session_id,source_id=item.source_document_id,artifact=item.common_json_document_id) }}">{{ t("research.session_link") }}</a>{% endif %}</small>{% endif %}</td>{% endif %}
+<td>{{ r.role }}</td><td>{% for info in r.additional_information|default([]) %}<small>{{ info }}{% if info in r.modifier_reviews|default([]) %} ({{ t("research.review") }}){% endif %}</small>{% endfor %}</td><td>{{ participation_label(r.state) }}</td>
+{% if first_name and loop.first %}<td rowspan="{{ names|length * group.rows|length }}">{{ p.text_raw }}</td>{% endif %}</tr>{% endfor %}{% endfor %}
+{% endmacro %}

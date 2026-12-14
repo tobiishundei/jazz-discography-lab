@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<p><a href="/{{ section }}">{{ t('research.back_sessions' if section=='sessions' else 'research.back_recordings' if section=='recordings' else 'research.back_personnel') }}</a> {{ t("research.back_note") }}</p>
+{% if stale %}<h1>{{ t("research.stale") }}</h1><p>{{ t("research.stale_body") }}</p>{% else %}
+{% if section == 'sessions' %}
+<div class="session-heading"><h1>{{ ui_icon('session') }} {{ item.record.title_raw|default('', true)|trim or t("research.unnamed") }}</h1>
+{% for f in unique_date_places(item.date_place_sources) %}<div class="session-heading-date">{{ date_label(f) }}{% if f.release_date_raw %}<small class="date-release-note">{{ release_date_label(f) }}</small>{% endif %} {{ place_label(f) }}</div>{% endfor %}
+<p class="muted">{{ item.display_subject_name or session_heading_name(item.source_name) }}</p></div>
+{% elif section == 'recordings' %}{% include 'recording_research.html' %}{% else %}<h1>{{ summary(item.record) }}</h1><p class="muted">{{ item.source_name }} · {{ t('research.personnel_details') }}</p>{% endif %}
+{% if section == 'sessions' %}{% include 'session_research.html' %}{% endif %}
+{% if section in ['sessions','recordings'] %}<details class="panel result"><summary>{{ ui_icon('analysis') }} {{ t("research.structured") }}</summary><pre>{{ item.record|tojson(indent=2) }}</pre></details>{% else %}<section class="panel result"><h2>{{ t("research.raw_record") }}</h2>{% for key in ['title_raw','matrix_raw','text_raw','identifier_raw','reference_raw','body_raw'] %}{% if item.record.get(key) %}<p>{{ key }}：{{ item.record[key] }}</p>{% endif %}{% endfor %}<details><summary>{{ ui_icon('analysis') }} {{ t("research.structured") }}</summary><pre>{{ item.record|tojson(indent=2) }}</pre></details></section>{% endif %}
+{% if section in ['sessions','recordings'] %}<details class="panel result"><summary>{{ ui_icon('analysis') }} {{ t("research.technical") }}</summary>{% endif %}
+<h2>{{ t("research.related") }}</h2><p class="muted">{{ t("research.related_note") }}</p>
+{% for key,rows in item.related.items() %}{% if rows %}<section class="panel result"><h3>{{ t('research.related_heading', label=related_types[key][1] if key in related_types else key, count=rows|length) }}</h3>{% if key in related_types %}{% set target,caption,idkey=related_types[key] %}{% for row in rows %}<p>{% if target in ['sessions','recordings','personnel'] %}<a href="{{ url_for('web.detail_page',section=target,record_id=row[idkey],source_id=item.source_document_id,artifact=item.common_json_document_id) }}">{{ summary(row) }}</a>{% else %}{{ summary(row) }}{% endif %}</p>{% endfor %}{% endif %}<details><summary>{{ t("research.evidence_status") }}</summary><pre>{{ rows|tojson(indent=2) }}</pre></details></section>{% endif %}{% endfor %}
+{% if section in ['sessions','recordings'] %}</details>{% endif %}
+<details class="panel"><summary>{{ ui_icon('book') }} {{ t("research.source_dataset") }}</summary><p>{{ t("research.dataset_id") }}{{ item.common_json_document_id }}</p><pre>{{ item.source|tojson(indent=2) }}</pre><pre>{{ item.snapshot|tojson(indent=2) }}</pre></details>{% endif %}
+{% endblock %}
