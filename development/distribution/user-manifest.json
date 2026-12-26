@@ -388,6 +388,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/media_research/schema_v1.sql",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/paths.py",
       "category": "runtime"
     },

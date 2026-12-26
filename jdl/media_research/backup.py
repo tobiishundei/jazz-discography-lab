@@ -3,12 +3,14 @@ from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import os
+import shutil
 from pathlib import Path
 import sqlite3
 import tempfile
 
 from jdl.paths import validate_local_path
-from .database import (TABLES, MediaResearchError, connect_media, transaction, validate)
+from .database import (TABLES, MediaResearchError, connect_media, transaction, upgrade_media,
+                       validate)
 
 
 def fingerprint(db):
@@ -83,6 +85,12 @@ def create_backup(path):
         return _backup_locked(path, db, reason="manual")
 
 
+def _safe_copy(source, destination):
+    if not source.is_file():
+        raise MediaResearchError("Cannot open media database")
+    shutil.copyfile(source, destination)
+
+
 def restore_backup(path, backup_path):
     """Restore an existing sidecar explicitly, with a pre-restore backup.
 
@@ -95,11 +103,16 @@ def restore_backup(path, backup_path):
     validate_local_path(backup_path)
     if path.exists() and backup_path.exists() and path.samefile(backup_path):
         raise MediaResearchError("Cannot restore database from itself")
-    with closing(connect_media(backup_path)) as source:
-        source.execute("BEGIN")
-        validate(source, full=True)
-        _require_no_artwork(source)
-        with transaction(path, write=True) as target:
-            prior = _backup_locked(path, target, reason="before-restore")
-            _replace_rows(target, source)
-            return prior
+    # A version 1 backup is upgraded in a private copy; the backup stays as it is.
+    with tempfile.TemporaryDirectory(prefix=".media-restore-", dir=path.parent) as tmp:
+        staged = Path(tmp) / "media.sqlite3"
+        _safe_copy(backup_path, staged)
+        upgrade_media(staged, keep_original=False)
+        with closing(connect_media(staged)) as source:
+            source.execute("BEGIN")
+            validate(source, full=True)
+            _require_no_artwork(source)
+            with transaction(path, write=True) as target:
+                prior = _backup_locked(path, target, reason="before-restore")
+                _replace_rows(target, source)
+                return prior

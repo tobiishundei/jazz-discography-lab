@@ -40,12 +40,13 @@
     </tbody>
   </table></div>
 </section>
+{% from 'media_forms.html' import listen with context %}{% set keys = [] %}{% for x in recordings %}{% set _ = keys.append((item.source_document_id,item.common_json_document_id,x.recording_id)) %}{% endfor %}{% set buttons = recording_buttons(keys) %}
 <section class="panel research-section">
   <h2>{{ ui_icon('recording') }} {{ t("research.recordings_releases") }}</h2>
   <div class="research-scroll"><table class="research-table recording-list raw-release-list">
     <thead><tr><th>No.</th><th>{{ t("research.matrix") }}</th><th>{{ t("research.title") }}</th><th>{{ t("research.associated") }}</th></tr></thead>
     <tbody>{% for row in session_recording_rows(recordings) %}
-      <tr><td>{{ row.number if row.number is not none else '—' }}</td><td>{{ row.matrix or '—' }}</td><td>{{ detail_link('recordings', row.recording.recording_id, row.title or t("research.missing_title")) }}</td><td>{{ row.releases or '—' }}</td></tr>
+      <tr><td>{{ row.number if row.number is not none else '—' }}</td><td>{{ row.matrix or '—' }}</td><td>{{ detail_link('recordings', row.recording.recording_id, row.title or t("research.missing_title")) }}{{ listen(buttons.get((item.source_document_id,item.common_json_document_id,row.recording.recording_id))) }}</td><td>{{ row.releases or '—' }}</td></tr>
     {% else %}<tr><td colspan="4">{{ t("research.no_recordings") }}</td></tr>{% endfor %}</tbody>
   </table></div>
 </section>

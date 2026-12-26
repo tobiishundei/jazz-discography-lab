@@ -25,6 +25,7 @@ CREATE TABLE edition_tracks (
     edition_id INTEGER REFERENCES editions(edition_id) ON DELETE RESTRICT,
     title TEXT NOT NULL CHECK (length(trim(title))>0),
     disc_number INTEGER CHECK (disc_number>0),
+    disc_side TEXT CHECK (disc_side IS NULL OR (length(disc_side)=1 AND disc_side GLOB '[A-Z]' AND disc_number IS NULL)),
     track_number INTEGER CHECK (track_number>0),
     notes TEXT,
     created_at TEXT NOT NULL,
@@ -81,4 +82,4 @@ CREATE INDEX artworks_by_asset ON artworks(asset_sha256);
 CREATE INDEX artworks_by_edition ON artworks(edition_id);
 CREATE UNIQUE INDEX one_primary_artwork ON artworks(edition_id) WHERE is_primary=1;
 PRAGMA application_id = 0x4A444D31;
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;

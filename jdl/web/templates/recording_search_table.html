@@ -1,7 +1,9 @@
+{% from 'media_forms.html' import listen with context %}
+{% set keys = [] %}{% for item in result.items %}{% set _ = keys.append((item.source_document_id,item.common_json_document_id,item.record_id)) %}{% endfor %}{% set buttons = recording_buttons(keys) %}
 <div class="session-scroll"><table class="research-table session-results recording-results"><thead><tr><th>{{ t("research.date") }}</th><th>{{ t("research.place") }}</th><th>{{ t("research.title") }}</th><th>{{ t("research.matrix") }}</th><th>{{ t("research.subject") }}</th></tr></thead><tbody>
 {% for item in result.items %}<tr >
 <td class="date-place-cell">{% for f in unique_date_places(item.date_place_sources) %}<div>{{ date_label(f) }}{% if f.release_date_raw %}<small class="date-release-note">{{ release_date_label(f) }}</small>{% endif %}</div>{% else %}{{ t("research.missing") }}{% endfor %}</td>
 <td class="date-place-cell">{% for f in unique_date_places(item.date_place_sources) %}<div>{{ place_label(f) }}</div>{% else %}{{ t("research.missing") }}{% endfor %}</td>
-<td><a href="{{ url_for('web.detail_page',section='recordings',record_id=item.record_id,source_id=item.source_document_id,artifact=item.common_json_document_id) }}">{{ item.display_title or t("research.missing") }}</a><div class="media-row-actions"><a class="media-row-action" href="{{ url_for('web.detail_page',section='recordings',record_id=item.record_id,source_id=item.source_document_id,artifact=item.common_json_document_id,_anchor='register-source') }}">{{ ui_icon('list-music') }} {{ t('media.register_source') }}</a></div></td>
+<td><a href="{{ url_for('web.detail_page',section='recordings',record_id=item.record_id,source_id=item.source_document_id,artifact=item.common_json_document_id) }}">{{ item.display_title or t("research.missing") }}</a>{{ listen(buttons.get((item.source_document_id,item.common_json_document_id,item.record_id))) }}</td>
 <td>{{ item.display_matrix }}</td><td>{{ item.display_subject_name or session_heading_name(item.source_name) }}</td></tr>{% endfor %}
 </tbody></table></div>

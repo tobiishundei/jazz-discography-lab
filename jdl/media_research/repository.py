@@ -1,10 +1,12 @@
 """Media research CRUD. All media locators are inert user-entered strings."""
 from datetime import datetime, timezone
 from pathlib import Path
+import unicodedata
+import logging
 import re
 from urllib.parse import urlsplit
 
-from .database import MediaResearchError, initialize_media, media_path, transaction
+from .database import MediaResearchError, initialize_media, media_path, transaction, upgrade_media
 from .references import capture_recording, reference_state
 
 
@@ -79,7 +81,7 @@ def _spotify_track_uri(locator):
 
 _EDITABLE = {
     "editions": ("edition_id", ("title", "artist", "label", "catalog_number", "medium", "release_year", "notes")),
-    "edition_tracks": ("track_id", ("edition_id", "title", "disc_number", "track_number", "notes")),
+    "edition_tracks": ("track_id", ("edition_id", "title", "disc_number", "disc_side", "track_number", "notes")),
     "media_sources": ("media_id", ("track_id", "kind", "locator", "notes")),
     "recording_media_links": ("link_id", ("confirmation", "evidence", "notes")),
 }
@@ -97,12 +99,39 @@ def _row(db, table, pk, key):
     return rows[0]
 
 
+def parse_disc(value):
+    """A disc number, or one letter for an LP side. Full-width input is accepted."""
+    if not isinstance(value, str):
+        return value
+    text = unicodedata.normalize("NFKC", value).strip().upper()
+    if not text:
+        return None
+    if re.fullmatch(r"[A-Z]", text):
+        return text
+    if re.fullmatch(r"[1-9][0-9]{0,8}", text):
+        return int(text)
+    raise MediaResearchError("Disc must be a number or one letter from A to Z")
+
+
+def _split_disc(data):
+    """Store a letter in disc_side and a number in disc_number, never both."""
+    disc = parse_disc(data.get("disc_number"))
+    side = data.get("disc_side")
+    if isinstance(disc, str):
+        disc, side = None, disc
+    elif disc is not None:
+        side = None
+    return dict(data, disc_number=disc, disc_side=side)
+
+
 def _values(table, data):
     if table == "editions":
         return {key: (_positive(value, optional=True, maximum=9999) if key == "release_year"
                       else _text(value, required=(key == "title"))) for key, value in data.items()}
     if table == "edition_tracks":
-        return {key: (_positive(value, optional=True) if key in
+        data = _split_disc(data)
+        return {key: (value if key == "disc_side" else
+                      _positive(value, optional=True) if key in
                       ("edition_id", "disc_number", "track_number") else
                       _text(value, required=(key == "title"))) for key, value in data.items()}
     if table == "media_sources":
@@ -129,6 +158,11 @@ class MediaRepository:
     def __init__(self, paths):
         self.core_path = Path(paths.database_path)
         self.path = media_path(paths)
+        try:
+            upgrade_media(self.path)
+        except MediaResearchError:
+            # The original file is untouched; later reads report it as unavailable.
+            logging.getLogger(__name__).warning("Media database upgrade failed", exc_info=True)
 
     def initialize(self):
         return initialize_media(self.path)
@@ -239,7 +273,10 @@ class MediaRepository:
             raise MediaResearchError("Media track is immutable")
         with transaction(self.path, write=True) as db:
             prior = _row(db, table, pk, key)
-            values = _values(table, {f: changes.get(f, prior[f]) for f in fields})
+            merged = {f: changes.get(f, prior[f]) for f in fields}
+            if "disc_number" in changes:
+                merged["disc_side"] = None  # the new entry replaces number and side together
+            values = _values(table, merged)
             values["updated_at"] = _now()
             if table == "recording_media_links":
                 values["confirmed_at"] = (prior["confirmed_at"] or values["updated_at"]

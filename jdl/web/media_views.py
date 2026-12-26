@@ -81,7 +81,7 @@ def _edition_values():
 
 def _track_values():
     return dict(title=_s("title", required=True), edition_id=_i("edition_id"),
-                disc_number=_i("disc_number"), track_number=_i("track_number"), notes=_s("notes"))
+                disc_number=_s("disc_number"), track_number=_i("track_number"), notes=_s("notes"))
 
 
 def _referenced_links(repository, snapshot, track_id=None):
@@ -175,6 +175,43 @@ def recording_panel(item):
         return dict(unavailable=True)
 
 
+def recording_buttons(records):
+    """One open button per listed recording, for current and exactly matching links only."""
+    try:
+        repository = repo()
+        data = media_snapshot(repository)
+        if not data["recording_media_links"]:
+            return {}
+        references = {row["reference_id"]: row for row in data["recording_references"]}
+        links = {}
+        for link in data["recording_media_links"]:
+            reference = references[link["reference_id"]]
+            links.setdefault((reference["source_document_id"], reference["recording_id"]), []).append(
+                (identity(reference), link))
+        buttons = {}
+        for source_id, artifact, record_id in set(records):
+            candidates = links.get((source_id, record_id))
+            if not candidates:
+                continue
+            try:
+                current = identity(_recording_context(repository, source_id, artifact, record_id))
+            except ERRORS:
+                continue
+            found = [(source["kind"] != "spotify_uri", link["confirmation"] != "confirmed",
+                      link["link_id"], source["media_id"], source, link)
+                     for key, link in candidates if key == current
+                     for source in _open_sources(data["media_sources"], link["track_id"])
+                     if source["openable"]]
+            if found:
+                source, link = min(found, key=lambda row: row[:4])[4:]
+                buttons[(source_id, artifact, record_id)] = dict(source=source, link_id=link["link_id"],
+                    needs_review=link["confirmation"] != "confirmed", csrf=csrf_token())
+        return buttons
+    except ERRORS:
+        # The research tables must stay usable when the media library cannot be read.
+        return {}
+
+
 def media_library():
     try:
         r = repo()
@@ -216,7 +253,8 @@ def media_edition(edition_id):
         return _render("media_edition.html", edition=edition,
             tracks=sorted((dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
                            for x in summaries if x["edition_id"]==edition_id),
-                          key=lambda x: (x["disc_number"] or 1,x["track_number"] or 0,x["track_id"])),
+                          key=lambda x: (x["disc_side"] is not None, x["disc_side"] or "",
+                              x["disc_number"] or 1,x["track_number"] or 0,x["track_id"])),
             unassigned_tracks=[x for x in summaries if x["edition_id"] is None],
             artworks=sorted((x for x in data["artworks"] if x["edition_id"]==edition_id),
                             key=lambda x: (-x["is_primary"],x["artwork_id"])), all_editions=data["editions"])
@@ -243,7 +281,7 @@ def media_open():
     required = {"csrf", "media_id", "fingerprint"}
     if (request.remote_addr != "127.0.0.1" or request.args or request.files
             or set(request.form) - {"link_id", "back"} != required
-            or request.form.get("back", "edition") not in ("edition", "library")):
+            or request.form.get("back", "edition") not in ("edition", "library", "stay")):
         abort(400)
     try:
         r = repo()
@@ -268,6 +306,9 @@ def media_open():
         except MediaOpenError as exc:
             flash(t("media." + exc.reason))
         else:
+            # A table button leaves the person where they are.
+            if request.form.get("back") == "stay":
+                return "", 204
             flash(t("media.open_requested"))
             # The return page comes from stored records, never from a submitted address.
             if request.form.get("back") == "library":
@@ -381,7 +422,7 @@ def media_link():
             if not r.path.exists():
                 r.initialize()
             r.create_linked_track(title=title,edition_id=edition_id,new_edition=new_edition,
-                disc_number=_i("disc_number"),track_number=_i("track_number"),media=media,**reference)
+                disc_number=_s("disc_number"),track_number=_i("track_number"),media=media,**reference)
         else:
             abort(400)
         flash(t("media.saved"))

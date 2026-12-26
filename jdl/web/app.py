@@ -36,6 +36,7 @@ def release_display_rows(statements):
 
 
 from .personnel_display import session_groups, recording_groups
+from .media_views import recording_buttons
 
 
 def recording_personnel_display_groups(item):
@@ -81,6 +82,7 @@ def create_app(db_path=None, *, paths=None, lifecycle=None):
     app.jinja_env.globals["session_personnel_display_groups"] = session_groups
     app.jinja_env.globals["recording_personnel_display_groups"] = recording_personnel_display_groups
     app.jinja_env.globals["release_display_rows"] = release_display_rows
+    app.jinja_env.globals["recording_buttons"] = recording_buttons
 
     @app.after_request
     def security_headers(response):

@@ -1,6 +1,6 @@
 # インストールガイド
 
-対象：Jazz Discography Lab（JDL）0.2.4
+対象：Jazz Discography Lab（JDL）0.2.5
 
 ## 1. 動作環境
 
@@ -24,13 +24,13 @@
 ZIPを展開する前に、信頼できる提供元から入手したSHA-256値と照合してください。ZIPと対応する `.zip.sha256` ファイルが同じディレクトリにある場合は、そのディレクトリでターミナルを開き、次を実行します。`XXXXXXX` を含むファイル名は例です。実際の配布ファイル名に置き換えてください。
 
 ```bash
-sha256sum -c "jazz-discography-lab-0.2.4-user-XXXXXXX.zip.sha256"
+sha256sum -c "jazz-discography-lab-0.2.5-user-XXXXXXX.zip.sha256"
 ```
 
 チェックサムファイルがなくSHA-256値だけが提供された場合は、同じディレクトリで次のようにZIPの値を表示し、提供値と全桁を照合します。
 
 ```bash
-sha256sum -- "jazz-discography-lab-0.2.4-user-XXXXXXX.zip"
+sha256sum -- "jazz-discography-lab-0.2.5-user-XXXXXXX.zip"
 ```
 
 `OK`（または正常に照合された旨の表示）かつ終了コード0、または提供値との完全一致を確認してください。不一致や読み取りエラーの場合は展開・導入せず、提供元と入手したファイルを確認します。ハッシュ照合だけでは提供元の信頼性を保証しません。

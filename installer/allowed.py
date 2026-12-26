@@ -96,6 +96,7 @@ ALLOWED = frozenset([
     'jdl/media_research/references.py',
     'jdl/media_research/repository.py',
     'jdl/media_research/schema.sql',
+    'jdl/media_research/schema_v1.sql',
     'jdl/paths.py',
     'jdl/personnel/__init__.py',
     'jdl/personnel/modifier_dictionary.py',

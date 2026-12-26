@@ -144,6 +144,22 @@ class PlaybackWebTests(unittest.TestCase):
         self.assertEqual(self.repo.path.read_bytes(), self.sidecar)
         self.assertEqual(self.paths.database_path.read_bytes(), self.original)
 
+    def test_table_buttons_appear_only_for_registered_recordings_and_stay(self):
+        self.client.set_cookie("jdl_language", "ja", domain="127.0.0.1")
+        pages = ("/recordings?page=1",)
+        for path in pages:
+            self.assertNotIn('value="stay"', self.client.get(path, base_url=self.BASE).get_data(as_text=True))
+        self.prepare()
+        for path in pages:
+            html = self.client.get(path, base_url=self.BASE).get_data(as_text=True)
+            self.assertEqual(html.count('name="back" value="stay"'), 1, path)
+            self.assertNotIn("#register-source", html)
+        with patch("jdl.web.media_views.launch_source") as launch:
+            response = self.post("/media/open", **self.fields, back="stay")
+            self.assertEqual(response.status_code, 204)
+            self.assertEqual(response.data, b"")
+            launch.assert_called_once()
+
     def test_edition_list_opens_and_returns_to_the_edition(self):
         self.prepare()
         track_id = self.tid
@@ -171,8 +187,9 @@ class PlaybackWebTests(unittest.TestCase):
                 response = self.get(path, query_string=args)
                 self.assertEqual(response.status_code, 200)
                 html = response.get_data(as_text=True)
-                # The recording page offers the same source at the top and in the list below.
-                self.assertEqual(html.count('action="/media/open"'), 2)
+                # The recording page offers the source at the top, in the list below
+                # and in its row of the same-session table.
+                self.assertEqual(html.count('action="/media/open"'), 3 if path == "/recordings/detail" else 2)
                 self.assertIn(self.fields["fingerprint"], html)
                 self.assertIn("リンクを開く" if lang=="ja" else "Open link", html)
         self.launcher.assert_not_called()

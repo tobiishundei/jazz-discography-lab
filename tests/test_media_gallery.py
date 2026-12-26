@@ -250,17 +250,17 @@ class MediaWebTests(unittest.TestCase):
     def test_registration_shortcuts_bilingual_and_read_only(self):
         for lang, label in (("ja","音源を登録"), ("en","Register audio source")):
             self.client.set_cookie("jdl_language",lang,domain="127.0.0.1")
-            for path,args in (("/recordings",{"page":1}),("/recordings/detail",self.ref)):
-                response=self.get(path,query_string=args)
-                self.assertEqual(response.status_code,200)
-                html=response.get_data(as_text=True)
-                self.assertIn(label,html)
-                # Registration now happens on the recording page itself.
-                self.assertIn("#register-source",html)
-                self.assertNotIn('href="/media/link?',html)
-                if path=="/recordings/detail":
-                    self.assertIn('<details id="register-source"',html)
-                    self.assertIn('action="/media/link"',html)
+            # Search results no longer carry a registration button; the recording page does.
+            html=self.get("/recordings",query_string={"page":1}).get_data(as_text=True)
+            self.assertNotIn("#register-source",html)
+            response=self.get("/recordings/detail",query_string=self.ref)
+            self.assertEqual(response.status_code,200)
+            html=response.get_data(as_text=True)
+            self.assertIn(label,html)
+            self.assertIn("#register-source",html)
+            self.assertNotIn('href="/media/link?',html)
+            self.assertIn('<details id="register-source"',html)
+            self.assertIn('action="/media/link"',html)
             for path in ("/media","/media/gallery"):
                 html=self.get(path).get_data(as_text=True)
                 self.assertIn("録音を検索して音源を登録" if lang=="ja" else "Find recordings and register audio sources",html)

@@ -18,7 +18,7 @@ from zipfile import ZipFile, ZIP_STORED, BadZipFile
 from jdl.paths import validate_local_path
 from .artwork import all_asset_files, check_asset, publish_file, read_managed
 from .backup import _replace_rows, _snapshot_locked
-from .database import MediaResearchError, connect_media, transaction, validate
+from .database import MediaResearchError, connect_media, transaction, upgrade_media, validate
 from .repository import _dicts
 
 DB_NAME = "media.sqlite3"
@@ -166,6 +166,7 @@ def _stage_bundle(bundle, directory):
             _check_total(records)
             staged_db = directory / DB_NAME
             _extract_verified(z, DB_NAME, staged_db, records[DB_NAME], MAX_DB)
+            upgrade_media(staged_db, keep_original=False)  # backups made before version 2
             with closing(connect_media(staged_db)) as db:
                 validate(db, full=True)
                 files = all_asset_files(db)

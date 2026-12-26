@@ -13,6 +13,7 @@ from jdl.storage import connect_database, initialize_database
 from jdl.media_research import (MediaRepository, MediaResearchError, StaleRecordingError,
     connect_media, initialize_media, create_backup, restore_backup, validate_locator)
 from jdl.media_research.backup import fingerprint
+from jdl.media_research.database import media_path
 
 STAMP = "2026-01-01T00:00:00Z"
 
@@ -146,7 +147,7 @@ class MediaResearchTests(unittest.TestCase):
         self.assertEqual(self.repo.path, self.root/"media-research"/"media.sqlite3")
         with closing(connect_media(self.repo.path)) as db:
             self.assertEqual(db.execute("PRAGMA application_id").fetchone(), (0x4A444D31,))
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (1,))
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (2,))
             self.assertEqual(db.execute("PRAGMA foreign_keys").fetchone(), (1,))
             tables = [row for row in db.execute("PRAGMA table_list")
                       if row[0] == "main" and not row[1].startswith("sqlite_")]
@@ -519,10 +520,75 @@ class MediaResearchTests(unittest.TestCase):
     def test_fk_corruption_detected(self):
         self.repo.initialize()
         with closing(sqlite3.connect(self.repo.path)) as db:
-            db.execute("INSERT INTO edition_tracks VALUES(1,999,'x',NULL,NULL,NULL,'x','x')")
+            db.execute("INSERT INTO edition_tracks VALUES(1,999,'x',NULL,NULL,NULL,NULL,'x','x')")
             db.commit()
         with self.assertRaises(MediaResearchError):
             self.repo.list_tracks()
+
+
+class MediaUpgradeTests(unittest.TestCase):
+    """Version 1 databases and backups must survive the disc side column."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.paths = resolve_paths(library_root=Path(temp.name))
+        initialize_database(self.paths.database_path)
+        self.path = media_path(self.paths)
+
+    def version_1(self):
+        from jdl.media_research import database
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("PRAGMA journal_mode=DELETE")
+            db.executescript(database.SCHEMA_V1_PATH.read_text(encoding="utf-8"))
+            db.execute("INSERT INTO editions VALUES (1,'Old LP',NULL,NULL,NULL,NULL,1958,NULL,'t','t')")
+            db.execute("INSERT INTO edition_tracks VALUES (1,1,'Old track',2,3,'note','t','t')")
+            db.execute("INSERT INTO media_sources VALUES (1,1,'physical','Shelf',NULL,'t','t')")
+            db.commit()
+        return self.path.read_bytes()
+
+    def test_upgrade_preserves_rows_and_original(self):
+        original = self.version_1()
+        repository = MediaRepository(self.paths)
+        track, = repository.list_tracks()
+        self.assertEqual((track["disc_number"], track["disc_side"], track["track_number"], track["notes"]),
+                         (2, None, 3, "note"))
+        self.assertEqual(len(repository.list_media()), 1)
+        kept, = (self.path.parent / "backups").glob("before-upgrade-v1-*.sqlite3")
+        self.assertEqual(kept.read_bytes(), original)
+        upgraded = self.path.read_bytes()
+        MediaRepository(self.paths)
+        self.assertEqual(self.path.read_bytes(), upgraded)
+
+    def test_failed_upgrade_leaves_original(self):
+        from unittest.mock import patch
+        original = self.version_1()
+        with patch("jdl.media_research.database.os.replace", side_effect=OSError("stop")):
+            with self.assertLogs("jdl.media_research.repository", "WARNING"):
+                MediaRepository(self.paths)
+        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(list(self.path.parent.glob(".media-upgrade-*")), [])
+
+    def test_side_letters_and_disc_numbers(self):
+        repository = MediaRepository(self.paths)
+        repository.initialize()
+        track = repository.create_track("Side", disc_number="ｂ")
+        def disc():
+            row, = repository.list_tracks()
+            return row["disc_number"], row["disc_side"]
+        self.assertEqual(disc(), (None, "B"))
+        repository.update_track(track, title="Renamed")
+        self.assertEqual(disc(), (None, "B"))
+        repository.update_track(track, disc_number="2")
+        self.assertEqual(disc(), (2, None))
+        repository.update_track(track, disc_number="a")
+        self.assertEqual(disc(), (None, "A"))
+        repository.update_track(track, disc_number=None)
+        self.assertEqual(disc(), (None, None))
+        for value in ("AB", "0", "-1", "面"):
+            with self.subTest(value=value), self.assertRaises(MediaResearchError):
+                repository.update_track(track, disc_number=value)
 
 
 class RealImporterIntegrationTests(unittest.TestCase):

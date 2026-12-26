@@ -23,7 +23,7 @@
 <div class="search-grid media-form-grid">{{ field('title',e.get('title'),'text',true) }}{{ field('artist',e.get('artist')) }}{{ field('label',e.get('label')) }}{{ field('catalog_number',e.get('catalog_number')) }}{{ field('medium',e.get('medium')) }}{{ field('release_year',e.get('release_year'),'number') }}{{ field('notes',e.get('notes'),'textarea') }}</div>
 {%- endmacro %}
 {% macro track_fields(tr={},editions=[],fixed=none) -%}
-<div class="search-grid media-form-grid">{{ field('title',tr.get('title'),'text',true) }}{% if fixed is none %}{{ edition_select(editions,tr.get('edition_id')) }}{% else %}<input type="hidden" name="edition_id" value="{{ fixed }}">{% endif %}{{ field('disc_number',tr.get('disc_number'),'number') }}{{ field('track_number',tr.get('track_number'),'number') }}{{ field('notes',tr.get('notes'),'textarea') }}</div>
+<div class="search-grid media-form-grid">{{ field('title',tr.get('title'),'text',true) }}{% if fixed is none %}{{ edition_select(editions,tr.get('edition_id')) }}{% else %}<input type="hidden" name="edition_id" value="{{ fixed }}">{% endif %}{{ field('disc_number',tr.get('disc_side') or tr.get('disc_number'),'text') }}{{ field('track_number',tr.get('track_number'),'number') }}{{ field('notes',tr.get('notes'),'textarea') }}</div>
 {%- endmacro %}
 {% macro kind_select(kind='local_file') -%}
 <label>{{ t('media.kind') }}<select name="kind">{% for k in ['local_file','external_url','spotify_uri','physical'] %}<option value="{{ k }}" {% if kind==k %}selected{% endif %}>{{ t('media.kind_spotify_uri_input' if k=='spotify_uri' else 'media.kind_'~k) }}</option>{% endfor %}</select></label>
@@ -57,6 +57,9 @@
 </section>
 {%- endmacro %}
 
+{% macro listen(button) -%}
+{% if button %}<div class="media-listen">{{ open_button(button.source,button.csrf,'stay',button.link_id) }}{% if button.needs_review %}<span class="media-tag">{{ t('media.needs_review') }}</span>{% endif %}</div>{% endif %}
+{%- endmacro %}
 {% macro open_button(source,token,back=none,link_id=none) -%}
 {% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-open"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}<button type="submit" class="media-open-button" title="{{ source.locator }}">▶ {{ t('media.open_kind_' ~ source.kind) }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
 {%- endmacro %}
