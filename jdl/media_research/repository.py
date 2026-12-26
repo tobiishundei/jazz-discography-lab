@@ -204,6 +204,31 @@ class MediaRepository:
                     track_id=track, kind=media[0], locator=media[1], notes=None)), db)
             return track, link
 
+    def assign_track_edition(self, track_id, *, edition_id=None, new_edition=None):
+        """Assign only an unassigned track; preserve media, links and their confirmation.
+
+        Creating a new edition and assigning the track share one transaction.
+        A stale form cannot move an already assigned track or create a stray edition.
+        """
+        if (edition_id is None) == (new_edition is None):
+            raise MediaResearchError("Choose exactly one existing or new edition")
+        with transaction(self.path, write=True) as db:
+            track = _row(db, "edition_tracks", "track_id", track_id)
+            if track["edition_id"] is not None:
+                raise MediaResearchError("Track already assigned; refresh the page")
+            if new_edition is not None:
+                allowed = _EDITABLE["editions"][1]
+                if (not isinstance(new_edition, dict) or "title" not in new_edition
+                        or set(new_edition) - set(allowed)):
+                    raise MediaResearchError("Invalid new edition")
+                fields = {key: new_edition.get(key) for key in allowed}
+                edition_id = self._insert("editions", _values("editions", fields), db)
+            else:
+                _row(db, "editions", "edition_id", edition_id)
+            db.execute("UPDATE edition_tracks SET edition_id=?, updated_at=? WHERE track_id=?",
+                       (edition_id, _now(), track_id))
+            return edition_id
+
     def _update(self, table, key, changes):
         pk, fields = _EDITABLE[table]
         if not changes or set(changes) - set(fields):

@@ -1,9 +1,9 @@
-{% from 'media_forms.html' import open_source with context %}
+{% from 'media_forms.html' import open_source,assign_shortcut with context %}
 <section id="recording-media" class="panel research-section media-recording"><h2>{{ ui_icon('release') }} {{ t('media.recording_links') }}</h2>
 {% if not media_panel or media_panel.unavailable %}<p class="muted">{{ t('media.unavailable') }}</p>{% else %}
 <p class="muted">{{ t('media.user_judgment') }}</p>
-{% for link in media_panel.links %}<article class="media-entry"><h3><a href="{{ url_for('web.media_track',track_id=link.track.track_id) }}">{{ link.track.title }}</a> <span class="media-tag">{{ t('media.'~link.confirmation) }}</span></h3>{% if link.edition %}<p><a href="{{ url_for('web.media_edition',edition_id=link.edition.edition_id) }}">{{ link.edition.title }}</a></p>{% else %}<p class="muted">{{ t('media.unassigned') }}</p>{% endif %}
-<a class="media-row-action" href="{{ url_for('web.media_track',track_id=link.track.track_id,_anchor='add-source') }}">{{ t('media.register_source') }}</a>
+{% for link in media_panel.links %}<article class="media-entry"><h3><a href="{{ url_for('web.media_track',track_id=link.track.track_id) }}">{{ link.track.title }}</a> <small class="muted">#{{ link.track.track_id }}</small> <span class="media-tag">{{ t('media.'~link.confirmation) }}</span></h3>{% if link.edition %}<p><a href="{{ url_for('web.media_edition',edition_id=link.edition.edition_id) }}">{{ link.edition.title }}</a></p>{% else %}<p class="muted">{{ t('media.unassigned') }}</p>{{ assign_shortcut(link.track) }}{% endif %}
+<a class="media-row-action" href="{{ url_for('web.media_track',track_id=link.track.track_id,_anchor='add-source') }}">{{ t('media.add_another_source') }}</a>
 {% for source in link.sources %}<p class="media-path"><small>{{ t('media.kind_'~source.kind) }}</small>{{ source.locator }}</p>{{ open_source(source,media_panel.csrf,link.link_id) }}{% endfor %}</article>{% else %}<p class="muted">{{ t('media.no_links') }}</p>{% endfor %}
 <a class="media-primary-link" href="{{ url_for('web.media_link',source_id=media_panel.ref.source_document_id,artifact=media_panel.ref.artifact_id,record_id=media_panel.ref.recording_id) }}">{{ t('media.register_source') }}</a>
 {% endif %}</section>

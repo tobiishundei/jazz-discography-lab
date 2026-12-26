@@ -5,9 +5,20 @@
 {% macro field(key,value='',kind='text',required=false) -%}
 <label>{{ t('media.' ~ key) }}{% if kind=='textarea' %}<textarea name="{{ key }}" rows="2" maxlength="4096">{{ value or '' }}</textarea>{% else %}<input type="{{ kind }}" name="{{ key }}" value="{{ value if value is not none else '' }}" {% if kind=='number' %}min="1" step="1"{% else %}maxlength="4096"{% endif %}{% if required %} required{% endif %}>{% endif %}</label>
 {%- endmacro %}
-{% macro edition_select(editions,selected=none) -%}
-<label>{{ t('media.edition') }}<select name="edition_id"><option value="">{{ t('media.unassigned') }}</option>{% for e in editions %}<option value="{{ e.edition_id }}" {% if selected==e.edition_id %}selected{% endif %}>{{ e.title }}{% if e.artist %} · {{ e.artist }}{% endif %}{% if e.catalog_number %} · {{ e.catalog_number }}{% endif %}</option>{% endfor %}</select></label>
+{% macro edition_select(editions,selected=none,required=false,label='media.edition') -%}
+<label>{{ t(label) }}<select name="edition_id"{% if required %} required{% endif %}><option value="">{{ t('media.select_edition' if required else 'media.unassigned') }}</option>{% for e in editions %}<option value="{{ e.edition_id }}" {% if selected==e.edition_id %}selected{% endif %}>{{ e.title }}{% if e.artist %} · {{ e.artist }}{% endif %}{% if e.label %} · {{ e.label }}{% endif %}{% if e.catalog_number %} · {{ e.catalog_number }}{% endif %}{% if e.medium %} · {{ e.medium }}{% endif %}{% if e.release_year %} · {{ e.release_year }}{% endif %} (#{{ e.edition_id }})</option>{% endfor %}</select></label>
 {%- endmacro %}
+{% macro source_summary(sources) -%}
+{% if sources %}<ul class="media-source-summary">{% for m in sources %}<li><span class="media-tag">{{ t('media.kind_'~m.kind) }}</span> <span class="media-path">{{ m.locator }}</span></li>{% endfor %}</ul>{% else %}<small class="muted">{{ t('media.no_sources') }}</small>{% endif %}
+{%- endmacro %}
+{% macro track_summary(tr,show_edition=false) -%}
+<div class="media-track-summary"><a href="{{ url_for('web.media_track',track_id=tr.track_id) }}"><strong>{{ tr.title }}</strong></a> <small class="muted">#{{ tr.track_id }}</small>
+{% if show_edition %}<div>{% if tr.edition %}<a href="{{ url_for('web.media_edition',edition_id=tr.edition.edition_id) }}">{{ tr.edition.title }}</a>{% else %}<span class="media-tag">{{ t('media.unassigned') }}</span>{% endif %}</div>{% endif %}
+{% for link in tr.recording_links %}<div class="media-evidence-summary"><small>{{ link.evidence_summary.source_name }}{% if link.evidence_summary.session_title_raw %} · {{ link.evidence_summary.session_title_raw }}{% endif %}{% if link.evidence_summary.matrix_raw %} · {{ link.evidence_summary.matrix_raw }}{% endif %}</small> <span class="media-tag">{{ t('media.'~link.confirmation) }}</span></div>{% endfor %}
+{{ source_summary(tr.sources) }}</div>
+{%- endmacro %}
+{% macro track_option(tr) -%}{{ tr.title }} · {{ tr.edition.title if tr.edition else t('media.unassigned') }}{% for m in tr.sources[:2] %} · {{ t('media.kind_'~m.kind) }} {{ m.locator | truncate(85,true,'…') }}{% endfor %} (#{{ tr.track_id }}){%- endmacro %}
+{% macro assign_shortcut(tr) -%}<a class="media-primary-link media-assign-button" href="{{ url_for('web.media_track',track_id=tr.track_id,_anchor='assign-edition') }}">{{ t('media.assign_edition') }}</a>{%- endmacro %}
 {% macro edition_fields(e={}) -%}
 <div class="search-grid media-form-grid">{{ field('title',e.get('title'),'text',true) }}{{ field('artist',e.get('artist')) }}{{ field('label',e.get('label')) }}{{ field('catalog_number',e.get('catalog_number')) }}{{ field('medium',e.get('medium')) }}{{ field('release_year',e.get('release_year'),'number') }}{{ field('notes',e.get('notes'),'textarea') }}</div>
 {%- endmacro %}

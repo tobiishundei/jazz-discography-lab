@@ -18,6 +18,7 @@ from jdl.media_research import MediaRepository, ArtworkRepository
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--library-root",type=Path,required=True)
+    parser.add_argument("--unassigned",action="store_true",help="Include two same-title unassigned tracks for the Stage 13 assignment check")
     args=parser.parse_args()
     library=args.library_root
     validate_local_path(library)
@@ -61,7 +62,12 @@ def main():
                 draw.text((65,510),f"TEST EDITION {i}",fill=accent)
                 cover.save(file)
             art.register(file,edition_id=eid,primary=True,source="Synthetic image",rights_note="Generated for local testing")
-    print("Stage 12-D synthetic visual-check library:",library)
+    if args.unassigned:
+        for kind,locator in (("spotify_uri","spotify:track:"+"A"*22),("physical","Demo CD shelf 4")):
+            repo.create_linked_track(title="Same title - test track",media=(kind,locator),
+                confirmation="needs_review",**reference)
+        print("2 unassigned same-title tracks with different synthetic source references.")
+    print("Synthetic visual-check library:",library)
     print("Recording ID:",record_id)
     print("Source ID:",source_id)
     print("3 editions, 2 generated test covers, 1 review link. No real source or music files.")

@@ -132,6 +132,24 @@ def _open_sources(rows, track_id):
             for s in rows if s["track_id"] == track_id]
 
 
+def _track_summaries(snapshot):
+    """Display source and recording context without resolving or changing associations."""
+    sources = {}
+    for row in snapshot["media_sources"]:
+        sources.setdefault(row["track_id"], []).append(row)
+    editions = {row["edition_id"]:row for row in snapshot["editions"]}
+    refs = {row["reference_id"]:json.loads(row["evidence_json"])
+            for row in snapshot["recording_references"]}
+    links = {}
+    for row in snapshot["recording_media_links"]:
+        links.setdefault(row["track_id"], []).append(
+            dict(row, evidence_summary=refs[row["reference_id"]]))
+    return [dict(track, edition=editions.get(track["edition_id"]),
+                 sources=sources.get(track["track_id"], []),
+                 recording_links=links.get(track["track_id"], []))
+            for track in snapshot["edition_tracks"]]
+
+
 def recording_panel(item):
     """Failure in the sidecar must never hide original recording details."""
     try:
@@ -169,7 +187,7 @@ def media_library():
             backups = sorted((p.name for p in directory.glob("media-*.zip")
                               if not p.is_symlink() and p.is_file()), reverse=True)
         return _render("media_library.html", initialized=r.path.exists(), editions=editions,
-            tracks=[x for x in data["edition_tracks"] if x["edition_id"] is None],
+            tracks=[x for x in _track_summaries(data) if x["edition_id"] is None],
             artworks=[x for x in data["artworks"] if x["edition_id"] is None],
             backups=backups, backup_dir=directory, q=q, all_editions=data["editions"])
     except ERRORS as exc:
@@ -181,9 +199,11 @@ def media_edition(edition_id):
         r = repo()
         data = media_snapshot(r)
         edition = _find(data["editions"],"edition_id",edition_id)
+        summaries = _track_summaries(data)
         return _render("media_edition.html", edition=edition,
-            tracks=sorted((x for x in data["edition_tracks"] if x["edition_id"]==edition_id),
+            tracks=sorted((x for x in summaries if x["edition_id"]==edition_id),
                           key=lambda x: (x["disc_number"] or 1,x["track_number"] or 0,x["track_id"])),
+            unassigned_tracks=[x for x in summaries if x["edition_id"] is None],
             artworks=sorted((x for x in data["artworks"] if x["edition_id"]==edition_id),
                             key=lambda x: (-x["is_primary"],x["artwork_id"])), all_editions=data["editions"])
     except ERRORS as exc:
@@ -196,6 +216,7 @@ def media_track(track_id):
         data = media_snapshot(r)
         track = _find(data["edition_tracks"],"track_id",track_id)
         return _render("media_track.html", track=track, all_editions=data["editions"],
+            edition=next((e for e in data["editions"] if e["edition_id"]==track["edition_id"]),None),
             sources=_open_sources(data["media_sources"], track_id),
             links=_referenced_links(r,data,track_id))
     except ERRORS as exc:
@@ -310,9 +331,10 @@ def media_link():
                              if identity(row) == identity(ref)}
             linked_ids = {link["track_id"] for link in data["recording_media_links"]
                           if link["reference_id"] in matching_refs}
+            tracks = _track_summaries(data)
             return _render("media_link.html", ref=ref,
-                tracks=[track for track in data["edition_tracks"] if track["track_id"] not in linked_ids],
-                linked_tracks=[track for track in data["edition_tracks"] if track["track_id"] in linked_ids],
+                tracks=[track for track in tracks if track["track_id"] not in linked_ids],
+                linked_tracks=[track for track in tracks if track["track_id"] in linked_ids],
                 all_editions=data["editions"], initialized=r.path.exists())
         _post()
         reference=dict(source_document_id=_s("source_id",required=True),artifact_id=_i("artifact",required=True),
@@ -379,6 +401,15 @@ def media_action():
         elif action=="create_edition":
             key=r.create_edition(**_edition_values())
             target=url_for("web.media_edition",edition_id=key)
+        elif action in ("assign_edition","create_edition_and_assign"):
+            key=_i("track_id",required=True)
+            if action=="assign_edition":
+                eid=r.assign_track_edition(key,edition_id=_i("edition_id",required=True))
+            else:
+                eid=r.assign_track_edition(key,new_edition=_edition_values())
+            target=url_for("web.media_edition",edition_id=eid)
+            flash(t("media.edition_assigned"))
+            return redirect(target,303)
         elif action=="update_edition":
             key=_i("edition_id",required=True)
             r.update_edition(key,**_edition_values())

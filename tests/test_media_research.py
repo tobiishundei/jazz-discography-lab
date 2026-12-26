@@ -84,6 +84,50 @@ class MediaResearchTests(unittest.TestCase):
     def states(self):
         return [r["state"] for r in self.repo.list_references()]
 
+    def test_assign_existing_and_new_release_preserves_registered_sources(self):
+        self.repo.initialize()
+        a = self.repo.create_track("Same title")
+        b = self.repo.create_track("Same title")
+        self.link(a, confirmation="needs_review")
+        self.link(b, confirmation="confirmed")
+        self.repo.create_media(a,"spotify_uri","spotify:track:"+"A"*22)
+        self.repo.create_media(b,"physical","Shelf 2")
+        before = (self.repo.list_media(), self.repo.list_links(), self.repo.list_references())
+        core_bytes = self.core.read_bytes()
+        edition = self.repo.create_edition("Release A",catalog_number="A-1")
+        self.assertEqual(self.repo.assign_track_edition(a,edition_id=edition),edition)
+        new = self.repo.assign_track_edition(b,new_edition={"title":"Release B","artist":"Example",
+                                                          "catalog_number":"B-2","release_year":1960})
+        self.assertNotEqual(edition,new)
+        self.assertEqual([(t["track_id"],t["edition_id"]) for t in self.repo.list_tracks()],
+                         [(a,edition),(b,new)])
+        self.assertEqual(self.repo.list_editions()[1]["catalog_number"],"B-2")
+        self.assertEqual((self.repo.list_media(),self.repo.list_links(),self.repo.list_references()),before)
+        self.assertEqual(self.core.read_bytes(),core_bytes)
+        # Reject stale or contradictory submissions without changing existing assignments
+        # or creating an orphan edition.
+        for kw in ({"edition_id":new},{"new_edition":{"title":"Orphan"}},
+                   {"edition_id":edition,"new_edition":{"title":"Both"}},{}):
+            with self.assertRaises(MediaResearchError):
+                self.repo.assign_track_edition(a,**kw)
+        self.assertEqual(len(self.repo.list_editions()),2)
+        self.assertEqual(self.repo.list_tracks()[0]["edition_id"],edition)
+
+    def test_assign_invalid_destination_is_atomic(self):
+        self.repo.initialize()
+        track = self.repo.create_track("Unassigned")
+        old = self.repo.list_tracks()
+        for kw in ({"edition_id":99},{"new_edition":{"title":""}},
+                   {"new_edition":{"title":"Invalid","release_year":10000}},
+                   {"new_edition":{"title":"Wrong","unknown":"field"}}):
+            with self.assertRaises(MediaResearchError):
+                self.repo.assign_track_edition(track,**kw)
+            self.assertEqual(self.repo.list_editions(),[])
+            self.assertEqual(self.repo.list_tracks(),old)
+        with self.assertRaises(MediaResearchError):
+            self.repo.assign_track_edition(99,new_edition={"title":"Orphan"})
+        self.assertEqual(self.repo.list_editions(),[])
+
     def test_missing_reads_do_not_create(self):
         self.assertEqual(self.repo.list_editions(), [])
         self.assertEqual(self.repo.list_references(), [])

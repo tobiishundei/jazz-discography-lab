@@ -251,6 +251,60 @@ class MediaWebTests(unittest.TestCase):
         self.assertEqual(len(self.repo.list_media()),2)
         self.assertEqual(self.paths.database_path.read_bytes(),self.original)
 
+    def test_assign_unassigned_sources_from_both_sides(self):
+        uri = "spotify:track:"+"A"*22
+        for kind, locator in (("spotify_uri",uri),("physical","Shelf 2")):
+            response=self.post("/media/link",mode="new",title="Same track",kind=kind,
+                               locator=locator,confirmation="needs_review",**self.ref)
+            self.assertEqual(response.status_code,303,response.get_data(as_text=True))
+        a,b=(tr["track_id"] for tr in self.repo.list_tracks())
+        eid=self.repo.create_edition("Release A",catalog_number="A-1")
+        old=(self.repo.list_media(),self.repo.list_links(),self.repo.list_references())
+        before=self.repo.path.read_bytes()
+        for lang,label in (("ja","発売盤を割り当てる"),("en","Assign release")):
+            self.client.set_cookie("jdl_language",lang,domain="127.0.0.1")
+            for path,args in (("/media",{}),("/media/link",self.ref),("/recordings/detail",self.ref)):
+                response=self.get(path,query_string=args)
+                self.assertEqual(response.status_code,200,response.get_data(as_text=True))
+                html=response.get_data(as_text=True)
+                self.assertIn(label,html)
+                for tid in (a,b):
+                    self.assertIn(f"/media/track/{tid}#assign-edition",html)
+                self.assertIn(uri,html)
+                self.assertIn("Shelf 2",html)
+            html=self.get(f"/media/track/{a}").get_data(as_text=True)
+            self.assertIn('name="action" value="assign_edition"',html)
+            self.assertIn('name="action" value="create_edition_and_assign"',html)
+            self.assertIn("A-1",html)
+            self.assertIn(uri,html)
+            html=self.get(f"/media/edition/{eid}").get_data(as_text=True)
+            self.assertIn('name="action" value="assign_edition"',html)
+            self.assertIn("Shelf 2",html)
+        self.assertEqual(self.repo.path.read_bytes(),before)
+        response=self.post("/media/action",action="assign_edition",track_id=str(a),edition_id=str(eid))
+        self.assertEqual(response.status_code,303,response.get_data(as_text=True))
+        self.assertTrue(response.location.endswith(f"/media/edition/{eid}"))
+        self.assertIn(uri,self.get(response.location).get_data(as_text=True))
+        result=self.post("/media/action",action="create_edition_and_assign",track_id=str(b),
+                         title="Release B",artist="Example",catalog_number="B-2",release_year="1960")
+        self.assertEqual(result.status_code,303,result.get_data(as_text=True))
+        self.assertIn("Release B",self.get(result.location).get_data(as_text=True))
+        self.assertEqual((self.repo.list_media(),self.repo.list_links(),self.repo.list_references()),old)
+        self.assertEqual(len(self.repo.list_tracks()),2)
+        html=self.get("/media").get_data(as_text=True)
+        self.assertNotIn('id="assign-edition"',self.get(f"/media/track/{a}").get_data(as_text=True))
+        self.assertNotIn("#assign-edition",html)
+        for scope in ("recordings","sessions"):
+            html=self.get("/media/gallery",query_string={"scope":scope}).get_data(as_text=True)
+            self.assertIn("Release A",html)
+            self.assertIn("Release B",html)
+        for action,data in (("assign_edition",dict(edition_id=str(eid))),
+                            ("create_edition_and_assign",dict(title="Orphan"))):
+            response=self.post("/media/action",action=action,track_id=str(b),**data)
+            self.assertEqual(response.status_code,400)
+        self.assertEqual(len(self.repo.list_editions()),2)
+        self.assertEqual(self.paths.database_path.read_bytes(),self.original)
+
     def test_spotify_share_url_registration_forms(self):
         for lang, label in (("ja", "Spotify URI（曲URLも可）"),
                             ("en", "Spotify URI (track URL accepted)")):

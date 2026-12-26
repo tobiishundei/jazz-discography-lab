@@ -133,3 +133,23 @@ button .ui-icon{color:currentColor}a .ui-icon{color:currentColor}
   .media-form-grid,.media-source-grid,.media-new-track-grid,.media-confirmation-grid,.media-filter-grid{grid-template-columns:minmax(0,1fr)}
   .media-new-track-grid>label:has([name=title]),.media-new-track-grid>label:has([name=edition_id]),.media-new-track-grid>label:has([name=new_edition]){grid-column:auto}
 }
+
+/* Stage 13: distinguish existing sources and assign releases without re-registration. */
+.media-track-summary{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.media-track-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.media-source-summary{list-style:none;margin:6px 0;padding:0}
+.media-list .media-source-summary li,.media-source-summary li{padding:4px 0;border:0;overflow-wrap:anywhere}
+.media-evidence-summary{margin:4px 0}
+.media-assign-button{font-size:14px;padding:7px 11px}
+.media-assignment-choices{display:grid;gap:12px}
+.media-assignment-choice{border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+.media-assignment-choice h3{margin-top:0}
+.media-assignment-choice button{margin-top:12px}
+.media-current-edition{margin:12px 0}
+#assign-edition,#edition-artwork,#edition-tracks{scroll-margin-top:20px}
+.media-new-track-grid{grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))}
+.media-new-track-grid>label:has([name=title]){grid-column:auto}
+@media(max-width:650px){
+  .media-new-track-grid{grid-template-columns:minmax(0,1fr)}
+  .media-track-actions{align-items:flex-start}
+}
