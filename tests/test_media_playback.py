@@ -144,6 +144,25 @@ class PlaybackWebTests(unittest.TestCase):
         self.assertEqual(self.repo.path.read_bytes(), self.sidecar)
         self.assertEqual(self.paths.database_path.read_bytes(), self.original)
 
+    def test_edition_list_opens_and_returns_to_the_edition(self):
+        self.prepare()
+        track_id = self.tid
+        edition_id = self.repo.list_editions()[0]["edition_id"]
+        self.client.set_cookie("jdl_language", "ja", domain="127.0.0.1")
+        html = self.client.get(f"/media/edition/{edition_id}", base_url=self.BASE).get_data(as_text=True)
+        self.assertIn(f'id="track-{track_id}"', html)
+        self.assertIn('name="back" value="edition"', html)
+        with patch("jdl.web.media_views.launch_source") as launch:
+            response = self.post("/media/open", **self.fields, back="edition")
+            self.assertEqual(response.status_code, 303)
+            self.assertTrue(response.location.endswith(f"/media/edition/{edition_id}#track-{track_id}"))
+            launch.assert_called_once()
+            self.assertEqual(self.post("/media/open", **self.fields, back="https://example.invalid").status_code, 400)
+            launch.assert_called_once()
+            response = self.post("/media/open", **self.fields, back="library")
+            self.assertEqual(response.status_code, 303)
+            self.assertTrue(response.location.endswith("/media"))
+
     def test_track_and_recording_forms_and_redirects(self):
         self.prepare()
         for lang in ("ja", "en"):
@@ -152,9 +171,10 @@ class PlaybackWebTests(unittest.TestCase):
                 response = self.get(path, query_string=args)
                 self.assertEqual(response.status_code, 200)
                 html = response.get_data(as_text=True)
-                self.assertEqual(html.count('action="/media/open"'), 1)
+                # The recording page offers the same source at the top and in the list below.
+                self.assertEqual(html.count('action="/media/open"'), 2)
                 self.assertIn(self.fields["fingerprint"], html)
-                self.assertIn("外部アプリで開く" if lang=="ja" else "Open in external app", html)
+                self.assertIn("リンクを開く" if lang=="ja" else "Open link", html)
         self.launcher.assert_not_called()
         response = self.post("/media/open", **self.fields)
         self.assertEqual(response.status_code, 303)

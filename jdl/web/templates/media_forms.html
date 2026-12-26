@@ -57,8 +57,6 @@
 </section>
 {%- endmacro %}
 
-{% macro open_source(source,token,link_id=none) -%}
-{% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-inline">
-<input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}
-<button type="submit">{{ t('media.open_external') }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
+{% macro open_button(source,token,back=none,link_id=none) -%}
+{% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-open"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}<button type="submit" class="media-open-button" title="{{ source.locator }}">▶ {{ t('media.open_kind_' ~ source.kind) }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
 {%- endmacro %}

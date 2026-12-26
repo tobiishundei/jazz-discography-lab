@@ -185,7 +185,7 @@ ALLOWED = frozenset([
     'jdl/web/templates/media_forms.html',
     'jdl/web/templates/media_gallery.html',
     'jdl/web/templates/media_library.html',
-    'jdl/web/templates/media_link.html',
+    'jdl/web/templates/media_register.html',
     'jdl/web/templates/media_recording.html',
     'jdl/web/templates/media_track.html',
     'jdl/web/templates/metadata_edit.html',

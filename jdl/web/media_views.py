@@ -167,7 +167,10 @@ def recording_panel(item):
                 track = tracks[link["track_id"]]
                 links.append(dict(link, track=track, edition=editions.get(track["edition_id"]),
                     sources=_open_sources(data["media_sources"], track["track_id"])))
-        return dict(ref=ref, links=links, unavailable=False, csrf=csrf_token())
+        linked_ids = {link["track_id"] for link in links}
+        return dict(ref=ref, links=links, unavailable=False, csrf=csrf_token(),
+            unlinked_tracks=[track for track in _track_summaries(data) if track["track_id"] not in linked_ids],
+            editions=data["editions"], initialized=repository.path.exists())
     except ERRORS:
         return dict(unavailable=True)
 
@@ -196,7 +199,8 @@ def media_library():
         editions = editions[(page-1)*20:page*20]
         return _render("media_library.html", initialized=r.path.exists(), editions=editions,
             total=total, page=page, pages=pages, page_url=page_url,
-            tracks=[x for x in _track_summaries(data) if x["edition_id"] is None],
+            tracks=[dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
+                    for x in _track_summaries(data) if x["edition_id"] is None],
             artworks=[x for x in data["artworks"] if x["edition_id"] is None],
             backups=backups, backup_dir=directory, q=q, all_editions=data["editions"])
     except ERRORS as exc:
@@ -210,7 +214,8 @@ def media_edition(edition_id):
         edition = _find(data["editions"],"edition_id",edition_id)
         summaries = _track_summaries(data)
         return _render("media_edition.html", edition=edition,
-            tracks=sorted((x for x in summaries if x["edition_id"]==edition_id),
+            tracks=sorted((dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
+                           for x in summaries if x["edition_id"]==edition_id),
                           key=lambda x: (x["disc_number"] or 1,x["track_number"] or 0,x["track_id"])),
             unassigned_tracks=[x for x in summaries if x["edition_id"] is None],
             artworks=sorted((x for x in data["artworks"] if x["edition_id"]==edition_id),
@@ -237,7 +242,8 @@ def media_open():
     _post()
     required = {"csrf", "media_id", "fingerprint"}
     if (request.remote_addr != "127.0.0.1" or request.args or request.files
-            or set(request.form) not in (required, required | {"link_id"})):
+            or set(request.form) - {"link_id", "back"} != required
+            or request.form.get("back", "edition") not in ("edition", "library")):
         abort(400)
     try:
         r = repo()
@@ -263,6 +269,14 @@ def media_open():
             flash(t("media." + exc.reason))
         else:
             flash(t("media.open_requested"))
+            # The return page comes from stored records, never from a submitted address.
+            if request.form.get("back") == "library":
+                destination = url_for("web.media_library")
+            elif "back" in request.form:
+                edition_id = _find(data["edition_tracks"], "track_id", track_id)["edition_id"]
+                if edition_id is not None:
+                    destination = url_for("web.media_edition", edition_id=edition_id,
+                                          _anchor=f"track-{track_id}")
         return redirect(destination, code=303)
     except ERRORS as exc:
         return _error(exc)
@@ -342,16 +356,9 @@ def media_link():
             if not source_id or not record_id or artifact<1:
                 abort(400)
             ref=_recording_context(r,source_id,artifact,record_id)
-            data=media_snapshot(r)
-            matching_refs = {row["reference_id"] for row in data["recording_references"]
-                             if identity(row) == identity(ref)}
-            linked_ids = {link["track_id"] for link in data["recording_media_links"]
-                          if link["reference_id"] in matching_refs}
-            tracks = _track_summaries(data)
-            return _render("media_link.html", ref=ref,
-                tracks=[track for track in tracks if track["track_id"] not in linked_ids],
-                linked_tracks=[track for track in tracks if track["track_id"] in linked_ids],
-                all_editions=data["editions"], initialized=r.path.exists())
+            # There is no separate registration screen: old addresses go to the recording page.
+            return redirect(url_for("web.detail_page",section="recordings",source_id=source_id,
+                artifact=artifact,record_id=record_id,_anchor="register-source"))
         _post()
         reference=dict(source_document_id=_s("source_id",required=True),artifact_id=_i("artifact",required=True),
             payload_sha256=_s("payload_sha256",required=True),recording_id=_s("record_id",required=True),

@@ -175,11 +175,18 @@ class MediaWebTests(unittest.TestCase):
         self.assertEqual(result.status_code,303,result.get_data(as_text=True))
         return result
 
+    def test_old_registration_address_opens_the_recording_page(self):
+        response=self.get("/media/link",query_string=self.ref)
+        self.assertEqual(response.status_code,302)
+        self.assertIn("/recordings/detail?",response.location)
+        self.assertTrue(response.location.endswith("#register-source"))
+        self.assertFalse(self.repo.path.exists())
+
     def test_readonly_pages_bilingual_no_initialization(self):
         for lang in ("ja","en"):
             self.client.set_cookie("jdl_language",lang,domain="127.0.0.1")
             for path,args in (("/media",{}),("/media/gallery",{}),("/recordings/detail",self.ref),
-                              ("/media/link",self.ref),("/recordings",dict(page=1)),
+                              ("/recordings",dict(page=1)),
                               ("/sessions",dict(page=1))):
                 response=self.get(path,query_string=args)
                 self.assertEqual(response.status_code,200,(path,lang,response.get_data(as_text=True)))
@@ -248,11 +255,16 @@ class MediaWebTests(unittest.TestCase):
                 self.assertEqual(response.status_code,200)
                 html=response.get_data(as_text=True)
                 self.assertIn(label,html)
-                self.assertIn("/media/link?",html)
+                # Registration now happens on the recording page itself.
+                self.assertIn("#register-source",html)
+                self.assertNotIn('href="/media/link?',html)
+                if path=="/recordings/detail":
+                    self.assertIn('<details id="register-source"',html)
+                    self.assertIn('action="/media/link"',html)
             for path in ("/media","/media/gallery"):
                 html=self.get(path).get_data(as_text=True)
                 self.assertIn("録音を検索して音源を登録" if lang=="ja" else "Find recordings and register audio sources",html)
-            html=self.get("/media/link",query_string=self.ref).get_data(as_text=True)
+            html=self.get("/recordings/detail",query_string=self.ref).get_data(as_text=True)
             self.assertIn('class="media-registration-fields"',html)
             self.assertIn('class="search-grid media-form-grid media-new-track-grid"',html)
             self.assertIn('class="search-grid media-form-grid media-source-grid"',html)
@@ -269,13 +281,15 @@ class MediaWebTests(unittest.TestCase):
         destination=f"/media/track/{tid}#add-source"
         before=self.repo.path.read_bytes()
         self.client.set_cookie("jdl_language","ja",domain="127.0.0.1")
-        for path,args in (("/media/link",self.ref),("/recordings/detail",self.ref),
+        for path,args in (("/recordings/detail",self.ref),
                           (f"/media/edition/{eid}",{})):
             response=self.get(path,query_string=args)
             self.assertEqual(response.status_code,200)
             self.assertIn(destination,response.get_data(as_text=True))
-        html=self.get("/media/link",query_string=self.ref).get_data(as_text=True)
-        self.assertIn("関連付け済みの収録トラック",html)
+        html=self.get("/recordings/detail",query_string=self.ref).get_data(as_text=True)
+        self.assertIn(f'href="/media/track/{tid}"',html)
+        from jdl.web.i18n import translate
+        self.assertIn(translate("ja","media.already_linked_note"),html)
         # When the only registered track already belongs to this recording,
         # it is not offered again as an unlinked-track selection.
         self.assertNotIn('name="mode" value="existing"',html)
@@ -304,7 +318,7 @@ class MediaWebTests(unittest.TestCase):
         before=self.repo.path.read_bytes()
         for lang,label in (("ja","発売盤を割り当てる"),("en","Assign release")):
             self.client.set_cookie("jdl_language",lang,domain="127.0.0.1")
-            for path,args in (("/media",{}),("/media/link",self.ref),("/recordings/detail",self.ref)):
+            for path,args in (("/media",{}),("/recordings/detail",self.ref)):
                 response=self.get(path,query_string=args)
                 self.assertEqual(response.status_code,200,response.get_data(as_text=True))
                 html=response.get_data(as_text=True)
@@ -350,7 +364,7 @@ class MediaWebTests(unittest.TestCase):
         for lang, label in (("ja", "Spotify URI（曲URLも可）"),
                             ("en", "Spotify URI (track URL accepted)")):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
-            html=self.get("/media/link",query_string=self.ref).get_data(as_text=True)
+            html=self.get("/recordings/detail",query_string=self.ref).get_data(as_text=True)
             self.assertIn(label,html)
         a,b,c=("A"*22,"B"*22,"C"*22)
         url=lambda tid: "https://open.spotify.com/intl-ja/track/"+tid+"?si=fixture"

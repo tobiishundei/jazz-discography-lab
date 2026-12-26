@@ -194,3 +194,17 @@ for (const wrapper of document.querySelectorAll('.localized-file')) {
         for (const el of document.querySelectorAll('[data-exact-name]')) exact(el);
     });
 })();
+
+// A link to a folded section opens it.
+(() => {
+    const openTarget = () => {
+        const target = location.hash && document.getElementById(location.hash.slice(1));
+        if (target && target.tagName === 'DETAILS') { target.open = true; target.scrollIntoView(); }
+    };
+    window.addEventListener('hashchange', openTarget);
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a[href="#register-source"]');
+        if (link && location.hash === '#register-source') openTarget();
+    });
+    openTarget();
+})();
