@@ -850,6 +850,35 @@ class RecordingBlockTests(unittest.TestCase):
             self.assertIn(translate(lang,'date.status.partial_separated'),response.get_data(as_text=True))
         self.assertEqual(db.read_bytes(),before)
 
+    def test_search_forms_keep_cautions_in_one_help_block(self):
+        from importlib.util import find_spec
+        if find_spec('flask') is None:
+            self.skipTest('Flask unavailable in this verification environment')
+        from jdl.web import create_app
+        from jdl.search.queries import COLLECTIONS
+        from jdl.web.i18n import translate
+        for collection in COLLECTIONS:
+            self.data.setdefault(collection, [])
+        self.table(3, 1, self.date(1), self.people(2, 'A'))
+        db = self.search_db(); self.store_search_fixture(db)
+        app = create_app(db); app.testing = True
+        client = app.test_client()
+        cases = (('/reviews', ('review.notice',)),
+                 ('/sessions', ('date.search_note', 'research.block_criteria_note', 'research.session_order', 'date.order_note')),
+                 ('/recordings', ('date.search_note', 'research.criteria_note', 'research.recording_order', 'date.order_note')),
+                 ('/personnel', ('research.personnel_note',)))
+        for lang in ('ja', 'en'):
+            client.set_cookie('jdl_language', lang, domain='127.0.0.1')
+            for path, notes in cases:
+                with self.subTest(lang=lang, path=path):
+                    response = client.get(path, query_string=dict(match='partial'), base_url='http://127.0.0.1')
+                    self.assertEqual(response.status_code, 200)
+                    body = response.get_data(as_text=True)
+                    help_block = body.split('<details class="search-help">', 1)[1].split('</details>', 1)[0]
+                    for key in notes:
+                        self.assertIn(translate(lang, key), help_block)
+                        self.assertEqual(body.count(translate(lang, key)), 1)
+
 
 class DateFactTests(unittest.TestCase):
     """Stage 8-C date-only grammar; no source or library writes."""

@@ -3,7 +3,7 @@
 {% block title %}{{ track.title }} · jazz-discography-lab{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('web.media_library') }}">{{ t('media.back_library') }}</a>{% if track.edition_id %} · <a href="{{ url_for('web.media_edition',edition_id=track.edition_id) }}">{{ edition.title }}</a>{% endif %}</p>
-<h1>{{ ui_icon('recording') }} {{ track.title }} <small class="muted">#{{ track.track_id }}</small></h1>
+<h1>{{ ui_icon('recording') }} {{ track.title }}</h1>
 <div class="media-current-edition"><strong>{{ t('media.edition') }}:</strong> {% if edition %}<a href="{{ url_for('web.media_edition',edition_id=edition.edition_id) }}">{{ edition.title }}</a> <small class="muted">{{ [edition.artist,edition.label,edition.catalog_number,edition.medium,edition.release_year]|reject('none')|join(' · ') }}</small>{% else %}<span class="media-tag">{{ t('media.unassigned') }}</span>{% endif %}</div>
 <div class="media-quick-actions">{% if not edition %}<a class="media-primary-link" href="#assign-edition">{{ t('media.assign_edition') }}</a>{% endif %}<a class="media-primary-link" href="#add-source">{{ ui_icon('list-music') }} {{ t('media.register_source') }}</a></div>
 {% if track.notes %}<p class="media-notes">{{ track.notes }}</p>{% endif %}

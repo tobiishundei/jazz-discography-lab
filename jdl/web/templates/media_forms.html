@@ -12,7 +12,7 @@
 {% if sources %}<ul class="media-source-summary">{% for m in sources %}<li><span class="media-tag">{{ t('media.kind_'~m.kind) }}</span> <span class="media-path">{{ m.locator }}</span></li>{% endfor %}</ul>{% else %}<small class="muted">{{ t('media.no_sources') }}</small>{% endif %}
 {%- endmacro %}
 {% macro track_summary(tr,show_edition=false) -%}
-<div class="media-track-summary"><a href="{{ url_for('web.media_track',track_id=tr.track_id) }}"><strong>{{ tr.title }}</strong></a> <small class="muted">#{{ tr.track_id }}</small>
+<div class="media-track-summary"><a href="{{ url_for('web.media_track',track_id=tr.track_id) }}"><strong>{{ tr.title }}</strong></a>
 {% if show_edition %}<div>{% if tr.edition %}<a href="{{ url_for('web.media_edition',edition_id=tr.edition.edition_id) }}">{{ tr.edition.title }}</a>{% else %}<span class="media-tag">{{ t('media.unassigned') }}</span>{% endif %}</div>{% endif %}
 {% for link in tr.recording_links %}<div class="media-evidence-summary"><small>{{ link.evidence_summary.source_name }}{% if link.evidence_summary.session_title_raw %} · {{ link.evidence_summary.session_title_raw }}{% endif %}{% if link.evidence_summary.matrix_raw %} · {{ link.evidence_summary.matrix_raw }}{% endif %}</small> <span class="media-tag">{{ t('media.'~link.confirmation) }}</span></div>{% endfor %}
 {{ source_summary(tr.sources) }}</div>

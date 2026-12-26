@@ -153,3 +153,6 @@ button .ui-icon{color:currentColor}a .ui-icon{color:currentColor}
   .media-new-track-grid{grid-template-columns:minmax(0,1fr)}
   .media-track-actions{align-items:flex-start}
 }
+
+/* Shared layout of the session, recording and personnel search forms. */
+.search-form .search-fields{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start;margin-top:14px}.search-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.search-actions .search-help{margin-left:auto}.search-actions .search-help[open]{flex-basis:100%;margin-left:0}.search-help ul{margin:8px 0 0;padding-left:20px}.media-inline .search-actions{margin:0}@media(max-width:650px){.search-form .search-fields{grid-template-columns:1fr}}

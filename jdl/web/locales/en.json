@@ -632,6 +632,7 @@
   "research.last_page": "Go to last page",
   "research.no_search_sources": "No sources are included in search. Register a source or include a registered source in search in Source Management.",
   "research.search_initial": "Enter search criteria and search. With no criteria, all included sources are searched.",
+  "research.help_title": "Tips and cautions",
   "research.no_related_entries": "No related entries.",
   "research.registered_source_count": {
     "one": "{count} registered source",
