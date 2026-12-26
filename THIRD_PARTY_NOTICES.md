@@ -38,6 +38,7 @@ JDLはJazz Discography Project（https://www.jazzdisco.org/）の資料を参照
 | Flask | 3.1.3 | BSD-3-Clause | Runtime direct |
 | jsonschema | 4.26.0 | MIT | Runtime direct |
 | lxml | 6.2.1 | BSD-3-Clause | Runtime direct |
+| Pillow | 13.0.0 | MIT-CMU | Runtime direct |
 | Werkzeug | 3.1.9 | BSD-3-Clause | Runtime direct |
 | attrs | 26.1.0 | MIT | Runtime transitive |
 | blinker | 1.9.0 | MIT | Runtime transitive |
@@ -52,11 +53,15 @@ JDLはJazz Discography Project（https://www.jazzdisco.org/）の資料を参照
 | typing-extensions | 4.16.0 | PSF-2.0 | Runtime transitive |
 | setuptools | 84.2.1 | MIT | Build |
 
-外部実行時依存は16パッケージ（直接5、間接11）、setuptoolsはビルド用です。現行の依存定義に含まれない過去の研究専用依存は本表の対象外です。
+外部実行時依存は17パッケージ（直接6、間接11）、setuptoolsはビルド用です。現行の依存定義に含まれない過去の研究専用依存は本表の対象外です。
 
 ### lxmlの構成要素
 
 lxmlの配布形式・ビルド条件により、別の権利条件を持つコード・ライブラリが含まれる場合があります。既存のライセンス関連文書にはlibxml2、libxslt、libexslt（MIT）、zlib（Zlib）、libiconv（LGPL-2.1）、CPython由来コード、ElementTree由来コード等の記載があります。すべてが対象のLinux wheelに含まれるとは断定しません。実際のリンク・組み込み構成と必要な表示は対象配布物に即して確認します。
+
+### Pillowの構成要素
+
+Pillow 13.0.0のインストール済み配布メタデータのライセンス識別子は MIT-CMU です。利用するwheelによって画像コーデックなど別条件の構成要素が含まれます。実際に導入するwheelのLICENSE・NOTICE等を確認し、利用者用ZIPにはライブラリそのものや画像資産を同梱しません。
 
 ## 5. 実行基盤
 

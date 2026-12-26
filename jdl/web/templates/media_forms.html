@@ -1,0 +1,47 @@
+{% macro tabs(active) -%}
+<div class="dictionary-tabs media-tabs"><a href="{{ url_for('web.media_library') }}" {% if active=='library' %}aria-current="page"{% endif %}>{{ ui_icon('list-music') }} {{ t('media.library') }}</a><a href="{{ url_for('web.media_gallery') }}" {% if active=='gallery' %}aria-current="page"{% endif %}>{{ ui_icon('release') }} {{ t('media.gallery') }}</a></div>
+{%- endmacro %}
+{% macro hidden(action) -%}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ action }}">{%- endmacro %}
+{% macro field(key,value='',kind='text',required=false) -%}
+<label>{{ t('media.' ~ key) }}{% if kind=='textarea' %}<textarea name="{{ key }}" rows="2" maxlength="4096">{{ value or '' }}</textarea>{% else %}<input type="{{ kind }}" name="{{ key }}" value="{{ value if value is not none else '' }}" {% if kind=='number' %}min="1" step="1"{% else %}maxlength="4096"{% endif %}{% if required %} required{% endif %}>{% endif %}</label>
+{%- endmacro %}
+{% macro edition_select(editions,selected=none) -%}
+<label>{{ t('media.edition') }}<select name="edition_id"><option value="">{{ t('media.unassigned') }}</option>{% for e in editions %}<option value="{{ e.edition_id }}" {% if selected==e.edition_id %}selected{% endif %}>{{ e.title }}{% if e.artist %} · {{ e.artist }}{% endif %}{% if e.catalog_number %} · {{ e.catalog_number }}{% endif %}</option>{% endfor %}</select></label>
+{%- endmacro %}
+{% macro edition_fields(e={}) -%}
+<div class="search-grid media-form-grid">{{ field('title',e.get('title'),'text',true) }}{{ field('artist',e.get('artist')) }}{{ field('label',e.get('label')) }}{{ field('catalog_number',e.get('catalog_number')) }}{{ field('medium',e.get('medium')) }}{{ field('release_year',e.get('release_year'),'number') }}{{ field('notes',e.get('notes'),'textarea') }}</div>
+{%- endmacro %}
+{% macro track_fields(tr={},editions=[],fixed=none) -%}
+<div class="search-grid media-form-grid">{{ field('title',tr.get('title'),'text',true) }}{% if fixed is none %}{{ edition_select(editions,tr.get('edition_id')) }}{% else %}<input type="hidden" name="edition_id" value="{{ fixed }}">{% endif %}{{ field('disc_number',tr.get('disc_number'),'number') }}{{ field('track_number',tr.get('track_number'),'number') }}{{ field('notes',tr.get('notes'),'textarea') }}</div>
+{%- endmacro %}
+{% macro kind_select(kind='local_file') -%}
+<label>{{ t('media.kind') }}<select name="kind">{% for k in ['local_file','external_url','spotify_uri','physical'] %}<option value="{{ k }}" {% if kind==k %}selected{% endif %}>{{ t('media.kind_spotify_uri_input' if k=='spotify_uri' else 'media.kind_'~k) }}</option>{% endfor %}</select></label>
+{%- endmacro %}
+{% macro media_fields(m={}) -%}<div class="search-grid media-form-grid media-source-grid">{{ kind_select(m.get('kind')) }}{{ field('locator',m.get('locator'),'text',true) }}{{ field('notes',m.get('notes'),'textarea') }}</div><p class="muted">{{ t('media.spotify_input_note') }}</p>{%- endmacro %}
+{% macro confirmation_fields(link={}) -%}
+<div class="search-grid media-form-grid media-confirmation-grid"><label>{{ t('media.confirmation') }}<select name="confirmation"><option value="needs_review" {% if link.get('confirmation')=='needs_review' %}selected{% endif %}>{{ t('media.needs_review') }}</option><option value="confirmed" {% if link.get('confirmation')=='confirmed' %}selected{% endif %}>{{ t('media.confirmed') }}</option></select></label>{{ field('evidence',link.get('evidence'),'textarea') }}{{ field('notes',link.get('notes'),'textarea') }}</div>
+{%- endmacro %}
+{% macro destructive(action,key,value,label='media.delete') -%}
+<form method="post" action="{{ url_for('web.media_action') }}" class="media-delete">{{ hidden(action) }}{% if key %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}<label class="choice"><input type="checkbox" name="confirm" value="1" required> {{ t('media.confirm_delete') }}</label><button class="destructive-action" type="submit">{{ ui_icon('delete') }} {{ t(label) }}</button></form>
+{%- endmacro %}
+{% macro cover(artwork,alt='') -%}
+<div class="media-cover">{% if artwork %}<img src="{{ url_for('web.media_image',artwork_id=artwork.artwork_id) }}" alt="{{ alt or t('media.cover') }}" loading="lazy" decoding="async">{% else %}<div class="media-no-cover">{{ ui_icon('release') }}<span>{{ t('media.no_cover') }}</span></div>{% endif %}</div>
+{%- endmacro %}
+{% macro artwork_form(artwork,editions,fixed=none) -%}
+<div class="search-grid media-form-grid">{% if fixed is none %}{{ edition_select(editions,artwork.get('edition_id')) }}{% else %}<input type="hidden" name="edition_id" value="{{ fixed }}">{% endif %}<label class="choice"><input type="checkbox" name="primary" value="1" {% if artwork.get('is_primary') %}checked{% endif %}>{{ t('media.primary') }}</label>{{ field('source',artwork.get('source')) }}{{ field('rights_note',artwork.get('rights_note')) }}{{ field('notes',artwork.get('notes'),'textarea') }}</div>
+{%- endmacro %}
+{% macro artwork_section(artworks,editions,fixed=none) -%}
+<section class="panel result"><h2>{{ t('media.artworks') }}</h2>
+{% if artworks %}<div class="media-art-list">{% for a in artworks %}<article class="media-art-entry">{{ cover(a) }}<div><strong>{{ a.original_filename }}</strong>{% if a.is_primary %}<p class="media-tag">{{ t('media.primary') }}</p>{% endif %}{% if a.source %}<p class="muted">{{ a.source }}</p>{% endif %}{% if a.rights_note %}<p class="muted">{{ a.rights_note }}</p>{% endif %}<details><summary>{{ t('media.edit') }}</summary>
+<form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('update_artwork') }}<input type="hidden" name="artwork_id" value="{{ a.artwork_id }}">{{ artwork_form(a,editions) }}<button type="submit">{{ t('media.save') }}</button></form>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('web.media_action') }}" class="media-inline">{{ hidden('replace_artwork') }}<input type="hidden" name="artwork_id" value="{{ a.artwork_id }}"><label>{{ t('media.replace_image') }} <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label><button type="submit">{{ t('media.replace_image') }}</button></form>
+{{ destructive('delete_artwork','artwork_id',a.artwork_id) }}</details></div></article>{% endfor %}</div>{% else %}<p class="muted">{{ t('media.no_cover') }}</p>{% endif %}
+<details><summary>{{ t('media.add_artwork') }}</summary><p class="muted">{{ t('media.image_note') }}</p><form method="post" enctype="multipart/form-data" action="{{ url_for('web.media_action') }}">{{ hidden('register_artwork') }}<label>{{ t('media.image_file') }} <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>{{ artwork_form({},editions,fixed) }}<button class="media-primary" type="submit">{{ t('media.add_artwork') }}</button></form></details>
+</section>
+{%- endmacro %}
+
+{% macro open_source(source,token,link_id=none) -%}
+{% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-inline">
+<input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}
+<button type="submit">{{ t('media.open_external') }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
+{%- endmacro %}

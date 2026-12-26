@@ -344,6 +344,50 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/media_research/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/__main__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/artwork.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/backup.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/bundle.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/database.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/gallery.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/playback.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/references.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/repository.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/schema.sql",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/paths.py",
       "category": "runtime"
     },
@@ -588,6 +632,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/web/media_views.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/web/metadata_views.py",
       "category": "runtime"
     },
@@ -673,6 +721,38 @@
     },
     {
       "path": "jdl/web/templates/management_result.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_edition.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_error.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_forms.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_gallery.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_library.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_link.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_recording.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_track.html",
       "category": "resource"
     },
     {

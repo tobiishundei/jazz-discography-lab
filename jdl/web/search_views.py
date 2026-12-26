@@ -48,7 +48,10 @@ def search_view(section):
         args = request.args.to_dict(flat=False)
         args['page'] = [str(page)]
         return request.path + '?' + urlencode(args, doseq=True)
-    return render_template('search.html', section=section,label=label,fields=[(key, ui_label(caption)) for key, caption in fields],values=values,sources=sources,selected=selected,options=options,sorts={key: ui_label(caption) for key, caption in ({'date':SORTS['date'],'title':'曲名','source':'アーティスト・レーベル'} if section=='recordings' else {'date':SORTS['date'],'title':'セッション名','source':'アーティスト・レーベル'} if section=='sessions' else {'name':'名前','role':'楽器・役割','sessions':'関連セッション数'} if section=='personnel' else {k:SORTS[k] for k in ['source','id',*sorts]}).items()},result=result,summary=summary,page_url=page_url,has_detail=detail is not None)
+    gallery_url = (url_for('web.media_gallery') + '?' + urlencode(
+        [('scope',section), *[(k,v) for k,v in request.args.items(multi=True) if k not in ('scope','gallery_page')]])
+        if section in ('sessions','recordings') and result is not None else None)
+    return render_template('search.html', gallery_url=gallery_url, section=section,label=label,fields=[(key, ui_label(caption)) for key, caption in fields],values=values,sources=sources,selected=selected,options=options,sorts={key: ui_label(caption) for key, caption in ({'date':SORTS['date'],'title':'曲名','source':'アーティスト・レーベル'} if section=='recordings' else {'date':SORTS['date'],'title':'セッション名','source':'アーティスト・レーベル'} if section=='sessions' else {'name':'名前','role':'楽器・役割','sessions':'関連セッション数'} if section=='personnel' else {k:SORTS[k] for k in ['source','id',*sorts]}).items()},result=result,summary=summary,page_url=page_url,has_detail=detail is not None)
 
 def detail_view(section):
     label, _, operation, _, _ = CONFIG[section]
@@ -79,4 +82,6 @@ def detail_view(section):
     if section == 'personnel':
         from .personnel_views import personnel_detail
         return personnel_detail(item)
-    return render_template('detail.html',item=item,section=section,label=label,summary=summary,related_types={key: (target, ui_label(caption), idkey) for key, (target, caption, idkey) in RELATED.items()},stale=False)
+    from .media_views import recording_panel
+    media_panel = recording_panel(item) if section == 'recordings' else None
+    return render_template('detail.html',media_panel=media_panel,item=item,section=section,label=label,summary=summary,related_types={key: (target, ui_label(caption), idkey) for key, (target, caption, idkey) in RELATED.items()},stale=False)

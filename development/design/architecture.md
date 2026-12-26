@@ -67,6 +67,14 @@ JDLの現行実装と、今後の変更で維持する設計上の契約を説�
 
 `resolve_paths()` は開発モードと利用者モードを区別する。開発の既定はソース直下 `library/` と `.work/`、利用者の既定はXDGに従う。`JDL_LIBRARY_ROOT`、`JDL_CONFIG_ROOT`、`JDL_CACHE_ROOT`、`JDL_STATE_ROOT` で独立した絶対パスを指定できる。研究DB、HTML保管先、バックアップ、利用者辞書、キャッシュ・状態、本体世代を混同しない。通常の導入・更新・削除では管理操作の排他と承認後の停止、世代・所有記録・復旧条件を維持する。
 
+### 独立した音源研究ストレージ（v0.2.0）
+
+`jdl/media_research/schema.sql` はapplication ID `0x4A444D31`、物理スキーマ1、STRICTの独立SQLite DBを定義する。資料DB・共通JSONスキーマは不変。発売盤（editions）、収録トラック（edition_tracks）、音源参照（media_sources）、録音登録時の証拠（recording_references）、利用者の関連付け（recording_media_links）、管理画像実体（artwork_assets）と登録メタデータ（artworks）を分ける。通常のDB名の場合はライブラリの `media-research/media.sqlite3`、その他のDB名は `media-research/by-database/<DB名>/` で分離する。
+
+録音参照は source_document_id、source_snapshot_id、payload_sha256、recording_id の組を固定し、利用者の確認状態と資料側の現在状態を分離する。既存解析の切替・資料無効化・削除・復旧でもリンクを自動削除・再関連付けしない。ギャラリー投影は既存検索の一致録音を対象とし、版を照合した上で発売盤単位に集約する。検索の元結果の意味を変更しない。
+
+画像は実体検証、ハッシュ管理、サムネイルと原本コピーを独立管理する。音源の参照先は登録済みIDと表示時のフィンガープリントをCSRF保護されたローカルPOSTで照合し、許可対象だけをシェルを介さずxdg-openへ渡す。JDL内で音源・画像をネットワーク取得しない。管理画像は専用ZIPにDB・台帳とともに保存し、復元は停止下の専用CLIに分離する。既存資料DBのバックアップ手順は変更しない。
+
 ## 4. 検索と研究上の意味
 
 検索時には使用中の共通JSONから `jdl/search/` が必要なコレクションを読み込む。原資料のセッション見出しと検索用の録音グループは同一ではない。`session_blocks.recording_blocks()` は同一見出しの録音表を出現順に処理し、隣接する表の日時・場所および演奏者の根拠が一致し、既存の結合条件を満たす場合にだけまとめる。曖昧な参照、条件不明、別見出しを推測で結合しない。グループの先頭表IDはナビゲーション用であり、新しい永続識別子ではない。

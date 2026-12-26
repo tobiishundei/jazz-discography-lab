@@ -114,14 +114,19 @@ def build_runtime(runtime, cache, generation):
     return executable
 
 
-_SMOKE = '''import platform, sqlite3, ssl, sys
+_SMOKE = '''import platform, re, sqlite3, ssl, sys
 from pathlib import Path
 from importlib.metadata import distributions
 import bs4, flask, jsonschema, lxml.etree, werkzeug
+from PIL import Image
 if platform.python_version() != "3.14.11" or Path(sys.prefix).resolve() != Path(sys.argv[1]) / ".venv" or not Path(sys.base_prefix).resolve().is_relative_to(Path(sys.argv[2]) / "python"):
     raise RuntimeError("Unexpected Python environment")
-packages = {d.metadata["Name"].lower() for d in distributions()}
-if len(packages) != 16 or "requests" in packages:
+packages = {re.sub(r"[-_.]+", "-", d.metadata["Name"].lower()) for d in distributions()}
+expected = {"attrs", "beautifulsoup4", "blinker", "click", "flask",
+            "itsdangerous", "jinja2", "jsonschema", "jsonschema-specifications",
+            "lxml", "markupsafe", "pillow", "referencing", "rpds-py",
+            "soupsieve", "typing-extensions", "werkzeug"}
+if packages != expected:
     raise RuntimeError("Unexpected dependencies")
 with sqlite3.connect(":memory:") as conn:
     if conn.execute("SELECT json_valid(?)", ("{}",)).fetchone() != (1,):
@@ -144,9 +149,25 @@ with tempfile.TemporaryDirectory() as tmp:
     paths = resolve_paths(mode="user")
     paths.library_root.mkdir()
     initialize_database(paths.database_path)
+    from jdl.media_research import MediaRepository, ArtworkRepository, create_media_bundle
+    repository = MediaRepository(paths)
+    core_before = paths.database_path.read_bytes()
     with create_app(paths=paths).test_client() as client:
         response = client.get("/", base_url="http://127.0.0.1")
         if response.status_code != 200:
             raise RuntimeError("JDL home smoke test failed")
+        if client.get("/media/gallery", base_url="http://127.0.0.1").status_code != 200 or repository.path.exists():
+            raise RuntimeError("JDL media gallery read-only smoke test failed")
+        repository.initialize()
+        edition = repository.create_edition("Synthetic install smoke test")
+        image = root / "test.png"
+        Image.new("RGB", (16, 16), "navy").save(image, format="PNG")
+        aid = ArtworkRepository(repository).register(image, edition_id=edition, primary=True)
+        if client.get(f"/media/image/{aid}", base_url="http://127.0.0.1").status_code != 200:
+            raise RuntimeError("JDL managed artwork smoke test failed")
+        if not create_media_bundle(repository.path).is_file():
+            raise RuntimeError("JDL media backup smoke test failed")
+        if paths.database_path.read_bytes() != core_before:
+            raise RuntimeError("Core database changed during media smoke test")
 print("Runtime verified:", platform.python_version(), sqlite3.sqlite_version, ssl.OPENSSL_VERSION)
 '''

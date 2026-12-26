@@ -1,0 +1,457 @@
+"""Local, explicit media research operations; explicit desktop handoff; no internal playback or network fetches."""
+from contextlib import closing
+from pathlib import Path
+import json
+import re
+import tempfile
+from urllib.parse import urlencode
+
+from flask import abort, current_app, redirect, render_template, request, url_for, Response, flash
+
+from jdl import search
+from jdl.media_research import (MediaRepository, ArtworkRepository, MediaResearchError,
+    StaleRecordingError, create_media_bundle, capture_recording, reference_state)
+from jdl.media_research.artwork import MAX_IMAGE_BYTES
+from jdl.media_research.playback import (OPENABLE_KINDS, MediaOpenError,
+    launch_source, source_fingerprint)
+from jdl.media_research.gallery import media_snapshot, matched_recordings, project_gallery, identity
+from jdl.paths import validate_local_path
+from jdl.storage import connect_database, StorageError
+from .management_views import csrf_token, require_csrf
+from .i18n import t
+
+ERRORS = (MediaResearchError, StorageError, OSError, ValueError)
+
+
+def repo():
+    return MediaRepository(current_app.config["APP_PATHS"])
+
+
+def _find(rows, field, key):
+    for row in rows:
+        if row[field] == key:
+            return row
+    abort(404)
+
+
+def _render(template, **data):
+    return render_template(template, csrf=csrf_token(), **data)
+
+
+def _error(exc, status=400):
+    return _render("media_error.html", detail=str(exc)), status
+
+
+def _post():
+    require_csrf()
+    if any(len(request.form.getlist(key)) != 1 for key in request.form):
+        abort(400)
+    if any(len(request.files.getlist(key)) != 1 for key in request.files):
+        abort(400)
+
+
+def _s(key, *, required=False):
+    value = request.form.get(key, "").strip()
+    if (required and not value) or len(value) > 4096 or "\x00" in value:
+        raise MediaResearchError("Invalid form input: " + key)
+    return value or None
+
+
+def _i(key, *, required=False):
+    value = _s(key, required=required)
+    if value is None:
+        return None
+    if re.fullmatch(r"[1-9][0-9]{0,18}", value) is None or int(value) > 2**63-1:
+        raise MediaResearchError("Invalid form number: " + key)
+    return int(value)
+
+
+def _bool(key):
+    value = request.form.get(key)
+    if value not in (None, "1"):
+        abort(400)
+    return value == "1"
+
+
+def _edition_values():
+    return dict(title=_s("title", required=True), artist=_s("artist"), label=_s("label"),
+                catalog_number=_s("catalog_number"), medium=_s("medium"),
+                release_year=_i("release_year"), notes=_s("notes"))
+
+
+def _track_values():
+    return dict(title=_s("title", required=True), edition_id=_i("edition_id"),
+                disc_number=_i("disc_number"), track_number=_i("track_number"), notes=_s("notes"))
+
+
+def _referenced_links(repository, snapshot, track_id=None):
+    refs = {row["reference_id"]:row for row in snapshot["recording_references"]}
+    result = []
+    cache = {}
+    for link in snapshot["recording_media_links"]:
+        if track_id is not None and link["track_id"] != track_id:
+            continue
+        rid = link["reference_id"]
+        if rid not in cache:
+            row = refs[rid]
+            state=reference_state(repository.core_path,row)
+            artifact=None
+            if state=="active":
+                try:
+                    with closing(connect_database(repository.core_path)) as core:
+                        hit=core.execute("""SELECT d.common_json_document_id FROM common_json_documents d
+                            JOIN source_documents s ON s.source_document_id=d.source_document_id
+                            LEFT JOIN source_management m ON m.source_document_id=s.source_document_id
+                            WHERE d.source_document_id=? AND d.source_snapshot_id=? AND d.payload_sha256=?
+                              AND d.common_json_document_id=s.active_common_json_document_id AND COALESCE(m.is_enabled,1)=1""",
+                            (row["source_document_id"],row["source_snapshot_id"],row["payload_sha256"])).fetchone()
+                        artifact=hit[0] if hit else None
+                    if hit is None:
+                        state="historical"
+                except ERRORS:
+                    state="core_unavailable"
+            cache[rid] = dict(row, state=state,artifact_id=artifact,
+                              evidence=json.loads(row["evidence_json"]))
+        result.append(dict(link, reference=cache[rid]))
+    return result
+
+
+def _recording_context(repository, source_id, artifact, record_id):
+    with closing(connect_database(repository.core_path)) as db:
+        row = db.execute("SELECT payload_sha256 FROM common_json_documents WHERE source_document_id=? AND common_json_document_id=?",
+                         (source_id,artifact)).fetchone()
+    if row is None:
+        raise StaleRecordingError("Recording artifact unavailable")
+    ref = capture_recording(repository.core_path, source_document_id=source_id,
+        artifact_id=artifact,payload_sha256=row[0],recording_id=record_id)
+    return dict(ref, artifact_id=artifact, evidence=json.loads(ref["evidence_json"]))
+
+
+def _open_sources(rows, track_id):
+    return [dict(s, openable=s["kind"] in OPENABLE_KINDS, fingerprint=source_fingerprint(s))
+            for s in rows if s["track_id"] == track_id]
+
+
+def recording_panel(item):
+    """Failure in the sidecar must never hide original recording details."""
+    try:
+        repository = repo()
+        ref = _recording_context(repository, item["source_document_id"],
+                                 item["common_json_document_id"], item["record_id"])
+        data = media_snapshot(repository)
+        tracks = {row["track_id"]:row for row in data["edition_tracks"]}
+        editions = {row["edition_id"]:row for row in data["editions"]}
+        ref_ids = {row["reference_id"] for row in data["recording_references"]
+                   if identity(row)==identity(ref)}
+        links = []
+        for link in data["recording_media_links"]:
+            if link["reference_id"] in ref_ids:
+                track = tracks[link["track_id"]]
+                links.append(dict(link, track=track, edition=editions.get(track["edition_id"]),
+                    sources=_open_sources(data["media_sources"], track["track_id"])))
+        return dict(ref=ref, links=links, unavailable=False, csrf=csrf_token())
+    except ERRORS:
+        return dict(unavailable=True)
+
+
+def media_library():
+    try:
+        r = repo()
+        data = media_snapshot(r)
+        q = request.args.get("q","").strip()[:200]
+        editions = [e for e in data["editions"] if not q or q.casefold() in " ".join(
+            str(e.get(k) or "") for k in ("title","artist","label","catalog_number")).casefold()]
+        editions.sort(key=lambda e: (e["title"].casefold(),e["edition_id"]))
+        backups = []
+        directory = r.path.parent/"backups"
+        validate_local_path(directory)
+        if directory.is_dir():
+            backups = sorted((p.name for p in directory.glob("media-*.zip")
+                              if not p.is_symlink() and p.is_file()), reverse=True)
+        return _render("media_library.html", initialized=r.path.exists(), editions=editions,
+            tracks=[x for x in data["edition_tracks"] if x["edition_id"] is None],
+            artworks=[x for x in data["artworks"] if x["edition_id"] is None],
+            backups=backups, backup_dir=directory, q=q, all_editions=data["editions"])
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def media_edition(edition_id):
+    try:
+        r = repo()
+        data = media_snapshot(r)
+        edition = _find(data["editions"],"edition_id",edition_id)
+        return _render("media_edition.html", edition=edition,
+            tracks=sorted((x for x in data["edition_tracks"] if x["edition_id"]==edition_id),
+                          key=lambda x: (x["disc_number"] or 1,x["track_number"] or 0,x["track_id"])),
+            artworks=sorted((x for x in data["artworks"] if x["edition_id"]==edition_id),
+                            key=lambda x: (-x["is_primary"],x["artwork_id"])), all_editions=data["editions"])
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def media_track(track_id):
+    try:
+        r = repo()
+        data = media_snapshot(r)
+        track = _find(data["edition_tracks"],"track_id",track_id)
+        return _render("media_track.html", track=track, all_editions=data["editions"],
+            sources=_open_sources(data["media_sources"], track_id),
+            links=_referenced_links(r,data,track_id))
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def media_open():
+    """A local, CSRF-protected POST for a current stored reference only."""
+    _post()
+    required = {"csrf", "media_id", "fingerprint"}
+    if (request.remote_addr != "127.0.0.1" or request.args or request.files
+            or set(request.form) not in (required, required | {"link_id"})):
+        abort(400)
+    try:
+        r = repo()
+        data = media_snapshot(r)
+        source = _find(data["media_sources"], "media_id", _i("media_id", required=True))
+        track_id = source["track_id"]
+        destination = url_for("web.media_track", track_id=track_id)
+        if "link_id" in request.form:
+            link_id = _i("link_id", required=True)
+            link = _find(data["recording_media_links"], "link_id", link_id)
+            if link["track_id"] != track_id:
+                abort(400)
+            ref = _find(_referenced_links(r, data, track_id), "link_id", link_id)["reference"]
+            if ref["state"] == "active" and ref["artifact_id"] is not None:
+                destination = url_for("web.detail_page", section="recordings",
+                    source_id=ref["source_document_id"], artifact=ref["artifact_id"],
+                    record_id=ref["recording_id"])
+        try:
+            if request.form["fingerprint"] != source_fingerprint(source):
+                raise MediaOpenError("open_stale")
+            launch_source(source)
+        except MediaOpenError as exc:
+            flash(t("media." + exc.reason))
+        else:
+            flash(t("media.open_requested"))
+        return redirect(destination, code=303)
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def media_gallery():
+    try:
+        r = repo()
+        data = media_snapshot(r)
+        scope = request.args.get("scope","")
+        criteria = {}
+        selected = request.args.getlist("source")
+        from .metadata_views import display_sources
+        sources = [row for row in display_sources(r.core_path) if row["is_enabled"]]
+        if any(value not in {row["source_document_id"] for row in sources} for value in selected):
+            abort(400)
+        values = {key:request.args.get(key,"") for key in
+                  ("title","date","place","personnel_names","section","recording_title","review_required")}
+        if any(len(value)>4096 for value in values.values()):
+            abort(400)
+        match = request.args.get("match","partial")
+        if match not in ("exact","partial"):
+            abort(400)
+        matched = None
+        if scope in ("recordings","sessions"):
+            keys = ("title","date","place","personnel_names")
+            if scope == "sessions":
+                keys += ("section","recording_title")
+                review = values["review_required"]
+                if review not in ("","yes","no"):
+                    abort(400)
+                criteria["review_required"] = None if not review else review=="yes"
+            criteria.update({key: (tuple(v.strip() for v in values[key].splitlines() if v.strip())
+                                    if key=="personnel_names" else values[key] if values[key].strip() else None)
+                             for key in keys})
+            operation = search.search_recordings if scope=="recordings" else search.search_sessions
+            matched = operation(r.core_path, **criteria, source_ids=selected, match=match,
+                               sort="source", result_projection=lambda items:matched_recordings(items,scope))
+        elif scope:
+            abort(400)
+        result = project_gallery(data,matched)
+        cards = result["cards"]
+        total = len(cards)
+        pages = max(1,(total+23)//24)
+        page = int(request.args.get("gallery_page","1"))
+        if not 1<=page<=pages:
+            abort(400)
+        def page_url(n):
+            args=request.args.to_dict(flat=False)
+            args["gallery_page"]=[str(n)]
+            return url_for("web.media_gallery")+"?"+urlencode(args,doseq=True)
+        back_args = request.args.to_dict(flat=False)
+        for key in ("scope","gallery_page"):
+            back_args.pop(key,None)
+        back_url = (url_for("web.search_page",section=scope)+"?"+urlencode(back_args,doseq=True)
+                    if scope else None)
+        return _render("media_gallery.html",result=result,cards=cards[(page-1)*24:page*24],
+            total=total,page=page,pages=pages,page_url=page_url,initialized=r.path.exists(),
+            scope=scope,values=values,sources=sources,selected=selected,match=match,back_url=back_url)
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def media_link():
+    try:
+        r = repo()
+        if request.method == "GET":
+            source_id, record_id=request.args.get("source_id"),request.args.get("record_id")
+            artifact=int(request.args.get("artifact",""))
+            if not source_id or not record_id or artifact<1:
+                abort(400)
+            ref=_recording_context(r,source_id,artifact,record_id)
+            data=media_snapshot(r)
+            matching_refs = {row["reference_id"] for row in data["recording_references"]
+                             if identity(row) == identity(ref)}
+            linked_ids = {link["track_id"] for link in data["recording_media_links"]
+                          if link["reference_id"] in matching_refs}
+            return _render("media_link.html", ref=ref,
+                tracks=[track for track in data["edition_tracks"] if track["track_id"] not in linked_ids],
+                linked_tracks=[track for track in data["edition_tracks"] if track["track_id"] in linked_ids],
+                all_editions=data["editions"], initialized=r.path.exists())
+        _post()
+        reference=dict(source_document_id=_s("source_id",required=True),artifact_id=_i("artifact",required=True),
+            payload_sha256=_s("payload_sha256",required=True),recording_id=_s("record_id",required=True),
+            confirmation=_s("confirmation",required=True),evidence=_s("evidence"),notes=_s("notes"))
+        # Reject stale or fabricated hidden fields before any initialization.
+        capture_recording(r.core_path, **{k:reference[k] for k in (
+            "source_document_id","artifact_id","payload_sha256","recording_id")})
+        mode=_s("mode",required=True)
+        if mode=="existing":
+            track_id=_i("track_id",required=True)
+            r.link_recording(track_id,**reference)
+        elif mode=="new":
+            locator=_s("locator")
+            media=(_s("kind",required=True),locator) if locator else None
+            title=_s("title",required=True)
+            edition_id=_i("edition_id")
+            new_edition=_s("new_edition")
+            if new_edition and edition_id is not None:
+                raise MediaResearchError("Choose a new or existing edition")
+            if not r.path.exists():
+                r.initialize()
+            r.create_linked_track(title=title,edition_id=edition_id,new_edition=new_edition,
+                disc_number=_i("disc_number"),track_number=_i("track_number"),media=media,**reference)
+        else:
+            abort(400)
+        flash(t("media.saved"))
+        return redirect(url_for("web.detail_page",section="recordings",
+            source_id=reference["source_document_id"],record_id=reference["recording_id"],
+            artifact=reference["artifact_id"]),303)
+    except StaleRecordingError as exc:
+        return _error(exc,409)
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def _uploaded_image(operation):
+    item=request.files.get("image")
+    if item is None or not item.filename:
+        raise MediaResearchError("Select an image")
+    name=item.filename.replace("\\","/").rsplit("/",1)[-1]
+    if not name or name in (".","..") or "\x00" in name or len(name.encode("utf-8"))>255:
+        raise MediaResearchError("Invalid image filename")
+    with tempfile.TemporaryDirectory(prefix="jdl-artwork-") as tmp:
+        path=Path(tmp)/name
+        data=item.stream.read(MAX_IMAGE_BYTES+1)
+        if not 0<len(data)<=MAX_IMAGE_BYTES:
+            raise MediaResearchError("Invalid image size")
+        path.write_bytes(data)
+        return operation(path)
+
+
+def media_action():
+    _post()
+    try:
+        r=repo()
+        art=ArtworkRepository(r)
+        action=_s("action",required=True)
+        target=url_for("web.media_library")
+        if action in ("delete_edition","delete_track","delete_media","unlink","delete_artwork","purge_unused") and not _bool("confirm"):
+            raise MediaResearchError("Explicit confirmation required")
+        if action=="initialize":
+            r.initialize()
+        elif action=="create_edition":
+            key=r.create_edition(**_edition_values())
+            target=url_for("web.media_edition",edition_id=key)
+        elif action=="update_edition":
+            key=_i("edition_id",required=True)
+            r.update_edition(key,**_edition_values())
+            target=url_for("web.media_edition",edition_id=key)
+        elif action=="delete_edition":
+            r.delete_edition(_i("edition_id",required=True))
+        elif action=="create_track":
+            key=r.create_track(**_track_values())
+            target=url_for("web.media_track",track_id=key)
+        elif action=="update_track":
+            key=_i("track_id",required=True)
+            r.update_track(key,**_track_values())
+            target=url_for("web.media_track",track_id=key)
+        elif action=="delete_track":
+            r.delete_track(_i("track_id",required=True))
+        elif action in ("create_media","update_media","delete_media","update_link","unlink"):
+            # Obtain the return track from stored records, not an arbitrary redirect.
+            data=media_snapshot(r)
+            if action=="create_media":
+                key=_i("track_id",required=True)
+                r.create_media(key,_s("kind",required=True),_s("locator",required=True),notes=_s("notes"))
+            elif action in ("update_media","delete_media"):
+                mid=_i("media_id",required=True)
+                key=_find(data["media_sources"],"media_id",mid)["track_id"]
+                if action=="update_media":
+                    r.update_media(mid,kind=_s("kind",required=True),locator=_s("locator",required=True),notes=_s("notes"))
+                else:
+                    r.delete_media(mid)
+            else:
+                lid=_i("link_id",required=True)
+                key=_find(data["recording_media_links"],"link_id",lid)["track_id"]
+                if action=="update_link":
+                    r.update_link(lid,confirmation=_s("confirmation",required=True),
+                                  evidence=_s("evidence"),notes=_s("notes"))
+                else:
+                    r.unlink(lid)
+            target=url_for("web.media_track",track_id=key)
+        elif action in ("register_artwork","update_artwork","replace_artwork","delete_artwork"):
+            edition_id=_i("edition_id")
+            if action=="register_artwork":
+                _uploaded_image(lambda path:art.register(path,edition_id=edition_id,primary=_bool("primary"),
+                    source=_s("source"),rights_note=_s("rights_note"),notes=_s("notes")))
+            else:
+                aid=_i("artwork_id",required=True)
+                prior=_find(media_snapshot(r)["artworks"],"artwork_id",aid)
+                if action=="update_artwork":
+                    art.update(aid,edition_id=edition_id,primary=_bool("primary"),
+                               source=_s("source"),rights_note=_s("rights_note"),notes=_s("notes"))
+                else:
+                    edition_id=prior["edition_id"]
+                    if action=="replace_artwork":
+                        _uploaded_image(lambda path:art.replace_image(aid,path))
+                    else:
+                        art.delete(aid)
+            if edition_id is not None:
+                target=url_for("web.media_edition",edition_id=edition_id)
+        elif action=="create_backup":
+            create_media_bundle(r.path)
+        elif action=="purge_unused":
+            result=art.purge_unused()
+            flash(t("media.purge_result",removed=len(result["removed"]),skipped=len(result["skipped"])))
+            return redirect(target,303)
+        else:
+            abort(400)
+        flash(t("media.saved"))
+        return redirect(target,303)
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def media_image(artwork_id):
+    try:
+        data,mime=ArtworkRepository(repo()).read_image(artwork_id,thumbnail=True)
+        return Response(data,mimetype=mime)
+    except ERRORS:
+        abort(404)

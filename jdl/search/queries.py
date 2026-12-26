@@ -1,5 +1,6 @@
 """Read-only search over active source documents."""
 import json
+import hashlib
 import re
 from contextlib import closing
 from collections import defaultdict
@@ -39,14 +40,15 @@ class Document:
                 for row in self.by('personnel_segments','metadata_block_id',block):
                     yield row, link
 
-def documents(db_path, source_ids=(), collections=COLLECTIONS, *, include_disabled=False):
+def documents(db_path, source_ids=(), collections=COLLECTIONS, *, include_disabled=False, include_payload_hash=False):
     source_ids = terms(source_ids)
     with closing(connect_database(db_path, read_only=True)) as conn:
         conn.execute('PRAGMA query_only = ON')
         conn.execute('BEGIN')
         # JSON paths are bound parameters, not interpolated user input.
         fields = ', '.join('json_extract(d.payload, ?)' for _ in collections)
-        sql = ('SELECT s.source_document_id,COALESCE(m.display_name,s.name),d.source_snapshot_id,d.common_json_document_id,m.display_subject_name,' + fields +
+        hash_field = 'd.payload_sha256,d.payload,' if include_payload_hash else ''
+        sql = ('SELECT s.source_document_id,COALESCE(m.display_name,s.name),d.source_snapshot_id,d.common_json_document_id,m.display_subject_name,' + hash_field + fields +
                ' FROM source_documents s JOIN common_json_documents d ON d.source_document_id=s.source_document_id AND d.common_json_document_id=s.active_common_json_document_id LEFT JOIN source_management m ON m.source_document_id=s.source_document_id')
         args = ['$.'+c for c in collections]
         sql += ' WHERE 1=1' if include_disabled else ' WHERE COALESCE(m.is_enabled,1)=1'
@@ -54,9 +56,18 @@ def documents(db_path, source_ids=(), collections=COLLECTIONS, *, include_disabl
             sql += ' AND s.source_document_id IN (' + ','.join('?' for _ in source_ids) + ')'
             args.extend(source_ids)
         for row in conn.execute(sql+' ORDER BY s.source_document_id', args):
-            yield Document(dict(zip(('source_document_id','source_name','source_snapshot_id','common_json_document_id','display_subject_name'),row[:5])), dict(zip(collections,map(json.loads,row[5:]))))
+            keys = ('source_document_id','source_name','source_snapshot_id','common_json_document_id','display_subject_name')
+            if include_payload_hash:
+                keys += ('payload_sha256',)
+            offset = len(keys)
+            context = dict(zip(keys,row[:offset]))
+            if include_payload_hash:
+                if hashlib.sha256(row[offset].encode('utf-8')).hexdigest() != context['payload_sha256']:
+                    raise SearchError('Core payload hash mismatch')
+                offset += 1
+            yield Document(context, dict(zip(collections,map(json.loads,row[offset:]))))
 
-def search(db_path, collection, predicate, *, source_ids=(), match='partial', page=1, page_size=50, sort='source', descending=False, collections=None):
+def search(db_path, collection, predicate, *, source_ids=(), match='partial', page=1, page_size=50, sort='source', descending=False, collections=None, result_projection=None):
     if match not in ('exact','partial') or type(page) is not int or page<1 or type(page_size) is not int or not 1<=page_size<=200 or type(descending) is not bool:
         raise SearchError('Invalid search options')
     fields = {'source':None,'id':None,'title':'title_raw','matrix':'matrix_raw','name':'names','label':'label','catalog':'catalog_numbers'}
@@ -64,14 +75,19 @@ def search(db_path, collection, predicate, *, source_ids=(), match='partial', pa
     if sort not in ('source','id',*allowed[collection]):
         raise SearchError('Invalid sort field')
     items=[]
-    for doc in documents(db_path,source_ids,collections or (collection,)):
+    for doc in documents(db_path,source_ids,collections or (collection,), include_payload_hash=result_projection is not None):
         for row in doc.data[collection]:
             if collection == 'sessions':
                 blocks = recording_blocks(doc, row['session_id'])
                 for ordinal, block in enumerate(blocks, 1):
                     evidence = predicate(doc, row, match, block)
                     if evidence is not None:
-                        items.append(_session_item(doc, row, evidence, block, ordinal, len(blocks)))
+                        item = _session_item(doc, row, evidence, block, ordinal, len(blocks))
+                        if result_projection is not None:
+                            # Track-title criteria narrow the projection to matching rows.
+                            item['projection_recording_ids'] = ([r['recording_id'] for r in evidence['recordings']]
+                                if 'recordings' in evidence else [r['recording_id'] for r in block['recordings']])
+                        items.append(item)
                 continue
             evidence=predicate(doc,row,match)
             if evidence is not None:
@@ -108,6 +124,9 @@ def search(db_path, collection, predicate, *, source_ids=(), match='partial', pa
         items = [item for _, item in known] + unknown
     else:
         items.sort(key=key,reverse=descending)
+    if result_projection is not None:
+        # Opt-in internal consumer: all matches from one query snapshot, before paging.
+        return result_projection(items)
     total=len(items)
     unseparated = sum(any(d == "未分離（原表記）" for d, _ in i["session_facts"]) for i in items) if collection in ("sessions", "recordings") else 0
     counts = {}

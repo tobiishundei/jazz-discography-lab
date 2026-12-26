@@ -482,6 +482,46 @@ class ManagementSafetyTests(unittest.TestCase):
         self.assertNotEqual(load_active(self.layout)['active_generation'], new['active_generation'])
         self.protected()
 
+    def test_update_and_downgrade_preserve_independent_media_library(self):
+        import hashlib
+        from installer.install import install_generation, load_active
+        old = self.install()
+        media = self.layout.library / "media-research"
+        (media / "artworks/originals").mkdir(parents=True)
+        db = media / "media.sqlite3"
+        image = media / "artworks/originals/sample.png"
+        db.write_bytes(b"independent research database fixture")
+        image.write_bytes(b"managed image fixture")
+        before = {p: p.read_bytes() for p in (self.research, db, image)}
+        # Update with an expanded explicit allowlist, not an in-place mutation
+        # of the installed generation. The test runtime is isolated.
+        self.write_payload("new")
+        new_file = "jdl/media_research/schema.sql"
+        added = self.payload / new_file
+        added.parent.mkdir()
+        raw = b"synthetic new schema"
+        added.write_bytes(raw)
+        metadata = read_json(self.payload / "distribution-info.json")
+        metadata["version"] = "0.2.0"
+        metadata["file_count"] += 1
+        metadata["files"].append(dict(path=new_file, size=len(raw),
+                                      sha256=hashlib.sha256(raw).hexdigest()))
+        atomic_json(self.payload / "distribution-info.json", metadata)
+        args = dict(confirmed=True, runtime_builder=self.build_runtime,
+                    database_checker=lambda *args: True)
+        new = install_generation(self.layout, self.payload, self.allowed | {new_file}, **args)
+        self.assertEqual(new["previous_generation"], old["active_generation"])
+        self.assertEqual(load_active(self.layout)["version"], "0.2.0")
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+        # Reinstall the old distribution with its original exact allowlist.
+        added.unlink()
+        added.parent.rmdir()
+        self.write_payload("old")
+        downgraded = install_generation(self.layout, self.payload, self.allowed, **args)
+        self.assertEqual(downgraded["previous_generation"], new["active_generation"])
+        self.assertEqual(load_active(self.layout)["version"], "0.1.0")
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+
     def test_running_check_decline_and_noninteractive(self):
         from installer.ownership import inventory
         from installer.launcher import management_server

@@ -24,10 +24,12 @@
 {% for section,label,description in [('sessions',t("home.sessions_search"),t("home.sessions_desc")),('recordings',t("home.recordings_search"),t("home.recordings_desc")),('personnel',t("home.personnel_search"),t("home.personnel_desc"))] %}
 <a class="panel home-card" href="{{ url_for('web.pending',section=section) }}"><h3>{{ ui_icon({'sessions':'session','recordings':'recording','personnel':'person'}[section]) }} {{ label }}</h3><p>{{ description }}</p><span>{{ t("home.search_link", label=label) }}</span></a>
 {% endfor %}
+<a class="panel home-card" href="{{ url_for('web.media_gallery') }}"><h3>{{ ui_icon('release') }} {{ t('media.gallery') }}</h3><p>{{ t('media.gallery_intro') }}</p><span>{{ t('media.gallery') }}</span></a>
 <a class="panel home-card" href="{{ url_for('web.review_view') }}"><h3>{{ ui_icon('info') }} {{ t('review.title') }}</h3><p>{{ t('home.review_desc') }}</p><span>{{ t('home.search_link',label=t('review.title')) }}</span></a>
 </div>
 <h2>{{ t("home.manage") }}</h2>
 <div class="home-search-grid">
+<a class="panel home-card" href="{{ url_for('web.media_library') }}"><h3>{{ ui_icon('list-music') }} {{ t('media.library') }}</h3><p>{{ t('media.library_intro') }}</p><span>{{ t('media.library') }}</span></a>
 <a class="panel home-card" href="{{ url_for('web.sources_view') }}"><h3>{{ ui_icon('database') }} {{ t("nav.sources") }}</h3><p>{{ t("home.manage_desc") }}</p><p>{{ t("home.source_counts", registered=overview.registered, enabled=overview.enabled, disabled=overview.disabled) }}</p><span>{{ t("home.sources_link") }} →</span></a>
 <a class="panel home-card" href="{{ url_for('web.dictionary_view') }}"><h3>{{ ui_icon('book') }} {{ t('nav.dictionaries') }}</h3><p>{{ t('home.dictionary_desc') }}</p><div class="home-dictionary-types">{% for icon,key in [('music','dictionary.title'),('list-music','dictionary.modifier_role_title'),('contact','dictionary.modifier_person_title')] %}<div>{{ ui_icon(icon) }} {{ t(key) }}</div>{% endfor %}</div><span>{{ t('home.search_link',label=t('nav.dictionaries')) }}</span></a>
 </div>
@@ -39,7 +41,7 @@
 <details><summary>{{ t("home.guide_dictionary") }}</summary><p>{{ t("home.guide_dictionary_body") }}</p></details>
 <details><summary>{{ t("home.guide_backup") }}</summary><p>{{ t("home.guide_backup_body") }}</p></details>
 </section>
-<p class="muted home-version">jazz-discography-lab v0.1.0 · Apache License 2.0</p>
+<p class="muted home-version">jazz-discography-lab v0.2.0 · Apache License 2.0</p>
 </div>
 {% endif %}
 {% endblock %}
