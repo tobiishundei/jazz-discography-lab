@@ -199,6 +199,47 @@ class MediaWebTests(unittest.TestCase):
         self.assertIn("/media/gallery?",response.get_data(as_text=True))
         self.assertEqual(self.paths.database_path.read_bytes(),self.original)
 
+    def test_gallery_name_search_and_recording_filters(self):
+        self.add_link()
+        self.repo.create_edition("Unlinked release",artist="Example Artist",catalog_number="XY-100")
+        def cards(**args):
+            response=self.get("/media/gallery",query_string=args)
+            self.assertEqual(response.status_code,200,response.get_data(as_text=True))
+            html=response.get_data(as_text=True)
+            return html.split('class="media-gallery-grid"',1)[1]
+        for args,linked,unlinked in (({},True,True),(dict(scope="",title=""),True,True),
+                                     (dict(q="xy-100"),False,True),(dict(q="synthetic"),True,False),
+                                     (dict(scope="recordings"),True,False),
+                                     (dict(scope="",title="no such recording"),False,False)):
+            with self.subTest(args=args):
+                html=cards(**args)
+                self.assertEqual("Synthetic edition" in html,linked)
+                self.assertEqual("Unlinked release" in html,unlinked)
+        self.assertIn('href="/media/gallery"',self.get("/").get_data(as_text=True))
+        self.assertEqual(self.paths.database_path.read_bytes(),self.original)
+
+    def test_library_stays_compact_with_many_entries(self):
+        self.add_link()
+        for number in range(45):
+            self.repo.create_edition(f"Release {number:02d}")
+        def page(**args):
+            response=self.get("/media",query_string=args)
+            self.assertEqual(response.status_code,200,response.get_data(as_text=True))
+            return response.get_data(as_text=True)
+        def listed(**args):
+            return page(**args).split('class="media-inline"',1)[1].split('</section>',1)[0]
+        self.assertIn("Release 00",listed())
+        self.assertNotIn("Release 30",listed())
+        self.assertIn("Release 30",listed(page=2))
+        self.assertIn("Synthetic edition",listed(page=99))
+        self.assertIn("Release 00",listed(page="invalid"))
+        self.assertIn("page=2",listed(q="release"))
+        html=page()
+        for name in ("media-register","media-maintenance"):
+            self.assertIn(f'<details class="panel result {name}">',html)
+        for action in ("create_edition","create_track","register_artwork","create_backup","purge_unused"):
+            self.assertIn(f'name="action" value="{action}"',html)
+
     def test_registration_shortcuts_bilingual_and_read_only(self):
         for lang, label in (("ja","音源を登録"), ("en","Register audio source")):
             self.client.set_cookie("jdl_language",lang,domain="127.0.0.1")

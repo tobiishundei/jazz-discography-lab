@@ -570,7 +570,7 @@ class RecordingBlockTests(unittest.TestCase):
             self.assertIn(translate(lang, 'home.empty_title'), home.get_text(' ', strip=True))
             self.assertEqual(len(home.select('nav a')), 8)
             self.assertEqual(home.select_one('nav a[href="/reviews"]').get_text(strip=True), translate(lang, 'review.title'))
-            self.assertEqual(home.select_one('nav a[href="/media"]').get_text(strip=True), translate(lang, 'media.nav'))
+            self.assertEqual(home.select_one('nav a[href="/media/gallery"]').get_text(strip=True), translate(lang, 'media.nav'))
             self.assertEqual(len(home.select('.source-flow > div')), 3)
             sources = get('/sources')
             self.assertEqual(len(sources.select('.source-flow > div')), 3)

@@ -186,7 +186,16 @@ def media_library():
         if directory.is_dir():
             backups = sorted((p.name for p in directory.glob("media-*.zip")
                               if not p.is_symlink() and p.is_file()), reverse=True)
+        total = len(editions)
+        pages = max(1, (total + 19) // 20)
+        number = request.args.get("page", "1")
+        # A page that no longer exists (after a deletion, say) shows the nearest one.
+        page = min(max(int(number), 1), pages) if number.isdecimal() and len(number) < 10 else 1
+        def page_url(n):
+            return url_for("web.media_library", page=n, **({"q": q} if q else {}))
+        editions = editions[(page-1)*20:page*20]
         return _render("media_library.html", initialized=r.path.exists(), editions=editions,
+            total=total, page=page, pages=pages, page_url=page_url,
             tracks=[x for x in _track_summaries(data) if x["edition_id"] is None],
             artworks=[x for x in data["artworks"] if x["edition_id"] is None],
             backups=backups, backup_dir=directory, q=q, all_editions=data["editions"])
@@ -278,6 +287,11 @@ def media_gallery():
         if match not in ("exact","partial"):
             abort(400)
         matched = None
+        q = request.args.get("q","").strip()[:200]
+        # Recording conditions entered without choosing a target still apply.
+        if not scope and (selected or any(value.strip() for value in values.values())):
+            session_only = any(values[key].strip() for key in ("section","recording_title","review_required"))
+            scope = "sessions" if session_only else "recordings"
         if scope in ("recordings","sessions"):
             keys = ("title","date","place","personnel_names")
             if scope == "sessions":
@@ -295,7 +309,9 @@ def media_gallery():
         elif scope:
             abort(400)
         result = project_gallery(data,matched)
-        cards = result["cards"]
+        needle = q.casefold()
+        cards = [card for card in result["cards"] if not needle or needle in " ".join(
+            str(card.get(key) or "") for key in ("title","artist","label","catalog_number")).casefold()]
         total = len(cards)
         pages = max(1,(total+23)//24)
         page = int(request.args.get("gallery_page","1"))
@@ -306,13 +322,13 @@ def media_gallery():
             args["gallery_page"]=[str(n)]
             return url_for("web.media_gallery")+"?"+urlencode(args,doseq=True)
         back_args = request.args.to_dict(flat=False)
-        for key in ("scope","gallery_page"):
+        for key in ("scope","gallery_page","q"):
             back_args.pop(key,None)
         back_url = (url_for("web.search_page",section=scope)+"?"+urlencode(back_args,doseq=True)
                     if scope else None)
         return _render("media_gallery.html",result=result,cards=cards[(page-1)*24:page*24],
             total=total,page=page,pages=pages,page_url=page_url,initialized=r.path.exists(),
-            scope=scope,values=values,sources=sources,selected=selected,match=match,back_url=back_url)
+            scope=scope,q=q,values=values,sources=sources,selected=selected,match=match,back_url=back_url)
     except ERRORS as exc:
         return _error(exc)
 
