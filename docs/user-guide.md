@@ -1,6 +1,6 @@
 # ユーザーガイド
 
-対象：Jazz Discography Lab（JDL）0.2.6のWeb UI
+対象：Jazz Discography Lab（JDL）0.2.7のWeb UI
 
 ## 1. JDLでできること
 

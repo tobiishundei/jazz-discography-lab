@@ -203,8 +203,8 @@ for (const wrapper of document.querySelectorAll('.localized-file')) {
     };
     window.addEventListener('hashchange', openTarget);
     document.addEventListener('click', event => {
-        const link = event.target.closest('a[href="#register-source"]');
-        if (link && location.hash === '#register-source') openTarget();
+        const link = event.target.closest('a[href="#register-source"], a[href="#add-source"]');
+        if (link && location.hash === link.getAttribute('href')) openTarget();
     });
     openTarget();
 })();

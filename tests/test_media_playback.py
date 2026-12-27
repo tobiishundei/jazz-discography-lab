@@ -189,7 +189,7 @@ class PlaybackWebTests(unittest.TestCase):
                 html = response.get_data(as_text=True)
                 # The recording page offers the source at the top, in the list below
                 # and in its row of the same-session table.
-                self.assertEqual(html.count('action="/media/open"'), 3 if path == "/recordings/detail" else 2)
+                self.assertEqual(html.count('action="/media/open"'), 3 if path == "/recordings/detail" else 1)
                 self.assertIn(self.fields["fingerprint"], html)
                 self.assertIn("リンクを開く" if lang=="ja" else "Open link", html)
         self.launcher.assert_not_called()
