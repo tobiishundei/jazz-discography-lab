@@ -19,8 +19,9 @@ LISTS = {
     'reviews': ('web.review_view', {},
                 ('source', 'reason', 'q', 'disabled') + _PAGING, 'review.back'),
     'gallery': ('web.media_gallery', {},
-                _RESEARCH + _PAGING + ('scope', 'q', 'gallery_page'), 'media.back_gallery'),
-    'library': ('web.media_library', {}, ('q', 'page'), 'media.back_library'),
+                _RESEARCH + _PAGING + ('scope', 'q') + tuple('gallery_' + key for key in _PAGING),
+                'media.back_gallery'),
+    'library': ('web.media_library', {}, ('q',) + _PAGING, 'media.back_library'),
 }
 DETAILS = frozenset(('web.detail_page', 'web.media_edition', 'web.media_track'))
 MAX_ORIGIN = 4000
@@ -74,6 +75,20 @@ def return_link():
     return dict(kind=kind, href=url_for(endpoint, **values) + ('?' + query if query else ''), label=t(label))
 
 
+def active_menu():
+    """The menu entry the current page belongs to, by the address that entry opens."""
+    path = request.path
+    if path.startswith('/media'):
+        origin = _submitted()
+        kind = origin.partition('?')[0] if origin else None
+        gallery = (path == '/media/gallery' or
+                   path.startswith('/media/edition/') and kind != 'library' or
+                   path.startswith('/media/track/') and kind == 'gallery')
+        return '/media/gallery' if gallery else '/media'
+    first = path.removeprefix('/search').split('/')[1]
+    return '/dictionaries/roles' if first == 'dictionaries' else '/' + first
+
+
 def _short_url(url):
     parts = urlsplit(url)
     host = parts.netloc.removeprefix('www.')
@@ -108,5 +123,6 @@ def init_navigation(app):
             if origin:
                 values['origin'] = origin
 
-    app.jinja_env.globals.update(return_origin=return_origin, return_link=return_link)
+    app.jinja_env.globals.update(return_origin=return_origin, return_link=return_link,
+                                active_menu=active_menu)
     app.jinja_env.filters['note_links'] = note_links

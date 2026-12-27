@@ -568,9 +568,10 @@ class RecordingBlockTests(unittest.TestCase):
             client.set_cookie('jdl_language', lang, domain='127.0.0.1')
             home = get('/')
             self.assertIn(translate(lang, 'home.empty_title'), home.get_text(' ', strip=True))
-            self.assertEqual(len(home.select('nav a')), 8)
+            self.assertEqual(len(home.select('nav a')), 9)
             self.assertEqual(home.select_one('nav a[href="/reviews"]').get_text(strip=True), translate(lang, 'review.title'))
-            self.assertEqual(home.select_one('nav a[href="/media/gallery"]').get_text(strip=True), translate(lang, 'media.nav'))
+            self.assertEqual(home.select_one('nav a[href="/media/gallery"]').get_text(strip=True), translate(lang, 'media.gallery'))
+            self.assertEqual(home.select_one('nav a[href="/media"]').get_text(strip=True), translate(lang, 'media.library'))
             self.assertEqual(len(home.select('.source-flow > div')), 3)
             sources = get('/sources')
             self.assertEqual(len(sources.select('.source-flow > div')), 3)
@@ -1142,7 +1143,7 @@ class DateFactTests(unittest.TestCase):
             env = Environment(loader=FileSystemLoader(root/'templates'), autoescape=select_autoescape())
             env.globals.update(t=tr, ui_icon=lambda name:'', ui_language=lambda:lang,
                 management_messages=lambda:{}, url_for=lambda endpoint, **kw:'/sources' if endpoint=='web.sources_view' else '/static/'+kw.get('filename',''),
-                request=SimpleNamespace(method='GET',path='/sessions'))
+                request=SimpleNamespace(method='GET',path='/sessions'), active_menu=lambda:'/sessions')
             template=env.from_string("{% extends 'base.html' %}{% block content %}{{ ui_range(page,size,shown,total) }}{{ ui_pager(page,pages,total,href) }}{% endblock %}")
             for page,pages,total,shown,links in ((1,1,0,0,[]),(1,1,3,3,[]),(1,3,123,50,[2]),(2,3,123,50,[1,3]),(3,3,123,23,[2]),(9,3,123,0,[3])):
                 body=BeautifulSoup(template.render(page=page,pages=pages,total=total,shown=shown,size=50,href=lambda p:f'/sessions?source=a&source=b&title=A%26B&page={p}'),'html.parser')

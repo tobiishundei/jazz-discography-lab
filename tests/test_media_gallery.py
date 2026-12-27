@@ -234,7 +234,7 @@ class MediaWebTests(unittest.TestCase):
             self.assertEqual(response.status_code,200,response.get_data(as_text=True))
             return response.get_data(as_text=True)
         def listed(**args):
-            return page(**args).split('class="media-inline"',1)[1].split('</section>',1)[0]
+            return page(**args).split('class="panel result media-editions"',1)[1].split('</section>',1)[0]
         self.assertIn("Release 00",listed())
         self.assertNotIn("Release 30",listed())
         self.assertIn("Release 30",listed(page=2))

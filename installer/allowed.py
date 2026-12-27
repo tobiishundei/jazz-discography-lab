@@ -201,6 +201,7 @@ ALLOWED = frozenset([
     'jdl/web/templates/role_dictionary.html',
     'jdl/web/templates/role_dictionary_import.html',
     'jdl/web/templates/search.html',
+    'jdl/web/templates/search_forms.html',
     'jdl/web/templates/session_research.html',
     'jdl/web/templates/session_search_table.html',
     'jdl/web/templates/shutdown.html',

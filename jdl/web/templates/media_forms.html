@@ -1,6 +1,3 @@
-{% macro tabs(active) -%}
-<div class="dictionary-tabs media-tabs"><a href="{{ url_for('web.media_gallery') }}" {% if active=='gallery' %}aria-current="page"{% endif %}>{{ ui_icon('release') }} {{ t('media.gallery') }}</a><a href="{{ url_for('web.media_library') }}" {% if active=='library' %}aria-current="page"{% endif %}>{{ ui_icon('list-music') }} {{ t('media.library') }}</a></div>
-{%- endmacro %}
 {% macro origin_field() -%}{% if return_origin() %}<input type="hidden" name="origin" value="{{ return_origin() }}">{% endif %}{%- endmacro %}
 {% macro hidden(action) -%}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ action }}">{{ origin_field() }}{%- endmacro %}
 {% macro field(key,value='',kind='text',required=false,example=none) -%}

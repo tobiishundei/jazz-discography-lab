@@ -22,7 +22,7 @@ def segment_reviews(segment):
     yield from walk(segment)
 
 
-def search_reviews(db, *, source_ids=(), reason='', query='', include_disabled=False, page=1, page_size=50, sort='source'):
+def search_reviews(db, *, source_ids=(), reason='', query='', include_disabled=False, page=1, page_size=50, sort='source', descending=False):
     if reason not in ('', *CODES) or page < 1 or page_size not in (25,50,100,200) or sort not in ('source','reason','original'):
         raise ValueError('Invalid review options')
     rows = []
@@ -53,8 +53,9 @@ def search_reviews(db, *, source_ids=(), reason='', query='', include_disabled=F
             rows.append(dict(doc.context, code='recording_reference', text_raw=detail,
                              raw=raw, segment_id=None, reference_id=link['personnel_link_id'],
                              session_id=link.get('session_id')))
-    if sort == 'reason': rows.sort(key=lambda r:r['code'])
-    elif sort == 'source': rows.sort(key=lambda r:r['source_name'].casefold())
+    if sort == 'reason': rows.sort(key=lambda r:r['code'], reverse=descending)
+    elif sort == 'source': rows.sort(key=lambda r:r['source_name'].casefold(), reverse=descending)
+    elif descending: rows.reverse()
     count = len(rows)
     segments = len({(r['source_document_id'],r['segment_id']) for r in rows if r['segment_id'] is not None})
     return dict(rows=rows[(page-1)*page_size:page*page_size], total=count, segments=segments, pages=max(1,(count+page_size-1)//page_size))

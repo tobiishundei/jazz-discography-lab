@@ -808,6 +808,10 @@
       "category": "resource"
     },
     {
+      "path": "jdl/web/templates/search_forms.html",
+      "category": "resource"
+    },
+    {
       "path": "jdl/web/templates/session_research.html",
       "category": "resource"
     },

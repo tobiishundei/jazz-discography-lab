@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
-{% from 'media_forms.html' import tabs,hidden,edition_fields,track_fields,destructive,track_summary,assign_shortcut,artwork_list,artwork_add,open_button with context %}
+{% from 'media_forms.html' import hidden,edition_fields,track_fields,destructive,track_summary,assign_shortcut,artwork_list,artwork_add,open_button with context %}
+{% import 'search_forms.html' as forms with context %}
 {% block title %}{{ t('media.library') }} · jazz-discography-lab{% endblock %}
 {% block content %}
-<h1>{{ ui_icon('release') }} {{ t('media.library') }}</h1>
+<h1>{{ ui_icon('list-music') }} {{ t('media.library') }}</h1>
 <p class="muted">{{ t('media.library_intro') }}</p>
-{{ tabs('library') }}
 <div class="media-quick-actions"><a class="media-primary-link" href="{{ url_for('web.pending',section='recordings') }}">{{ ui_icon('list-music') }} {{ t('media.register_from_recording') }}</a></div>
 {% if not initialized %}<section class="panel result"><h2>{{ t('media.initialize') }}</h2><p>{{ t('media.initialize_note') }}</p><form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('initialize') }}<button class="media-primary" type="submit">{{ t('media.initialize') }}</button></form></section>{% else %}
 {% if tracks or artworks %}<details class="panel result media-unassigned"><summary>{{ t('media.unsorted',tracks=tracks|length,artworks=artworks|length) }}</summary><div class="media-unsorted-body">
@@ -13,8 +13,11 @@
 <ul class="media-list">{% for tr in tracks %}<li class="media-track-row">{{ track_summary(tr) }}<div class="media-track-actions">{% for m in tr.sources %}{% if m.openable %}{{ open_button(m,csrf,'library') }}{% endif %}{% endfor %}{{ assign_shortcut(tr) }}<a class="media-row-action" href="{{ url_for('web.media_track',track_id=tr.track_id,_anchor='add-source') }}">{{ t('media.add_another_source') }}</a></div></li>{% endfor %}</ul>{% endif %}
 {% if artworks %}<h3>{{ t('media.artworks') }} ({{ artworks|length }})</h3>{{ artwork_list(artworks,all_editions) }}{% endif %}
 </div></details>{% endif %}
-<section class="panel result"><h2>{{ t('media.editions') }} ({{ total }})</h2>
-<form method="get" action="{{ url_for('web.media_library') }}" class="media-inline"><label>{{ t('media.edition_filter') }} <input name="q" value="{{ q }}" maxlength="200"></label><div class="search-actions"><button type="submit" class="session-submit">{{ ui_icon('search') }} {{ t('research.search') }}</button> <a class="secondary-action" href="{{ url_for('web.media_library') }}">{{ ui_icon('reset') }} {{ t('research.reset') }}</a></div></form>
+<form method="get" id="list-form" action="{{ url_for('web.media_library') }}" class="panel search-form">
+<div class="search-grid search-fields"><label class="media-name-field">{{ t('media.edition_filter') }}<input name="q" value="{{ q }}" maxlength="200"></label></div>
+<div class="search-actions">{{ forms.actions(url_for('web.media_library')) }}</div></form>
+<div class="results-heading"><h2>{{ t('media.editions') }} ({{ total }})</h2>{{ ui_range(page,order.page_size,editions|length,total) }}{{ forms.list_order([('title', t('media.edition_name')), ('artist', t('media.artist')), ('label', t('media.label')), ('release_year', t('media.release_year')), ('added', t('media.sort_added'))], order.sort, order.descending, order.page_size, order.sizes) }}</div>
+<section class="panel result media-editions">
 <ul class="media-list">{% for e in editions %}<li><a href="{{ url_for('web.media_edition',edition_id=e.edition_id) }}"><strong>{{ e.title }}</strong></a><small>{{ [e.artist,e.label,e.catalog_number,e.medium,e.release_year]|reject('none')|join(' · ') }}</small></li>{% else %}<li class="muted">{{ t('media.no_editions') }}</li>{% endfor %}</ul>
 {{ ui_pager(page,pages,total,page_url) }}
 </section>

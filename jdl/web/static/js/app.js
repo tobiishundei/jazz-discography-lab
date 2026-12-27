@@ -62,20 +62,17 @@ document.getElementById("theme").addEventListener("click", () => {
     refresh();
 })();
 
-for (const form of document.querySelectorAll('.search-form')) {
-    if (form.querySelector('.session-source-picker')) {
-        for (const name of ['sort', 'direction', 'page_size']) {
-            form.elements.namedItem(name)?.addEventListener('change', () => form.requestSubmit());
-        }
-    }
+// Order and page size of a list take effect as soon as they are chosen.
+for (const select of document.querySelectorAll('.list-order select[form]')) {
+    select.addEventListener('change', () => select.form.requestSubmit());
 }
 
-for (const picker of document.querySelectorAll('.session-source-picker')) {
+for (const picker of document.querySelectorAll('.source-picker')) {
     const boxes = [...picker.querySelectorAll('input[name="source"]')];
-    const summary = picker.parentElement.querySelector('[data-selected-sources]');
+    const summary = picker.closest('form').querySelector('[data-selected-sources]');
     function updateSources() {
         const selected = boxes.filter(b => b.checked);
-        summary.textContent = selected.length === 0 ? (boxes.length === 1 ? summary.dataset.allOne : summary.dataset.all.replace('__COUNT__', boxes.length.toLocaleString('en-US'))) : selected.length === 1 ? summary.dataset.one.replace('__NAME__', () => selected[0].parentElement.textContent.trim()) : summary.dataset.many.replace('__COUNT__', selected.length.toLocaleString('en-US'));
+        summary.textContent = selected.length === 0 ? summary.dataset.all : selected.length === 1 ? summary.dataset.one.replace('__NAME__', () => selected[0].parentElement.querySelector('[data-source-name]').textContent.trim()) : summary.dataset.many.replace('__COUNT__', selected.length.toLocaleString('en-US'));
     }
     boxes.forEach(b => b.addEventListener('change', updateSources));
     picker.querySelector('[data-clear-sources]').addEventListener('click', () => { boxes.forEach(b => { b.checked = false; }); updateSources(); });

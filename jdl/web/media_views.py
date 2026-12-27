@@ -213,6 +213,28 @@ def recording_buttons(records):
         return {}
 
 
+EDITION_SORTS = ("title", "artist", "label", "release_year", "added")
+
+
+def _edition_order(prefix, sizes):
+    """Validated order and page size of a release list."""
+    get = lambda key, default: request.args.get(prefix+key, default)
+    sort, direction, size = get("sort","title"), get("direction","asc"), get("page_size",str(sizes[0]))
+    if sort not in EDITION_SORTS or direction not in ("asc","desc") or size not in map(str,sizes):
+        abort(400)
+    return dict(sort=sort, descending=direction=="desc", page_size=int(size), sizes=sizes)
+
+
+def _sorted_editions(rows, order):
+    """Releases without the value come last in either direction."""
+    rows = sorted(rows, key=lambda e: (e["title"].casefold(), e["edition_id"]))
+    key = "edition_id" if order["sort"]=="added" else order["sort"]
+    known = [e for e in rows if e[key] not in (None, "")]
+    value = (lambda e: e[key]) if key=="edition_id" else (lambda e: str(e[key]).casefold())
+    return (sorted(known, key=value, reverse=order["descending"]) +
+            [e for e in rows if e[key] in (None, "")])
+
+
 def media_library():
     try:
         r = repo()
@@ -220,7 +242,9 @@ def media_library():
         q = request.args.get("q","").strip()[:200]
         editions = [e for e in data["editions"] if not q or q.casefold() in " ".join(
             str(e.get(k) or "") for k in ("title","artist","label","catalog_number")).casefold()]
-        editions.sort(key=lambda e: (e["title"].casefold(),e["edition_id"]))
+        order = _edition_order("", (25,50,100,200))
+        editions = _sorted_editions(editions, order)
+        size = order["page_size"]
         backups = []
         directory = r.path.parent/"backups"
         validate_local_path(directory)
@@ -228,15 +252,16 @@ def media_library():
             backups = sorted((p.name for p in directory.glob("media-*.zip")
                               if not p.is_symlink() and p.is_file()), reverse=True)
         total = len(editions)
-        pages = max(1, (total + 19) // 20)
+        pages = max(1, (total + size - 1) // size)
         number = request.args.get("page", "1")
         # A page that no longer exists (after a deletion, say) shows the nearest one.
         page = min(max(int(number), 1), pages) if number.isdecimal() and len(number) < 10 else 1
         def page_url(n):
-            return url_for("web.media_library", page=n, **({"q": q} if q else {}))
-        editions = editions[(page-1)*20:page*20]
+            kept = {k: v for k, v in request.args.items() if k in ("q","sort","direction","page_size") and v}
+            return url_for("web.media_library", **(kept | {"page": n}))
+        editions = editions[(page-1)*size:page*size]
         return _render("media_library.html", initialized=r.path.exists(), editions=editions,
-            total=total, page=page, pages=pages, page_url=page_url,
+            total=total, page=page, pages=pages, page_url=page_url, order=order,
             tracks=[dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
                     for x in _track_summaries(data) if x["edition_id"] is None],
             artworks=[x for x in data["artworks"] if x["edition_id"] is None],
@@ -370,8 +395,10 @@ def media_gallery():
         needle = q.casefold()
         cards = [card for card in result["cards"] if not needle or needle in " ".join(
             str(card.get(key) or "") for key in ("title","artist","label","catalog_number")).casefold()]
+        order = _edition_order("gallery_", (24,48,96))
+        cards, size = _sorted_editions(cards,order), order["page_size"]
         total = len(cards)
-        pages = max(1,(total+23)//24)
+        pages = max(1,(total+size-1)//size)
         page = int(request.args.get("gallery_page","1"))
         if not 1<=page<=pages:
             abort(400)
@@ -380,11 +407,11 @@ def media_gallery():
             args["gallery_page"]=[str(n)]
             return url_for("web.media_gallery")+"?"+urlencode(args,doseq=True)
         back_args = request.args.to_dict(flat=False)
-        for key in ("scope","gallery_page","q"):
+        for key in ("scope","q","gallery_page","gallery_sort","gallery_direction","gallery_page_size"):
             back_args.pop(key,None)
         back_url = (url_for("web.search_page",section=scope)+"?"+urlencode(back_args,doseq=True)
                     if scope else None)
-        return _render("media_gallery.html",result=result,cards=cards[(page-1)*24:page*24],
+        return _render("media_gallery.html",result=result,cards=cards[(page-1)*size:page*size],order=order,
             total=total,page=page,pages=pages,page_url=page_url,initialized=r.path.exists(),
             scope=scope,q=q,values=values,sources=sources,selected=selected,match=match,back_url=back_url)
     except ERRORS as exc:

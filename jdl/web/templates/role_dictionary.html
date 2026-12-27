@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% import 'search_forms.html' as forms with context %}
 {% block content %}
 <div class="support-page dictionary-page">
 <h1>{{ ui_icon('book') }} {{ t('nav.dictionaries') }}</h1>
@@ -24,8 +25,6 @@
 <a href="{{ url_for('web.sources_view') }}">{{ t('dictionary.reanalysis_link') }}</a>
 </section>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form method="get" class="panel search-form"><div class="search-grid search-fields"><label>{{ t('dictionary.search_terms') }}<input name="q" value="{{ query }}"></label></div>
-<div class="search-actions"><button type="submit" class="session-submit">{{ ui_icon('search') }} {{ t('research.search') }}</button> <a class="secondary-action" href="{{ url_for(view_endpoint) }}">{{ ui_icon('reset') }} {{ t('research.reset') }}</a></div></form>
 {% macro fields(role='', category='', aliases=[], locked=false) %}
 <div class="dictionary-fields">
 <label>{{ t('dictionary.modifier' if modifier else 'dictionary.role') }} <input name="role" value="{{ role }}" required {% if locked %}readonly{% endif %}></label>
@@ -38,6 +37,8 @@
 <details class="panel result" {% if request.args.get('candidate') or request.args.get('from_review') %}open{% endif %}><summary>{{ t('dictionary.add') }}</summary>
 <form method="post" class="support-editor">{{ hidden('add') }}{% if request.args.get('from_review') %}<p>{{ t('dictionary.candidate_notice') }}</p>{% if request.args.get('review_text') %}<p>{{ t('dictionary.review_candidate') }}: <code>{{ request.args.get('review_text')[:300] }}</code></p>{% endif %}{% endif %}{{ fields(request.args.get('candidate','')) }}<div><button class="dictionary-primary">{{ t('dictionary.add_submit') }}</button></div></form></details>
 {% endif %}
+<form method="get" id="list-form" class="panel search-form"><div class="search-grid search-fields"><label>{{ t('dictionary.search_terms') }}<input name="q" value="{{ query }}"></label></div>
+<div class="search-actions">{{ forms.actions(url_for(view_endpoint)) }}</div></form>
 <div class="dictionary-list-heading"><h2>{{ t('dictionary.list_count', count=rows|length) }}</h2>
 {% if revision is not none %}<div class="support-actions"><a href="{{ url_for(import_endpoint) }}">{{ t('dictionary.import_all_modifiers' if modifier else 'dictionary.import') }}</a><a href="{{ url_for(export_endpoint) }}">{{ t('dictionary.export_all_modifiers' if modifier else 'dictionary.export') }}</a></div>{% endif %}</div>
 {% if modifier %}<p class="muted">{{ t('dictionary.io_scope_notice') }}</p>{% endif %}

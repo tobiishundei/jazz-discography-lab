@@ -98,6 +98,7 @@ if (form) {
   });
   const refresh = () => { const q = filter.value.trim().toLowerCase(); let n = 0; const ordered = sort.value === 'desc' ? [...original].reverse() : original; ordered.forEach(row => { row.hidden = !row.dataset.name.toLowerCase().includes(q) || (!!kinds.value && row.dataset.kind !== kinds.value) || (!!state.value && row.dataset.enabled !== state.value); if (!row.hidden) n++; rows.append(row, detailFor(row)); detailFor(row).hidden = row.hidden || row.querySelector('.source-detail-toggle').getAttribute('aria-expanded') !== 'true'; }); document.querySelector('#source-count').textContent = uiMessages['management.filtered'].replace('{shown}', n.toLocaleString('en-US')).replace('{total}', original.length.toLocaleString('en-US')); const empty = document.querySelector('#source-empty'); if (empty) { empty.hidden = n !== 0; empty.textContent = uiMessages[original.length ? 'management.no_matching_sources' : 'management.no_registered_sources']; } };
   [filter,kinds,sort,state].forEach(el => el.addEventListener(el === filter ? 'input' : 'change', refresh)); refresh();
+  document.querySelector('#source-reset').addEventListener('click', () => { filter.value = kinds.value = state.value = ''; sort.value = 'asc'; refresh(); filter.focus(); });
 }
 document.querySelectorAll('form[data-busy]').forEach(f => {
   let pending = false, timer, pollTimer, run = 0, controls = [], navigating = false;
