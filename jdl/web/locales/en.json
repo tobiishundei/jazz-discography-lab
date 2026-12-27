@@ -633,6 +633,10 @@
   "research.no_search_sources": "No sources are included in search. Register a source or include a registered source in search in Source Management.",
   "research.search_initial": "Enter search criteria and search. With no criteria, all included sources are searched.",
   "research.help_title": "Tips and cautions",
+  "research.listen": "Listen",
+  "research.group_all": "All",
+  "research.explanation": "Explanation",
+  "research.show_source": "Show source text",
   "research.no_related_entries": "No related entries.",
   "research.registered_source_count": {
     "one": "{count} registered source",

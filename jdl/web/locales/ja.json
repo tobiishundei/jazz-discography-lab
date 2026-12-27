@@ -633,6 +633,10 @@
   "research.no_search_sources": "検索対象の資料がありません。資料管理で資料を登録するか、検索対象に設定してください。",
   "research.search_initial": "検索条件を入力して検索してください。条件を指定しない場合は検索対象の資料全体を検索します。",
   "research.help_title": "使い方と注意",
+  "research.listen": "聴く",
+  "research.group_all": "すべて",
+  "research.explanation": "説明",
+  "research.show_source": "原資料記述を表示",
   "research.no_related_entries": "該当する関連情報はありません。",
   "research.registered_source_count": {
     "one": "登録資料{count}件",

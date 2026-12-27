@@ -2,7 +2,7 @@
 {% if facts %}<details><summary>{{ ui_icon('book') }} {{ t('research.block_provenance') }}</summary>
 <p class="muted">{{ t('date.evidence_note') }}</p>
 <ol>{% for f in facts %}{% set parsed = date_evidence(f) %}<li>
-{{ t('research.block_source_number', number=f.source_block_number if f.source_block_number is not none else '?') }}: {{ f.raw or t('research.missing') }}{% if f.source_metadata_block_id %} <small>{{ f.source_metadata_block_id }}</small>{% endif %}
+{{ t('research.block_source_number', number=f.source_block_number if f.source_block_number is not none else '?') }}: {{ f.raw or t('research.missing') }} {% if f.date_origin and f.place_origin %}<small>{{ t('research.date') }}: {{ t('research.origin_' ~ f.date_origin) }} / {{ t('research.place') }}: {{ t('research.origin_' ~ f.place_origin) }}</small>{% endif %}{% if f.source_metadata_block_id %} <small>{{ f.source_metadata_block_id }}</small>{% endif %}
 <dl>
 <dt>{{ t('date.raw') }}</dt><dd>{{ f.date_raw or t('research.missing') }}</dd>
 <dt>{{ t('date.parse_status') }}</dt><dd>{{ t('date.status.partial_separated' if parsed.parse_status == 'partial' and f.boundary_status != 'unseparated' else 'date.status.' ~ parsed.parse_status) }}</dd>
@@ -20,4 +20,10 @@
 {% if expr.unresolved_tokens %}<dt>{{ t('date.unresolved_tokens') }}</dt><dd>{{ expr.unresolved_tokens|join(' ') }}</dd>{% endif %}
 {% endif %}</dl></li>{% endfor %}</ol>
 </details>{% endif %}
+{% endmacro %}
+{# Identical values are shown once. Anything not directly written keeps its label here;
+   every origin stays listed in the provenance block. #}
+{% macro fact_values(facts, part) %}
+{% set groups = {} %}{% for f in facts %}{% set value = (date_label(f) if part == 'date' else place_label(f))|string %}{% set note = release_date_label(f) if part == 'date' and f.release_date_raw else '' %}{% set _ = groups.setdefault((value, note|string), []).append(f.date_origin if part == 'date' else f.place_origin) %}{% endfor %}
+{% for key, origins in groups.items() %}<div>{{ key[0] }}{% if key[1] %}<small class="date-release-note">{{ key[1] }}</small>{% endif %}{% if 'direct' not in origins %} <small>{{ t('research.origin_' ~ origins[0]) }}</small>{% endif %}</div>{% else %}{{ t('research.missing') }}{% endfor %}
 {% endmacro %}

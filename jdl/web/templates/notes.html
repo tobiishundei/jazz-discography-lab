@@ -1,0 +1,3 @@
+{% macro info(text) -%}
+<details class="info-note"><summary aria-label="{{ t('research.explanation') }}" title="{{ t('research.explanation') }}">{{ ui_icon('info') }}</summary><p class="muted">{{ text }}</p></details>
+{%- endmacro %}

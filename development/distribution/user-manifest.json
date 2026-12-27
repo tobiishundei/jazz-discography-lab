@@ -764,6 +764,10 @@
       "category": "resource"
     },
     {
+      "path": "jdl/web/templates/notes.html",
+      "category": "resource"
+    },
+    {
       "path": "jdl/web/templates/personnel_names.html",
       "category": "resource"
     },
