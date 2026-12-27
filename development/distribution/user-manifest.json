@@ -644,6 +644,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/web/navigation.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/web/personnel_display.py",
       "category": "runtime"
     },

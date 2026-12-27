@@ -8,6 +8,7 @@ from werkzeug.exceptions import SecurityError
 from .routes import bp
 from .progress import Progress
 from .i18n import init_i18n
+from .navigation import init_navigation
 
 
 from jdl.search.session_facts import session_date_place
@@ -54,6 +55,7 @@ def create_app(db_path=None, *, paths=None, lifecycle=None):
     app.extensions["jdl_progress"] = Progress()
     app.register_blueprint(bp)
     init_i18n(app)
+    init_navigation(app)
     app.jinja_env.globals['shutdown_available'] = lifecycle is not None
     if lifecycle is not None:
         from .management_views import csrf_token, require_csrf

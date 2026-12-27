@@ -38,13 +38,15 @@
   </table></div>
 </section>
 {% from 'media_forms.html' import listen with context %}{% set keys = [] %}{% for x in recordings %}{% set _ = keys.append((item.source_document_id,item.common_json_document_id,x.recording_id)) %}{% endfor %}{% set buttons = recording_buttons(keys) %}
+{# A column is left out only when every row lacks the value. #}
+{% set listed = session_recording_rows(recordings)|list %}{% set has_number = listed|rejectattr('number','none')|list|length > 0 %}{% set has_matrix = listed|selectattr('matrix')|list|length > 0 %}
 <section class="panel research-section">
   <h2>{{ ui_icon('recording') }} {{ t("research.recordings_releases") }}</h2>
-  <div class="research-scroll"><table class="research-table recording-list raw-release-list">
-    <thead><tr><th>No.</th><th>{{ t("research.matrix") }}</th><th>{{ t("research.title") }}</th>{% if buttons %}<th class="listen-col">{{ t("research.listen") }}</th>{% endif %}<th>{{ t("research.associated") }}</th></tr></thead>
-    <tbody>{% for row in session_recording_rows(recordings) %}
-      <tr><td>{{ row.number if row.number is not none else '—' }}</td><td>{{ row.matrix or '—' }}</td><td>{{ detail_link('recordings', row.recording.recording_id, row.title or t("research.missing_title")) }}</td>{% if buttons %}<td class="listen-col">{{ listen(buttons.get((item.source_document_id,item.common_json_document_id,row.recording.recording_id))) }}</td>{% endif %}<td>{{ row.releases or '—' }}</td></tr>
-    {% else %}<tr><td colspan="{{ 5 if buttons else 4 }}">{{ t("research.no_recordings") }}</td></tr>{% endfor %}</tbody>
+  <div class="research-scroll"><table class="research-table recording-list">
+    <thead><tr>{% if has_number %}<th class="number-col">No.</th>{% endif %}{% if has_matrix %}<th class="matrix-col">{{ t("research.matrix") }}</th>{% endif %}<th class="title-col">{{ t("research.title") }}</th>{% if buttons %}<th class="listen-col">{{ t("research.listen") }}</th>{% endif %}<th class="release-col">{{ t("research.associated") }}</th></tr></thead>
+    <tbody>{% for row in listed %}
+      <tr>{% if has_number %}<td class="number-col">{{ row.number if row.number is not none else '—' }}</td>{% endif %}{% if has_matrix %}<td class="matrix-col">{{ row.matrix or '—' }}</td>{% endif %}<td>{{ detail_link('recordings', row.recording.recording_id, row.title or t("research.missing_title")) }}</td>{% if buttons %}<td class="listen-col">{{ listen(buttons.get((item.source_document_id,item.common_json_document_id,row.recording.recording_id))) }}</td>{% endif %}<td class="release-col">{{ row.releases or '—' }}</td></tr>
+    {% else %}<tr><td colspan="2">{{ t("research.no_recordings") }}</td></tr>{% endfor %}</tbody>
   </table></div>
 </section>
 <section class="panel research-section">

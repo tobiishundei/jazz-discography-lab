@@ -324,7 +324,7 @@ class MediaWebTests(unittest.TestCase):
                 html=response.get_data(as_text=True)
                 self.assertIn(label,html)
                 for tid in (a,b):
-                    self.assertIn(f"/media/track/{tid}#assign-edition",html)
+                    self.assertRegex(html,rf'href="/media/track/{tid}(\?origin=[^"#]*)?#assign-edition"')
                 self.assertIn(uri,html)
                 self.assertIn("Shelf 2",html)
             html=self.get(f"/media/track/{a}").get_data(as_text=True)

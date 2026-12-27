@@ -1,10 +1,12 @@
 {% macro tabs(active) -%}
 <div class="dictionary-tabs media-tabs"><a href="{{ url_for('web.media_gallery') }}" {% if active=='gallery' %}aria-current="page"{% endif %}>{{ ui_icon('release') }} {{ t('media.gallery') }}</a><a href="{{ url_for('web.media_library') }}" {% if active=='library' %}aria-current="page"{% endif %}>{{ ui_icon('list-music') }} {{ t('media.library') }}</a></div>
 {%- endmacro %}
-{% macro hidden(action) -%}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ action }}">{%- endmacro %}
-{% macro field(key,value='',kind='text',required=false) -%}
-<label>{{ t('media.' ~ key) }}{% if kind=='textarea' %}<textarea name="{{ key }}" rows="2" maxlength="4096">{{ value or '' }}</textarea>{% else %}<input type="{{ kind }}" name="{{ key }}" value="{{ value if value is not none else '' }}" {% if kind=='number' %}min="1" step="1"{% else %}maxlength="4096"{% endif %}{% if required %} required{% endif %}>{% endif %}</label>
+{% macro origin_field() -%}{% if return_origin() %}<input type="hidden" name="origin" value="{{ return_origin() }}">{% endif %}{%- endmacro %}
+{% macro hidden(action) -%}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="{{ action }}">{{ origin_field() }}{%- endmacro %}
+{% macro field(key,value='',kind='text',required=false,example=none) -%}
+{% set example = example or ('media.example_' ~ key if key in ['disc_number','track_number','label','catalog_number','medium','release_year','source'] else none) %}<label>{{ t('media.' ~ key) }}{% if kind=='textarea' %}<textarea name="{{ key }}" rows="2" maxlength="4096">{{ value or '' }}</textarea>{% else %}<input type="{{ kind }}" name="{{ key }}" value="{{ value if value is not none else '' }}" {% if kind=='number' %}min="1" step="1"{% else %}maxlength="4096"{% endif %}{% if example %} placeholder="{{ t(example) }}"{% endif %}{% if required %} required{% endif %}>{% endif %}</label>
 {%- endmacro %}
+{% macro locator_field(kind=none,value='',required=false) -%}{{ field('locator',value,'text',required,'media.example_locator_' ~ (kind or 'local_file')) }}{%- endmacro %}
 {% macro edition_select(editions,selected=none,required=false,label='media.edition') -%}
 <label>{{ t(label) }}<select name="edition_id"{% if required %} required{% endif %}><option value="">{{ t('media.select_edition' if required else 'media.unassigned') }}</option>{% for e in editions %}<option value="{{ e.edition_id }}" {% if selected==e.edition_id %}selected{% endif %}>{{ e.title }}{% if e.artist %} · {{ e.artist }}{% endif %}{% if e.label %} · {{ e.label }}{% endif %}{% if e.catalog_number %} · {{ e.catalog_number }}{% endif %}{% if e.medium %} · {{ e.medium }}{% endif %}{% if e.release_year %} · {{ e.release_year }}{% endif %} (#{{ e.edition_id }})</option>{% endfor %}</select></label>
 {%- endmacro %}
@@ -26,9 +28,9 @@
 <div class="search-grid media-form-grid">{{ field('title',tr.get('title'),'text',true) }}{% if fixed is none %}{{ edition_select(editions,tr.get('edition_id')) }}{% else %}<input type="hidden" name="edition_id" value="{{ fixed }}">{% endif %}{{ field('disc_number',tr.get('disc_side') or tr.get('disc_number'),'text') }}{{ field('track_number',tr.get('track_number'),'number') }}{{ field('notes',tr.get('notes'),'textarea') }}</div>
 {%- endmacro %}
 {% macro kind_select(kind='local_file') -%}
-<label>{{ t('media.kind') }}<select name="kind">{% for k in ['local_file','external_url','spotify_uri','physical'] %}<option value="{{ k }}" {% if kind==k %}selected{% endif %}>{{ t('media.kind_spotify_uri_input' if k=='spotify_uri' else 'media.kind_'~k) }}</option>{% endfor %}</select></label>
+<label>{{ t('media.kind') }}<select name="kind">{% for k in ['local_file','external_url','spotify_uri','physical'] %}<option value="{{ k }}" data-example="{{ t('media.example_locator_' ~ k) }}" {% if kind==k %}selected{% endif %}>{{ t('media.kind_spotify_uri_input' if k=='spotify_uri' else 'media.kind_'~k) }}</option>{% endfor %}</select></label>
 {%- endmacro %}
-{% macro media_fields(m={}) -%}<div class="search-grid media-form-grid media-source-grid">{{ kind_select(m.get('kind')) }}{{ field('locator',m.get('locator'),'text',true) }}{{ field('notes',m.get('notes'),'textarea') }}</div><p class="muted">{{ t('media.spotify_input_note') }}</p>{%- endmacro %}
+{% macro media_fields(m={}) -%}<div class="search-grid media-form-grid media-source-grid">{{ kind_select(m.get('kind')) }}{{ locator_field(m.get('kind'),m.get('locator'),true) }}{{ field('notes',m.get('notes'),'textarea') }}</div><p class="muted">{{ t('media.spotify_input_note') }}</p>{%- endmacro %}
 {% macro confirmation_fields(link={}) -%}
 <div class="search-grid media-form-grid media-confirmation-grid"><label>{{ t('media.confirmation') }}<select name="confirmation"><option value="needs_review" {% if link.get('confirmation')=='needs_review' %}selected{% endif %}>{{ t('media.needs_review') }}</option><option value="confirmed" {% if link.get('confirmation')=='confirmed' %}selected{% endif %}>{{ t('media.confirmed') }}</option></select></label>{{ field('evidence',link.get('evidence'),'textarea') }}{{ field('notes',link.get('notes'),'textarea') }}</div>
 {%- endmacro %}
@@ -61,5 +63,5 @@
 {% if button %}<div class="media-listen">{{ open_button(button.source,button.csrf,'stay',button.link_id) }}{% if button.needs_review %}<span class="media-tag">{{ t('media.needs_review') }}</span>{% endif %}</div>{% endif %}
 {%- endmacro %}
 {% macro open_button(source,token,back=none,link_id=none) -%}
-{% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-open"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}<button type="submit" class="media-open-button" title="{{ source.locator }}">▶ {{ t('media.open_kind_' ~ source.kind) }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
+{% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-open"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{{ origin_field() }}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}<button type="submit" class="media-open-button" title="{{ source.locator }}">▶ {{ t('media.open_kind_' ~ source.kind) }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
 {%- endmacro %}

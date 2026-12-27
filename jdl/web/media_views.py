@@ -19,6 +19,7 @@ from jdl.paths import validate_local_path
 from jdl.storage import connect_database, StorageError
 from .management_views import csrf_token, require_csrf
 from .i18n import t
+from .navigation import return_link
 
 ERRORS = (MediaResearchError, StorageError, OSError, ValueError)
 
@@ -280,7 +281,7 @@ def media_open():
     _post()
     required = {"csrf", "media_id", "fingerprint"}
     if (request.remote_addr != "127.0.0.1" or request.args or request.files
-            or set(request.form) - {"link_id", "back"} != required
+            or set(request.form) - {"link_id", "back", "origin"} != required
             or request.form.get("back", "edition") not in ("edition", "library", "stay")):
         abort(400)
     try:
@@ -312,7 +313,9 @@ def media_open():
             flash(t("media.open_requested"))
             # The return page comes from stored records, never from a submitted address.
             if request.form.get("back") == "library":
-                destination = url_for("web.media_library")
+                origin = return_link()
+                destination = (origin["href"] if origin and origin["kind"] == "library"
+                               else url_for("web.media_library"))
             elif "back" in request.form:
                 edition_id = _find(data["edition_tracks"], "track_id", track_id)["edition_id"]
                 if edition_id is not None:

@@ -160,6 +160,7 @@ ALLOWED = frozenset([
     'jdl/web/management_views.py',
     'jdl/web/media_views.py',
     'jdl/web/metadata_views.py',
+    'jdl/web/navigation.py',
     'jdl/web/personnel_display.py',
     'jdl/web/personnel_views.py',
     'jdl/web/progress.py',

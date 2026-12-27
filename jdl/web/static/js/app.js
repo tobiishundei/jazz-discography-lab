@@ -208,3 +208,12 @@ for (const wrapper of document.querySelectorAll('.localized-file')) {
     });
     openTarget();
 })();
+
+// The example in the locator field follows the selected media type.
+for (const kind of document.querySelectorAll('main select[name=kind]')) {
+    const locator = kind.form?.elements.namedItem('locator');
+    if (!locator) continue;
+    const refresh = () => { locator.placeholder = kind.selectedOptions[0]?.dataset.example || ''; };
+    kind.addEventListener('change', refresh);
+    window.addEventListener('pageshow', refresh);
+}
