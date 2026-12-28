@@ -1,6 +1,6 @@
 # トラブルシューティング
 
-対象：Jazz Discography Lab（JDL）0.2.9
+対象：Jazz Discography Lab（JDL）0.3.0
 
 ## 1. 問題が発生したとき
 
