@@ -10,13 +10,15 @@ import threading
 from jdl.paths import validate_local_path
 
 APPLICATION_ID = 0x4A444D31
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
-# Version 1 is kept only so that existing databases and backups can be upgraded.
+# Older versions are kept only so that existing databases and backups can be upgraded.
 SCHEMA_V1_PATH = Path(__file__).with_name("schema_v1.sql")
+SCHEMA_V2_PATH = Path(__file__).with_name("schema_v2.sql")
+SCHEMA_PATHS = {1: SCHEMA_V1_PATH, 2: SCHEMA_V2_PATH, SCHEMA_VERSION: SCHEMA_PATH}
 _UPGRADE_LOCK = threading.Lock()
 TABLES = ("recording_references", "editions", "edition_tracks", "media_sources",
-          "recording_media_links", "artwork_assets", "artworks")
+          "recording_media_links", "artwork_assets", "artworks", "edition_album_origins")
 
 
 class MediaResearchError(RuntimeError):
@@ -78,8 +80,7 @@ def validate(db, *, full=False, version=SCHEMA_VERSION):
         if db.execute("PRAGMA " + pragma).fetchone()[0] != expected:
             raise MediaResearchError("Unexpected media database " + pragma)
     with closing(sqlite3.connect(":memory:")) as reference:
-        schema = SCHEMA_PATH if version == SCHEMA_VERSION else SCHEMA_V1_PATH
-        reference.executescript(schema.read_text(encoding="utf-8"))
+        reference.executescript(SCHEMA_PATHS[version].read_text(encoding="utf-8"))
         if _signature(db) != _signature(reference):
             raise MediaResearchError("Unexpected media database schema")
     if db.execute("PRAGMA " + ("integrity_check" if full else "quick_check")).fetchall() != [("ok",)]:
@@ -127,11 +128,11 @@ def initialize_media(path):
 
 def _contents(db, columns):
     return [db.execute(f"SELECT {','.join(columns[table])} FROM {table} ORDER BY 1").fetchall()
-            for table in TABLES]
+            for table in columns]
 
 
 def upgrade_media(path, *, keep_original=True):
-    """Upgrade a version 1 database by copying it into a new, verified file.
+    """Upgrade a version 1 or 2 database by copying it into a new, verified file.
 
     The original bytes are never rewritten: they stay in backups/ (unless the
     caller passes a temporary copy) and the new file replaces the old name only
@@ -143,12 +144,13 @@ def upgrade_media(path, *, keep_original=True):
             if not path.exists():
                 return False
             with closing(_connect(path, "rw")) as old:
-                if old.execute("PRAGMA user_version").fetchone()[0] != 1:
+                version = old.execute("PRAGMA user_version").fetchone()[0]
+                if version == SCHEMA_VERSION or version not in SCHEMA_PATHS:
                     return False
                 old.execute("BEGIN IMMEDIATE")  # no other writer until replaced
-                validate(old, full=True, version=1)
-                columns = {table: [row[1] for row in old.execute(f"PRAGMA table_info({table})")]
-                           for table in TABLES}
+                validate(old, full=True, version=version)
+                columns = {table: names for table in TABLES if (names := [
+                    row[1] for row in old.execute(f"PRAGMA table_info({table})")])}
                 fd, name = tempfile.mkstemp(prefix=".media-upgrade-", dir=path.parent)
                 os.close(fd)
                 temporary = Path(name)
@@ -158,8 +160,7 @@ def upgrade_media(path, *, keep_original=True):
                         new.execute("PRAGMA journal_mode=DELETE")
                         new.executescript("BEGIN IMMEDIATE;\n" + SCHEMA_PATH.read_text(encoding="utf-8") + "\nCOMMIT;")
                         new.execute("BEGIN IMMEDIATE")
-                        for table in TABLES:
-                            names = columns[table]
+                        for table, names in columns.items():
                             new.executemany(
                                 f"INSERT INTO {table} ({','.join(names)}) VALUES ({','.join('?' for _ in names)})",
                                 old.execute(f"SELECT * FROM {table} ORDER BY 1"))
@@ -174,7 +175,7 @@ def upgrade_media(path, *, keep_original=True):
                         validate_local_path(directory)
                         directory.mkdir(mode=0o700, exist_ok=True)
                         stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
-                        os.link(path, directory / f"before-upgrade-v1-{stamp}.sqlite3")
+                        os.link(path, directory / f"before-upgrade-v{version}-{stamp}.sqlite3")
                     os.replace(temporary, path)
                 finally:
                     temporary.unlink(missing_ok=True)

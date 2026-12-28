@@ -81,5 +81,18 @@ CREATE TABLE artworks (
 CREATE INDEX artworks_by_asset ON artworks(asset_sha256);
 CREATE INDEX artworks_by_edition ON artworks(edition_id);
 CREATE UNIQUE INDEX one_primary_artwork ON artworks(edition_id) WHERE is_primary=1;
+CREATE TABLE edition_album_origins (
+    origin_id INTEGER PRIMARY KEY,
+    edition_id INTEGER NOT NULL REFERENCES editions(edition_id) ON DELETE CASCADE,
+    source_url TEXT NOT NULL CHECK (length(trim(source_url))>0),
+    anchor TEXT NOT NULL CHECK (length(anchor)>0),
+    release_kind TEXT NOT NULL CHECK (release_kind IN ('album','related')),
+    release_raw TEXT,
+    content_sha256 TEXT NOT NULL CHECK (length(content_sha256)=64 AND content_sha256 NOT GLOB '*[^0-9a-f]*'),
+    evidence_json TEXT NOT NULL CHECK (json_valid(evidence_json) AND json_type(evidence_json)='object'),
+    created_at TEXT NOT NULL,
+    UNIQUE(edition_id,source_url,anchor)
+) STRICT;
+CREATE INDEX origins_by_album ON edition_album_origins(source_url,anchor);
 PRAGMA application_id = 0x4A444D31;
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;

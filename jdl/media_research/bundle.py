@@ -166,7 +166,7 @@ def _stage_bundle(bundle, directory):
             _check_total(records)
             staged_db = directory / DB_NAME
             _extract_verified(z, DB_NAME, staged_db, records[DB_NAME], MAX_DB)
-            upgrade_media(staged_db, keep_original=False)  # backups made before version 2
+            upgrade_media(staged_db, keep_original=False)  # backups made by older versions
             with closing(connect_media(staged_db)) as db:
                 validate(db, full=True)
                 files = all_asset_files(db)

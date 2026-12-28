@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from 'media_forms.html' import edition_fields,edition_select,origin_field with context %}
+{% block title %}{{ t('album.edition.title') }} · jazz-discography-lab{% endblock %}
+{% macro stated(label, value) %}<div><dt>{{ label }}</dt><dd>{{ value if value not in [none, ''] else t('research.missing') }}</dd></div>{% endmacro %}
+{% macro hidden_fields(mode) %}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="analysis" value="{{ analysis_id }}"><input type="hidden" name="anchor" value="{{ album.anchor }}"><input type="hidden" name="release" value="{{ chosen.key }}"><input type="hidden" name="check" value="{{ check.check_id if check else '' }}"><input type="hidden" name="mode" value="{{ mode }}">{{ origin_field() }}{% endmacro %}
+{% block content %}
+<p class="back-nav"><a href="{{ url_for('web.album_detail', analysis=analysis_id, anchor=album.anchor) }}">← {{ album.title_raw }}</a></p>
+<h1>{{ ui_icon('release') }} {{ t('album.edition.title') }}</h1>
+<p class="muted">{{ t('album.edition.intro') }}</p>
+{% if registered %}<section class="panel"><h2>{{ t('album.edition.registered_list') }}</h2><ul>{% for r in registered %}<li><a href="{{ url_for('web.media_edition', edition_id=r.edition_id) }}">{{ r.title }}</a>{% if r.release_raw %} — {{ r.release_raw }}{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if choices|length > 1 %}<section class="panel research-section"><h2>{{ t('album.edition.choose') }}</h2><ul>{% for c in choices %}<li>{% if c.key == chosen.key %}<strong aria-current="true">{% else %}<a href="{{ url_for('web.album_edition', analysis=analysis_id, anchor=album.anchor, release=c.key, origin=return_origin()) }}">{% endif %}{{ t('album.relation.' ~ c.relation) if c.relation else t('album.edition.this_album') }}: {{ c.raw or t('research.missing') }}{{ '</strong>'|safe if c.key == chosen.key else '</a>'|safe }}</li>{% endfor %}</ul></section>{% endif %}
+<section class="panel research-section"><h2>{{ t('album.edition.stated') }}</h2><dl class="research-facts">{{ stated(t('album.title'), chosen.title_raw) }}{{ stated(t('album.identifier'), chosen.raw) }}{{ stated(t('album.region'), chosen.region_raw) }}{{ stated(t('album.year'), chosen.year_raw) }}</dl></section>
+{% if same_number %}<section class="panel" role="status"><p><strong>{{ t('album.edition.same_number') }}</strong></p><ul>{% for e in same_number %}<li><a href="{{ url_for('web.media_edition', edition_id=e.edition_id) }}">{{ e.title }}</a> · {{ [e.label, e.catalog_number, e.medium, e.release_year]|reject('none')|join(' · ') }} (#{{ e.edition_id }})</li>{% endfor %}</ul></section>{% endif %}
+<section class="panel research-section"><h2>{{ t('album.edition.new') }}</h2>
+<form method="post" action="{{ url_for('web.album_edition') }}">{{ hidden_fields('new') }}
+<p class="muted">{{ t('album.edition.fields_note') }}</p>{{ edition_fields(proposed) }}
+{% if chosen.kind == 'album' %}<p>{{ t('album.edition.tracks_line', tracks=tracks|length, linked=linked) }}</p><p class="muted">{{ t('album.edition.tracks_note') }}{% if not compared %} {{ t('album.edition.no_check') }}{% endif %}</p>
+<details><summary>{{ t('album.edition.show_tracks') }}</summary><ol>{% for title, notes, recording, evidence in tracks %}<li>{{ title }}{% if not recording %} <small class="muted">{{ t('album.edition.not_linked') }}</small>{% endif %}</li>{% endfor %}</ol></details>
+{% else %}<p>{{ t('album.edition.related_note') }}</p>{% endif %}
+{% if repeated %}<p><label class="choice"><input type="checkbox" name="again" value="1" required> {{ t('album.edition.again') }}</label></p>{% endif %}
+<button class="media-primary">{{ t('album.edition.register') }}</button></form></section>
+{% if editions %}<section class="panel research-section"><h2>{{ t('album.edition.existing') }}</h2>
+<p class="muted">{{ t('album.edition.existing_note') }}</p>
+<form method="post" action="{{ url_for('web.album_edition') }}">{{ hidden_fields('existing') }}<div class="search-grid media-form-grid">{{ edition_select(editions, required=true) }}</div><button>{{ t('album.edition.link') }}</button></form></section>{% endif %}
+{% endblock %}

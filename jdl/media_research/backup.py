@@ -103,7 +103,7 @@ def restore_backup(path, backup_path):
     validate_local_path(backup_path)
     if path.exists() and backup_path.exists() and path.samefile(backup_path):
         raise MediaResearchError("Cannot restore database from itself")
-    # A version 1 backup is upgraded in a private copy; the backup stays as it is.
+    # An older backup is upgraded in a private copy; the backup stays as it is.
     with tempfile.TemporaryDirectory(prefix=".media-restore-", dir=path.parent) as tmp:
         staged = Path(tmp) / "media.sqlite3"
         _safe_copy(backup_path, staged)

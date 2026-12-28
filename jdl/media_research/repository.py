@@ -200,6 +200,10 @@ class MediaRepository:
         _row(db, "edition_tracks", "track_id", track_id)
         ref = capture_recording(self.core_path, source_document_id=source_document_id,
             artifact_id=artifact_id, payload_sha256=payload_sha256, recording_id=recording_id)
+        return self._insert_link(db, track_id, ref, values)
+
+    def _insert_link(self, db, track_id, ref, values):
+        """Link one track to captured evidence; `values` are already checked."""
         db.execute("""
             INSERT INTO recording_references
             (source_document_id,source_snapshot_id,payload_sha256,recording_id,evidence_json,created_at)

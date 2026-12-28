@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from flask import abort, current_app, redirect, render_template, request, url_for, Response, flash
 
 from jdl import search
-from jdl.media_research import (MediaRepository, ArtworkRepository, MediaResearchError,
+from jdl.media_research import (AlbumOrigins, MediaRepository, ArtworkRepository, MediaResearchError,
     StaleRecordingError, create_media_bundle, capture_recording, reference_state)
 from jdl.media_research.artwork import MAX_IMAGE_BYTES
 from jdl.media_research.playback import (OPENABLE_KINDS, MediaOpenError,
@@ -276,7 +276,11 @@ def media_edition(edition_id):
         data = media_snapshot(r)
         edition = _find(data["editions"],"edition_id",edition_id)
         summaries = _track_summaries(data)
-        return _render("media_edition.html", edition=edition,
+        from .album_edition_views import edition_origins  # That module builds on this one.
+        origins = [dict(row, evidence=json.loads(row["evidence_json"])) for row in data["edition_album_origins"]
+                   if row["edition_id"] == edition_id]
+        return _render("media_edition.html", edition=edition, origins=edition_origins(origins) if origins else [],
+            can_cancel=bool(origins) and AlbumOrigins(r).can_cancel(edition_id),
             tracks=sorted((dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
                            for x in summaries if x["edition_id"]==edition_id),
                           key=lambda x: (x["disc_side"] is not None, x["disc_side"] or "",

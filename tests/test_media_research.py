@@ -147,11 +147,11 @@ class MediaResearchTests(unittest.TestCase):
         self.assertEqual(self.repo.path, self.root/"media-research"/"media.sqlite3")
         with closing(connect_media(self.repo.path)) as db:
             self.assertEqual(db.execute("PRAGMA application_id").fetchone(), (0x4A444D31,))
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (2,))
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (3,))
             self.assertEqual(db.execute("PRAGMA foreign_keys").fetchone(), (1,))
             tables = [row for row in db.execute("PRAGMA table_list")
                       if row[0] == "main" and not row[1].startswith("sqlite_")]
-            self.assertEqual(len(tables), 7)
+            self.assertEqual(len(tables), 8)
             self.assertTrue(all(row[5] == 1 for row in tables))
 
     def test_custom_paths_isolated(self):
@@ -547,6 +547,81 @@ class MediaUpgradeTests(unittest.TestCase):
             db.execute("INSERT INTO media_sources VALUES (1,1,'physical','Shelf',NULL,'t','t')")
             db.commit()
         return self.path.read_bytes()
+
+    def version_2(self):
+        from jdl.media_research import database
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("PRAGMA journal_mode=DELETE")
+            db.executescript(database.SCHEMA_V2_PATH.read_text(encoding="utf-8"))
+            sha = "a" * 64
+            for statement in (
+                    "recording_references VALUES (1,'s','p','%s','r','{}','t')" % sha,
+                    "editions VALUES (1,'Old LP','A','L','N','LP',1958,'n','t','t')",
+                    "edition_tracks VALUES (1,1,'Side track',NULL,'B',3,'note','t','t')",
+                    "edition_tracks VALUES (2,NULL,'Loose track',2,NULL,NULL,NULL,'t','t')",
+                    "media_sources VALUES (1,1,'physical','Shelf',NULL,'t','t')",
+                    "recording_media_links VALUES (1,1,1,'confirmed','e',NULL,'t','t','t')",
+                    "artwork_assets VALUES ('%s','PNG',1,1,1,'%s',1)" % (sha, sha),
+                    "artworks VALUES (1,1,'%s',1,NULL,NULL,NULL,'a.png','t','t')" % sha):
+                db.execute("INSERT INTO " + statement)
+            db.commit()
+        return self.path.read_bytes()
+
+    def test_version_2_keeps_every_row_and_the_original(self):
+        from jdl.media_research import database
+        from jdl.media_research.gallery import media_snapshot
+        original = self.version_2()
+        def rows():
+            with closing(sqlite3.connect(self.path)) as db:
+                return {t: db.execute(f"SELECT * FROM {t} ORDER BY 1").fetchall() for t in database.TABLES
+                        if t != "edition_album_origins"}
+        before = rows()
+        repository = MediaRepository(self.paths)
+        self.assertEqual(rows(), before)
+        self.assertTrue(all(before.values()))
+        self.assertEqual(media_snapshot(repository)["edition_album_origins"], [])
+        kept, = (self.path.parent / "backups").glob("before-upgrade-v2-*.sqlite3")
+        self.assertEqual(kept.read_bytes(), original)
+
+    def test_failed_version_2_upgrade_leaves_original(self):
+        from unittest.mock import patch
+        original = self.version_2()
+        for target, change in (("os.replace", dict(side_effect=OSError("stop"))),
+                               ("_contents", dict(side_effect=[1, 2])), ("os.link", dict(side_effect=OSError("full")))):
+            with self.subTest(target), patch("jdl.media_research.database." + target, **change):
+                with self.assertLogs("jdl.media_research.repository", "WARNING"):
+                    MediaRepository(self.paths)
+            self.assertEqual(self.path.read_bytes(), original)
+            self.assertEqual(list(self.path.parent.glob(".media-upgrade-*")), [])
+
+    def test_older_backups_can_be_restored(self):
+        from jdl.media_research import restore_backup
+        for version in (self.version_1, self.version_2):
+            with self.subTest(version.__name__):
+                self.path.unlink(missing_ok=True)
+                version()
+                with closing(sqlite3.connect(self.path)) as db:
+                    db.execute("DELETE FROM artworks") if version == self.version_2 else None
+                    db.execute("DELETE FROM artwork_assets") if version == self.version_2 else None
+                    db.commit()
+                saved = self.path.with_name("saved.sqlite3")
+                saved.write_bytes(self.path.read_bytes())
+                raw = saved.read_bytes()
+                repository = MediaRepository(self.paths)
+                repository.create_edition("Later")
+                restore_backup(self.path, saved)
+                self.assertEqual([e["title"] for e in repository.list_editions()], ["Old LP"])
+                self.assertEqual(saved.read_bytes(), raw)
+
+    def test_unknown_versions_are_left_alone(self):
+        self.version_2()
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("PRAGMA user_version=9")
+        raw = self.path.read_bytes()
+        with self.assertRaises(MediaResearchError):
+            MediaRepository(self.paths).list_editions()
+        self.assertEqual(self.path.read_bytes(), raw)
 
     def test_upgrade_preserves_rows_and_original(self):
         original = self.version_1()

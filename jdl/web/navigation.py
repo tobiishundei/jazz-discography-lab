@@ -26,7 +26,8 @@ LISTS = {
                ('source', 'title', 'number', 'year', 'track_title', 'personnel_names', 'review', 'match') + _PAGING,
                'album.back_search'),
 }
-DETAILS = frozenset(('web.detail_page', 'web.media_edition', 'web.media_track', 'web.album_detail'))
+DETAILS = frozenset(('web.detail_page', 'web.media_edition', 'web.media_track', 'web.album_detail',
+                     'web.album_edition'))
 MAX_ORIGIN = 4000
 
 
@@ -89,7 +90,7 @@ def active_menu():
                    path.startswith('/media/edition/') and kind != 'library' or
                    path.startswith('/media/track/') and kind == 'gallery')
         return '/media/gallery' if gallery else '/media'
-    if path.startswith('/albums/') and path != '/albums/detail':
+    if path.startswith('/albums/') and path not in ('/albums/detail', '/albums/edition'):
         return '/sources'
     first = path.removeprefix('/search').split('/')[1]
     return '/dictionaries/roles' if first == 'dictionaries' else '/' + first

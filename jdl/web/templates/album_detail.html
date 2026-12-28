@@ -8,5 +8,6 @@
 {% if check and check.state != 'current' %}<p class="panel" role="alert">{{ t('album.check_state.' ~ check.state ~ '_note') }}</p>{% endif %}
 <form method="post" action="{{ url_for('web.album_export') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="album" value="{{ source.active_analysis_id }}:{{ album.anchor }}">
 <p class="album-export"><button>{{ ui_icon('original') }} {{ t('album.export_one') }}</button> <span class="muted">{{ t('album.export_note') }}</span></p></form>
+<section class="panel" id="album-editions"><h2>{{ ui_icon('release') }} {{ t('album.edition.registered_list') }}</h2>{% if editions is none %}<p>{{ t('album.edition.unavailable') }}</p>{% else %}{% if editions %}<ul>{% for r in editions %}<li><a href="{{ url_for('web.media_edition', edition_id=r.edition_id) }}">{{ r.title }}</a>{% if r.release_raw %} — {{ r.release_raw }}{% endif %}</li>{% endfor %}</ul>{% else %}<p class="muted">{{ t('album.edition.none') }}</p>{% endif %}<a class="media-primary-link" href="{{ url_for('web.album_edition', analysis=source.active_analysis_id, anchor=album.anchor) }}">{{ t('album.edition.title') }}</a>{% endif %}</section>
 {% include 'album_body.html' %}
 {% endblock %}

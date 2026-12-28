@@ -107,10 +107,11 @@ def album_detail():
     def recording_url(recording_id):
         return url_for("web.detail_page", section="recordings", record_id=recording_id,
                        source_id=compared["source_document_id"], artifact=compared["artifact"])
+    from .album_edition_views import album_editions  # That module builds on this one.
     order = list(titles)
     place = order.index(anchor)
     return render_template(
-        "album_detail.html", album=album, titles=titles, csrf=csrf_token(), checked=check is not None, check=check, source=source,
+        "album_detail.html", album=album, titles=titles, csrf=csrf_token(), editions=album_editions(source, anchor), checked=check is not None, check=check, source=source,
         album_url=lambda key: url_for("web.album_detail", analysis=analysis_id, anchor=key),
         recording_url=recording_url if compared and compared["is_enabled"] else None,
         source_url=safe_url(source["source_url"]), previous=order[place - 1] if place else None,

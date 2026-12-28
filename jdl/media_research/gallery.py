@@ -9,7 +9,7 @@ def media_snapshot(repo):
     """Read all gallery/management rows consistently, without creating a DB."""
     validate_local_path(repo.path)
     names = ("editions", "edition_tracks", "media_sources", "recording_media_links",
-             "recording_references", "artworks")
+             "recording_references", "artworks", "edition_album_origins")
     if not repo.path.exists():
         return {name: [] for name in names}
     with transaction(repo.path) as db:

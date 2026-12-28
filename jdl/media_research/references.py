@@ -25,17 +25,23 @@ def _core_read(path):
         yield db
 
 
-def _recording(payload, digest, recording_id, source_id, snapshot_id, raw_digest):
-    """Check actual payload bytes and ID components, not a title match."""
+def _document(payload, digest):
     if hashlib.sha256(payload.encode("utf-8")).hexdigest() != digest:
         raise MediaResearchError("Core payload hash mismatch")
+    try:
+        return json.loads(payload)
+    except ValueError as exc:
+        raise MediaResearchError("Invalid recording evidence") from exc
+
+
+def _recording(document, recording_id, source_id, snapshot_id, raw_digest):
+    """Check ID components of a verified payload, not a title match."""
     try:
         _, source = decode(source_id, "source_document")
         _, snapshot = decode(snapshot_id, "source_snapshot")
         _, recording = decode(recording_id, "recording")
         if snapshot != (source[0], raw_digest) or recording[:2] != snapshot:
             raise MediaResearchError("Recording identity mismatch")
-        document = json.loads(payload)
         matches = [r for r in document["recordings"]
                    if r["recording_id"] == recording_id]
         if len(matches) != 1:
@@ -61,8 +67,13 @@ def _recording(payload, digest, recording_id, source_id, snapshot_id, raw_digest
         raise MediaResearchError("Invalid recording evidence") from exc
 
 
-def capture_recording(core_path, *, source_document_id, artifact_id, payload_sha256, recording_id):
+def capture_recording(core_path, *, recording_id, **artifact):
     """Require the current artifact and exact hash from the registration view."""
+    return capture_recordings(core_path, recording_ids=[recording_id], **artifact)[0]
+
+
+def capture_recordings(core_path, *, source_document_id, artifact_id, payload_sha256, recording_ids):
+    """Evidence of several recordings of one artifact, which is read only once."""
     if type(artifact_id) is not int or not 1 <= artifact_id <= 2**63-1:
         raise StaleRecordingError("Invalid artifact ID")
     try:
@@ -81,12 +92,13 @@ def capture_recording(core_path, *, source_document_id, artifact_id, payload_sha
             if row is None:
                 raise StaleRecordingError("Recording artifact changed or unavailable")
             snapshot, digest, payload, name, raw_digest = row
-            evidence = _recording(payload, digest, recording_id, source_document_id,
-                                  snapshot, raw_digest)
-            evidence["source_name"] = name
-            return dict(source_document_id=source_document_id, source_snapshot_id=snapshot,
-                        payload_sha256=digest, recording_id=recording_id,
-                        evidence_json=json.dumps(evidence, ensure_ascii=False, sort_keys=True))
+            document = _document(payload, digest)
+            return [dict(source_document_id=source_document_id, source_snapshot_id=snapshot,
+                         payload_sha256=digest, recording_id=recording_id,
+                         evidence_json=json.dumps(dict(
+                             _recording(document, recording_id, source_document_id, snapshot, raw_digest),
+                             source_name=name), ensure_ascii=False, sort_keys=True))
+                    for recording_id in recording_ids]
     except (StorageError, sqlite3.Error, OSError, ValueError) as exc:
         raise MediaResearchError("Core database unavailable") from exc
 
@@ -111,7 +123,7 @@ def reference_state(core_path, reference):
             if len(rows) != 1:
                 return "missing"
             artifact, active, enabled, payload, raw_digest = rows[0]
-            _recording(payload, reference["payload_sha256"], reference["recording_id"],
+            _recording(_document(payload, reference["payload_sha256"]), reference["recording_id"],
                        reference["source_document_id"], reference["source_snapshot_id"], raw_digest)
             return "disabled" if not enabled else "active" if artifact == active else "historical"
     except (StorageError, sqlite3.Error, OSError, ValueError, MediaResearchError):

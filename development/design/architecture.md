@@ -69,9 +69,11 @@ JDLの現行実装と、今後の変更で維持する設計上の契約を説�
 
 ### 独立した音源研究ストレージ（v0.2.0）
 
-`jdl/media_research/schema.sql` はapplication ID `0x4A444D31`、物理スキーマ1、STRICTの独立SQLite DBを定義する。資料DB・共通JSONスキーマは不変。発売盤（editions）、収録トラック（edition_tracks）、音源参照（media_sources）、録音登録時の証拠（recording_references）、利用者の関連付け（recording_media_links）、管理画像実体（artwork_assets）と登録メタデータ（artworks）を分ける。通常のDB名の場合はライブラリの `media-research/media.sqlite3`、その他のDB名は `media-research/by-database/<DB名>/` で分離する。
+`jdl/media_research/schema.sql` はapplication ID `0x4A444D31`、物理スキーマ3、STRICTの独立SQLite DBを定義する。資料DB・共通JSONスキーマは不変。発売盤（editions）、収録トラック（edition_tracks）、音源参照（media_sources）、録音登録時の証拠（recording_references）、利用者の関連付け（recording_media_links）、管理画像実体（artwork_assets）と登録メタデータ（artworks）、発売盤の元になったアルバムの記載（edition_album_origins）を分ける。旧DDL（`schema_v1.sql`、`schema_v2.sql`）は既存DBと旧バックアップの変換だけに使う。通常のDB名の場合はライブラリの `media-research/media.sqlite3`、その他のDB名は `media-research/by-database/<DB名>/` で分離する。
 
 録音参照は source_document_id、source_snapshot_id、payload_sha256、recording_id の組を固定し、利用者の確認状態と資料側の現在状態を分離する。既存解析の切替・資料無効化・削除・復旧でもリンクを自動削除・再関連付けしない。ギャラリー投影は既存検索の一致録音を対象とし、版を照合した上で発売盤単位に集約する。検索の元結果の意味を変更しない。
+
+アルバムからの登録（`album_origins.py`）は、発売盤・曲・要確認のリンク・由来を1つのトランザクションで作る。由来はアルバムDBのIDではなく資料URLとページ内の目印で保持し、アルバム資料の削除後も残す。まとめての取り消しは、登録後に変更がない場合だけ許可する。
 
 画像は実体検証、ハッシュ管理、サムネイルと原本コピーを独立管理する。音源の参照先は登録済みIDと表示時のフィンガープリントをCSRF保護されたローカルPOSTで照合し、許可対象だけをシェルを介さずxdg-openへ渡す。JDL内で音源・画像をネットワーク取得しない。管理画像は専用ZIPにDB・台帳とともに保存し、復元は停止下の専用CLIに分離する。既存資料DBのバックアップ手順は変更しない。
 

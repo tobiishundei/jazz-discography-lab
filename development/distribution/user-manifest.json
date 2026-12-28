@@ -408,6 +408,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/media_research/album_origins.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/media_research/artwork.py",
       "category": "runtime"
     },
@@ -445,6 +449,10 @@
     },
     {
       "path": "jdl/media_research/schema_v1.sql",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/schema_v2.sql",
       "category": "runtime"
     },
     {
@@ -656,6 +664,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/web/album_edition_views.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/web/album_library_views.py",
       "category": "runtime"
     },
@@ -765,6 +777,10 @@
     },
     {
       "path": "jdl/web/templates/album_detail.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_edition.html",
       "category": "resource"
     },
     {

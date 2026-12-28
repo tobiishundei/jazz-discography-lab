@@ -126,6 +126,9 @@ bp.add_url_rule('/albums/preview/<int:position>', view_func=album_preview_detail
 from .album_library_views import album_search, album_detail, album_export, album_register, album_manage, album_delete
 bp.add_url_rule('/albums', view_func=album_search, methods=['GET'])
 bp.add_url_rule('/albums/detail', view_func=album_detail, methods=['GET'])
+from .album_edition_views import album_edition, edition_action
+bp.add_url_rule('/albums/edition', view_func=album_edition, methods=['GET', 'POST'])
+bp.add_url_rule('/albums/edition/action', view_func=edition_action, methods=['POST'])
 bp.add_url_rule('/albums/export', view_func=album_export, methods=['POST'])
 bp.add_url_rule('/albums/register', view_func=album_register, methods=['POST'])
 bp.add_url_rule('/albums/manage', view_func=album_manage, methods=['POST'])
