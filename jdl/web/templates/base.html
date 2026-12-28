@@ -25,7 +25,7 @@
 {% macro ui_empty(message, icon='search') -%}<div class="panel empty-result">{{ ui_icon(icon) }}<p>{{ t(message) }}</p></div>{%- endmacro %}
 {% macro no_search_sources() -%}<section class="panel empty-result">{{ ui_icon('eye-off') }}<p>{{ t('research.no_search_sources') }}</p><a href="{{ url_for('web.sources_view') }}">{{ t('home.sources_link') }}</a></section>{%- endmacro %}
 <body data-ui-messages='{{ management_messages()|tojson }}'>
-<header><div><strong>jazz-discography-lab</strong><small>Discography Research Environment · v0.5.0</small></div><div class="header-controls"><button id="language" type="button" data-language="{{ 'ja' if ui_language() == 'en' else 'en' }}" data-dirty="{{ t('common.language_dirty') }}" {% if request.method != 'GET' %}disabled title="{{ t('common.language_guard') }}"{% endif %}>{{ '日本語' if ui_language() == 'en' else 'English' }}</button><button id="theme" type="button">{{ t("common.theme") }}</button></div></header>
+<header><div><strong>jazz-discography-lab</strong><small>Discography Research Environment · v0.6.0</small></div><div class="header-controls"><button id="language" type="button" data-language="{{ 'ja' if ui_language() == 'en' else 'en' }}" data-dirty="{{ t('common.language_dirty') }}" {% if request.method != 'GET' %}disabled title="{{ t('common.language_guard') }}"{% endif %}>{{ '日本語' if ui_language() == 'en' else 'English' }}</button><button id="theme" type="button">{{ t("common.theme") }}</button></div></header>
 <div class="layout"><nav aria-label="{{ t('common.menu') }}">
 {% set active_path = active_menu() %}
 {% for group, entries in [
