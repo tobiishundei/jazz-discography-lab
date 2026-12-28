@@ -12,6 +12,7 @@ from jdl.paths import APP_ROOT
 from .backup import backup_locked, create_backup, fingerprint
 from .database import (AlbumLibraryError, album_path, connect_albums, initialize_albums,
                        transaction)
+from .saved_pages import subject_type
 
 
 def _now():
@@ -166,6 +167,9 @@ class AlbumLibrary:
             sources = _rows(db, "SELECT * FROM album_sources")
             analyses = _rows(db, "SELECT a.analysis_id, a.album_source_id, a.content_sha256, a.content_size_bytes, "
                                  "a.source_filename, a.software_version, a.registered_at, "
+                                 "json_extract(a.page_payload, '$.index') AS album_index, "
+                                 "json_extract(a.page_payload, '$.session_index') AS session_index, "
+                                 "json_extract(a.page_payload, '$.subject_type') AS subject_type, "
                                  "(SELECT count(*) FROM albums b WHERE b.analysis_id=a.analysis_id) AS albums "
                                  "FROM album_analyses a ORDER BY a.analysis_id DESC")
             checks = _rows(db, "SELECT c.check_id, c.analysis_id, c.source_document_id, c.source_name, "
@@ -173,11 +177,15 @@ class AlbumLibrary:
                                f"WHERE l.check_id=c.check_id) AS links FROM album_checks c WHERE {_LATEST} "
                                "ORDER BY c.check_id")
         for analysis in analyses:
+            for name in ("album_index", "session_index"):
+                analysis[name] = json.loads(analysis[name]) if analysis[name] else None
             analysis["checks"] = [c for c in checks if c["analysis_id"] == analysis["analysis_id"]]
         for source in sources:
             source["analyses"] = [a for a in analyses if a["album_source_id"] == source["album_source_id"]]
             source["active"] = next(a for a in source["analyses"]
                                     if a["analysis_id"] == source["active_analysis_id"])
+            # Analyses registered before the type was recorded tell it by their address.
+            source["kind"] = source["active"]["subject_type"] or subject_type(source["source_url"])
         return sorted(sources, key=lambda s: (s["name"].casefold(), s["album_source_id"]))
 
     def albums(self, analysis_id, anchor=None):

@@ -107,7 +107,7 @@ for (const wrapper of document.querySelectorAll('.localized-file')) {
     const input = wrapper.querySelector('input[type=file]');
     const display = wrapper.querySelector('.localized-file-display');
     const name = display.querySelector('[data-file-name]');
-    const refresh = () => { name.textContent = input.files[0]?.name || uiMessages['management.no_file']; };
+    const refresh = () => { name.textContent = Array.from(input.files, file => file.name).join(' / ') || uiMessages['management.no_file']; };
     input.addEventListener('change', refresh);
     window.addEventListener('pageshow', refresh);
     refresh(); display.hidden = false; wrapper.classList.add('enhanced');
@@ -132,9 +132,8 @@ for (const wrapper of document.querySelectorAll('.localized-file')) {
         if (v.valueMissing) {
             if (el.type === 'file') return text('file');
             if (el.type === 'checkbox') return text('confirm');
-            if (el.id === 'source-choice') return text('source');
-            if (['name','display_name'].includes(el.name)) return text('name');
-            if (el.name === 'subject_name' || el.name === 'display_subject_name') {
+            if (['display_name','session_name','album_name'].includes(el.name)) return text('name');
+            if (el.name === 'subject' || el.name === 'display_subject_name') {
                 const kind = el.form.elements.subject_type || el.form.elements.display_subject_type;
                 return text(kind?.value === 'label' ? 'label' : kind?.value === 'artist' ? 'artist' : 'subject');
             }

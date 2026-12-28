@@ -4,11 +4,9 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
 <script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
-<p class="back-nav"><a href="{{ url_for('web.album_analyze') }}">← {{ t('album.analyze_title') }}</a></p>
+<p class="back-nav"><a href="{{ url_for('web.import_review') }}">← {{ t('import.review_title') }}</a></p>
 <h1>{{ ui_icon('album') }} {{ t('album.preview_title') }}</h1>
 <p class="muted">{{ result.title }}{% if result.sessions_title %} ／ {{ result.sessions_title }}{% endif %}</p>
-<p class="muted">{{ t('album.not_registered') }}</p>
-{% if entry.sessions_unused %}<p class="panel" role="status">{{ t('album.sessions_unused', name=entry.check.source_name) }}</p>{% endif %}
 <div class="metrics">{% for label, count in [(t('album.albums'), summary.albums), (t('album.sessions'), summary.sessions), (t('album.tracks'), summary.tracks), (t('album.review_albums'), summary.review)] %}<div class="panel">{{ label }}<strong class="count">{{ '{:,}'.format(count) }}</strong></div>{% endfor %}</div>
 <section class="panel research-overview"><h2>{{ ui_icon('analysis') }} {{ t('album.checks') }}</h2>
 {% if summary.checked %}<dl class="research-facts">{{ counts_row(t('album.session_check'), 'album.session_check.', summary.session_check) }}{{ counts_row(t('album.track_check'), 'album.track_check.', summary.track_check) }}{{ counts_row(t('album.personnel_check'), 'album.personnel_check.', summary.personnel_check) }}{{ counts_row(t('album.number_check'), 'album.number_check.', summary.number_check) }}</dl>
@@ -18,7 +16,6 @@
 {% if result.index %}<p>{{ t('album.index_line', count=result.index.count) }} {% if result.index.only_album or result.index.only_index %}{{ t('album.index_missing', album=result.index.only_album|length, index=result.index.only_index|length) }}{% else %}{{ t('album.index_complete') }}{% endif %}</p>
 {% if result.index.only_index or result.index.differences %}<details><summary>{{ t('album.index_differences', count=result.index.differences|length + result.index.only_index|length) }}</summary><ul>{% for anchor in result.index.only_index %}<li><code>{{ anchor }}</code></li>{% endfor %}{% for row in result.index.differences %}<li><code>{{ row.anchor }}</code>: {{ row.album or t('research.missing') }} ／ {{ row.index or t('research.missing') }}</li>{% endfor %}</ul></details>{% endif %}{% endif %}
 {% if summary.reviews %}<details><summary>{{ t('album.review_breakdown') }}</summary><dl class="research-facts">{% for key, count in summary.reviews|dictsort(by='value', reverse=true) %}<div><dt>{{ t('album.reason.' ~ key) }}</dt><dd>{{ t('research.entries', count=count) }}</dd></div>{% endfor %}</dl></details>{% endif %}</section>
-{% include 'album_register.html' %}
 <form method="get" action="{{ url_for('web.album_preview') }}" class="panel search-form"><div class="search-grid search-fields"><label>{{ t('album.filter') }}<input name="q" value="{{ q }}" maxlength="200"></label></div>{% if view != 'all' %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
 <div class="search-actions"><button type="submit" class="session-submit">{{ ui_icon('search') }} {{ t('research.search') }}</button> <a class="secondary-action" href="{{ url_for('web.album_preview') }}">{{ ui_icon('reset') }} {{ t('research.reset') }}</a></div></form>
 <div class="dictionary-tabs research-tabs" role="navigation" aria-label="{{ t('album.view') }}">{% for name in views %}<a href="{{ link(view=name if name != 'all' else none) }}" {% if name == view %}aria-current="page"{% endif %}><span>{{ t('album.view.' ~ name) }}</span> <span class="tab-count">{{ '{:,}'.format(counts[name]) }}</span></a>{% endfor %}</div>

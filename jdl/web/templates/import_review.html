@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% from 'index_checks.html' import album_index, session_index with context %}
+{% block title %}{{ t('import.review_title') }} · jazz-discography-lab{% endblock %}
+{% macro facts(label, prefix, values) %}<div><dt>{{ label }}</dt><dd>{% for key, count in values.items() %}<div>{{ t(prefix ~ key) }}{{ t('research.paren', value=t('research.entries', count=count)) }}</div>{% else %}{{ t('research.missing') }}{% endfor %}</dd></div>{% endmacro %}
+{% macro in_use(enabled, active) %}<div class="status-pair"><p>{{ ui_icon('eye' if enabled is sameas true else 'eye-off' if enabled is sameas false else 'info') }} {{ t('management.source_search_status') }}: <strong>{{ t('management.enabled' if enabled is sameas true else 'management.disabled' if enabled is sameas false else 'management.unknown') }}</strong></p><p>{{ ui_icon('in-use' if active is sameas true else 'not-in-use' if active is sameas false else 'info') }} {{ t('management.result_use_status') }}: <strong>{{ t('management.in_use' if active is sameas true else 'management.inactive' if active is sameas false else 'management.unknown') }}</strong></p></div>{% if active is not none %}<p>{{ t('management.registration_active' if active else 'management.registration_inactive') }}</p>{% endif %}{% endmacro %}
+{% macro outcome(part) %}{% if part.state == 'pending' %}<p class="muted">{{ t(('import.waiting' if started else 'import.will_add' if part.known else 'import.will_create'), name=part.name) }}</p>{% else %}<p role="status"><strong>{{ ui_icon('info' if part.state == 'failed' else 'check') }} {{ t('import.state.' ~ part.state) }}</strong>{% if part.error %} {{ t(part.error) }}{% endif %}</p>{% endif %}{% if part.other_address and part.state not in ('created', 'added', 'unchanged') %}<p role="alert">{{ t('import.other_address', name=part.name) }}</p>{% endif %}{% endmacro %}
+{% macro name_field(name, label, value, note=none) %}<label>{{ label }}<input name="{{ name }}" maxlength="300" required value="{{ value }}">{% if note %}<small>{{ note }}</small>{% endif %}</label>{% endmacro %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
+<script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
+<p class="back-nav"><a href="{{ url_for('web.import_view') }}">← {{ t('import.title') }}</a></p>
+<h1>{{ ui_icon('analysis') }} {{ t('import.review_title') }}</h1>
+<p class="muted">{{ entry.subject }}</p>
+{% if error %}<p class="panel" role="alert"><strong>{{ error }}</strong></p>{% endif %}
+{% if entry.choices %}<p class="panel" role="status">{{ t('import.choose_target_note') }}</p>
+{% elif finished %}<p class="panel" role="status">{{ t('import.finished') }} <a href="{{ url_for('web.sources_view' if entry.sessions else 'web.album_sources_view') }}">{{ t('management.return_to_source_management') }}</a></p>
+{% elif started %}<p class="panel" role="alert">{{ t('import.part_failed') }}{% if entry.archive %} {{ t('management.archive_db_failed_note') }}{% endif %}</p>
+{% else %}<p class="muted">{{ t('album.not_registered') }}</p>{% endif %}
+<section class="panel research-section"><h2>{{ ui_icon('original') }} {{ t('import.pages') }}</h2>
+<div class="research-scroll"><table class="research-table import-pages"><thead><tr><th>{{ t('import.page') }}</th><th>{{ t('management.source_url') }}</th><th>{{ t('import.page_use') }}</th><th>{{ t('management.file_name') }}</th></tr></thead><tbody>
+{% for kind in kinds if kind in entry.pages or entry.subject_type == 'artist' %}{% set page = entry.pages.get(kind) %}<tr><td>{{ t('import.kind.' ~ kind) }}</td><td>{{ page.url if page else '—' }}</td><td>{{ t('import.use.' ~ kind) }}</td><td>{{ page.filename if page else t('import.not_chosen') }}</td></tr>
+{% endfor %}</tbody></table></div></section>
+{% if entry.choices %}<section class="panel research-section" id="choose-target"><h2>{{ ui_icon('database') }} {{ t('import.choose_target') }}</h2>
+<form class="search-form" method="post" action="{{ url_for('web.analyze_view') }}" data-progress="analysis" data-busy="{{ t('import.analyzing') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="token" value="{{ entry.token }}">
+<div class="search-grid">{% for field, rows in entry.choices.items() %}<label>{{ t('import.choose.' ~ (field if field == 'album_target' or 'discography' in entry.pages else 'check')) }}<select name="{{ field }}" required><option value="">{{ t('management.please_select') }}</option>{% for row in rows %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select></label>{% endfor %}</div>
+<button class="session-submit">{{ ui_icon('analysis') }} {{ t('management.analyze_and_review') }}</button>{% include 'management_busy.html' %}</form></section>
+{% else %}
+<section class="panel research-section" id="import-sessions"><h2>{{ ui_icon('session') }} {{ t('management.tab_sessions') }}</h2>
+{% if entry.sessions %}{% set part = entry.sessions %}<p>{{ part.name }}</p>
+<div class="metrics">{% for label, count in [(t('management.sessions'), part.counts.sessions), (t('management.recordings'), part.counts.recordings)] %}<div>{{ label }}<strong class="count">{{ '{:,}'.format(count) }}</strong></div>{% endfor %}</div>
+{{ session_index(part.index) }}{{ outcome(part) }}
+{% if session_status %}{{ in_use(session_status[0], session_status[1]) }}{% if session_status[1] is sameas false %}<form method="post" action="{{ url_for('web.activate_view') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="source_id" value="{{ part.source_id }}"><input type="hidden" name="document_id" value="{{ part.document_id }}"><button>{{ ui_icon('in-use') }} {{ t('management.activate_this_dataset') }}</button></form>{% endif %}{% endif %}
+<details><summary>{{ t('management.structured_data_technical_information') }}</summary><p>{{ t('management.label_source_key') }}{{ part['keys'][0] }} / {{ t('management.label_subject_key') }}{{ part['keys'][1] }}</p><p>SHA-256: {{ entry.pages.discography.sha256 }}</p><dl>{% for name, count in part.counts.items() %}<dt>{{ name }}</dt><dd>{{ count }}</dd>{% endfor %}</dl></details>
+{% else %}<p class="muted">{{ t('import.no_discography') }}</p>{% endif %}</section>
+<section class="panel research-section" id="import-albums"><h2>{{ ui_icon('album') }} {{ t('album.sources') }}</h2>
+{% if entry.albums %}{% set part = entry.albums %}{% set summary = part.page.summary %}<p>{{ part.name }}</p>
+<div class="metrics">{% for label, count in [(t('album.albums'), summary.albums), (t('album.tracks'), summary.tracks), (t('album.review_albums'), summary.review)] %}<div>{{ label }}<strong class="count">{{ '{:,}'.format(count) }}</strong></div>{% endfor %}</div>
+<p><a class="button-link" href="{{ url_for('web.album_preview') }}">{{ ui_icon('album') }} {{ t('import.view_albums') }}</a></p>
+{{ album_index(part.page.index) }}{{ outcome(part) }}
+{% if album_status %}{{ in_use(album_status[0], album_status[1]) }}{% if album_status[1] is sameas false %}<form method="post" action="{{ url_for('web.album_manage') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="activate"><input type="hidden" name="source" value="{{ part.source_id }}"><input type="hidden" name="revision" value="{{ album_status[2] }}"><input type="hidden" name="analysis" value="{{ part.analysis_id }}"><button>{{ ui_icon('in-use') }} {{ t('album.use_analysis') }}</button></form>{% endif %}{% endif %}
+{% else %}<p class="muted">{{ t('import.no_catalog') }}</p>{% endif %}</section>
+{% if entry.albums %}<section class="panel research-section" id="import-check"><h2>{{ ui_icon('refresh') }} {{ t('import.check') }}</h2>
+{% if entry.check %}<p>{{ t('import.checked_with', name=entry.check.name) }}</p>{% if entry.check.other_page %}<p class="muted">{{ t('import.checked_in_use') }}</p>{% endif %}
+<dl class="research-facts">{% for name in ('session_check', 'track_check', 'personnel_check', 'number_check') %}{{ facts(t('album.' ~ name), 'album.' ~ name ~ '.', entry.check.summary[name]) }}{% endfor %}</dl>
+{% if not entry.check.summary.session_check.matched %}<p role="alert">{{ t('album.no_match_warning') }}</p>{% endif %}
+{% else %}<p class="muted">{{ t('import.not_checked') }}</p>{% endif %}</section>{% endif %}
+<p class="muted">{{ t('management.validation_succeeded_but_does_not_guarantee_parsing_quality_compare_the_results_with_the_original_source') }}</p>
+{% if entry.archive %}<section class="panel original-preservation"><h2>{{ ui_icon('original') }} {{ t('management.archive_heading') }}</h2>
+<div class="archive-location"><dl>{% for row in entry.archive %}<dt>{{ t('import.kind.' ~ row.kind) }}</dt><dd>{{ t('management.archive_result_' ~ row.result) }}<br><code>{{ row.name }}</code></dd>{% endfor %}<dt>{{ t('management.archive_location') }}</dt><dd><code id="archive-file-path">{{ archive_root }}</code></dd></dl>
+<div class="source-actions"><button type="button" id="open-archive-folder" data-url="{{ url_for('web.open_archive_folder_view') }}" data-status="archive-path-status" data-csrf="{{ csrf }}" hidden>{{ ui_icon('folder-open') }} {{ t('management.open_html_folder') }}</button><button type="button" id="copy-archive-path">{{ t('management.copy_path') }}</button></div><p id="archive-path-status" class="folder-feedback" role="status" aria-live="polite"></p><p class="muted">{{ t('management.archive_original_unchanged') }}</p></div></section>
+{% elif finished %}<p class="muted">{{ t('management.archive_result_skipped') }}</p>{% endif %}
+{% if not finished %}{% set new_sessions = entry.sessions and not entry.sessions.known and entry.sessions.state != 'created' %}{% set new_albums = entry.albums and not entry.albums.known %}
+<section class="panel research-section" id="register"><h2>{{ ui_icon('database') }} {{ t('import.register') }}</h2>
+<p><strong>{{ t('management.registration_definition') }}</strong>：{{ t('management.registration_definition_body') }}</p>
+{% if entry.albums %}<p class="muted">{{ t('album.register_note') }}</p>{% endif %}
+{% if new_sessions or new_albums %}<p class="muted">{{ t('management.registration_new_note') }}</p>{% endif %}{% if entry.sessions and entry.sessions.known or entry.albums and entry.albums.known %}<p class="muted">{{ t('management.registration_update_note') }}</p>{% endif %}
+<form class="search-form" method="post" action="{{ url_for('web.register_view') }}" data-progress="registration" data-busy="{{ t('import.registering') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="token" value="{{ entry.token }}">
+{% if new_sessions or new_albums %}<p>{{ t('import.names_note') }}</p><div class="search-grid">{% if new_sessions %}{{ name_field('session_name', t('import.session_name'), entry.sessions.name, t('management.name_shown_in_the_registered_sources_list')) }}{% endif %}{% if new_albums %}{{ name_field('album_name', t('import.album_name'), entry.albums.name, t('management.name_shown_in_the_registered_sources_list')) }}{% endif %}{% if entry.sessions and entry.sessions.state == 'created' %}{# The registered sessions already carry these. #}{% else %}{{ name_field('subject', t('import.subject_name'), entry.subject, t('management.used_in_search_results_and_detail_headings')) }}<label>{{ t('management.source_type') }}<select name="subject_type"><option value="artist">{{ t('management.artist') }}</option><option value="label"{% if entry.subject_type == 'label' %} selected{% endif %}>{{ t('management.label') }}</option></select></label>{% endif %}</div>{% endif %}
+{% if not entry.archive %}<fieldset class="original-preservation"><legend>{{ ui_icon('original') }} {{ t('management.archive_heading') }}</legend><p>{{ t('management.archive_purpose') }}</p><label><input type="checkbox" name="preserve_original" value="1" aria-describedby="archive-opt-in-note"> {{ t('management.archive_opt_in') }}</label><p class="muted" id="archive-opt-in-note">{{ t('management.archive_opt_in_note') }}</p><details><summary>{{ t('management.archive_help') }}</summary><p>{{ t('management.archive_default_note') }}</p><p>{{ t('management.archive_details_note') }}</p></details></fieldset>{% endif %}
+<button class="session-submit">{{ ui_icon('database') }} {{ t('import.retry' if started else 'import.register') }}</button>{% include 'management_busy.html' %}</form>
+{% if not started %}<p><a href="{{ url_for('web.sources_view') }}">{{ t('management.return_without_registering') }}</a></p>{% endif %}</section>{% endif %}
+{% endif %}
+{% endblock %}

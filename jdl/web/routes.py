@@ -70,19 +70,22 @@ def detail_page(section):
     return detail_view(section)
 
 
-from .management_views import (sources_view, import_view, preview_view, register_view, activate_view,
+from .management_views import (sources_view, activate_view,
                                open_html_folder_view, open_archive_folder_view,
                                progress_view, progress_result_view)
 
 bp.add_url_rule('/sources', view_func=sources_view, methods=['GET'])
 bp.add_url_rule('/sources/open-html-folder', view_func=open_html_folder_view, methods=['POST'])
 bp.add_url_rule('/sources/open-archive-folder', view_func=open_archive_folder_view, methods=['POST'])
-bp.add_url_rule('/sources/import', view_func=import_view, methods=['GET'])
-bp.add_url_rule('/sources/import', view_func=preview_view, methods=['POST'])
-bp.add_url_rule('/sources/register', view_func=register_view, methods=['POST'])
 bp.add_url_rule('/sources/progress/<key>', view_func=progress_view, methods=['GET'])
 bp.add_url_rule('/sources/progress/<key>/result', view_func=progress_result_view, methods=['GET'])
 bp.add_url_rule('/sources/activate', view_func=activate_view, methods=['POST'])
+
+from .import_views import import_view, analyze_view, review_view, register_view
+bp.add_url_rule('/sources/import', view_func=import_view, methods=['GET'])
+bp.add_url_rule('/sources/import', view_func=analyze_view, methods=['POST'])
+bp.add_url_rule('/sources/import/review', endpoint='import_review', view_func=review_view, methods=['GET'])
+bp.add_url_rule('/sources/register', view_func=register_view, methods=['POST'])
 
 from .metadata_views import metadata_view, enabled_view
 bp.add_url_rule("/sources/metadata", view_func=metadata_view, methods=["GET", "POST"])
@@ -126,19 +129,17 @@ bp.add_url_rule('/media/image/<int:artwork_id>', view_func=media_image, methods=
 from .carry_over_views import carry_over
 bp.add_url_rule('/media/carry-over', view_func=carry_over, methods=['GET', 'POST'])
 
-from .album_views import album_analyze, album_preview, album_preview_detail
-bp.add_url_rule('/albums/analyze', view_func=album_analyze, methods=['GET', 'POST'])
+from .album_views import album_preview, album_preview_detail
 bp.add_url_rule('/albums/preview', view_func=album_preview, methods=['GET'])
 bp.add_url_rule('/albums/preview/<int:position>', view_func=album_preview_detail, methods=['GET'])
 from .album_library_views import album_sources_view
 bp.add_url_rule('/sources/albums', view_func=album_sources_view, methods=['GET'])
-from .album_library_views import album_search, album_detail, album_export, album_register, album_manage, album_delete
+from .album_library_views import album_search, album_detail, album_export, album_manage, album_delete
 bp.add_url_rule('/albums', view_func=album_search, methods=['GET'])
 bp.add_url_rule('/albums/detail', view_func=album_detail, methods=['GET'])
 from .album_edition_views import album_edition, edition_action
 bp.add_url_rule('/albums/edition', view_func=album_edition, methods=['GET', 'POST'])
 bp.add_url_rule('/albums/edition/action', view_func=edition_action, methods=['POST'])
 bp.add_url_rule('/albums/export', view_func=album_export, methods=['POST'])
-bp.add_url_rule('/albums/register', view_func=album_register, methods=['POST'])
 bp.add_url_rule('/albums/manage', view_func=album_manage, methods=['POST'])
 bp.add_url_rule('/albums/delete', view_func=album_delete, methods=['GET'])

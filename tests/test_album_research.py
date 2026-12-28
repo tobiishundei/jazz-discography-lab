@@ -229,6 +229,22 @@ class AlbumAnalysisTests(unittest.TestCase):
         self.assertEqual((result["only_index"], result["only_album"]), (["third"], ["second"]))
         self.assertEqual([d["field"] for d in result["differences"]], ["identifier_raw"])
 
+    def test_label_pages_state_the_number_before_the_title(self):
+        page = (b'<title>Sample Records Catalog: 9000 series</title><div id="catalog-data"><h2>9000 series</h2>'
+                b'<h3>BLP 9001 &nbsp; <a href="./album-index/#blp-9001" name="blp-9001">Some Title</a> &nbsp; <i>1955</i></h3>'
+                b'<h3>BLP 9002 &nbsp; <a name="blp-9002">not used</a></h3>'
+                b'<h3>BLP 9003 &nbsp; <a name="blp-9003">Other Title<!-- todo --></a> &nbsp; <i>not released</i></h3></div>')
+        rows = (b'<div id="record-data"><h2>9000 series</h2><ul>'
+                b'<li>BLP 9001 &nbsp; <a href="../#blp-9001" name="blp-9001">Some Title</a> &nbsp; 1955\n</li>'
+                b'<li>BLP 9002 &nbsp; not used\n</li><li>BLP 9003 &nbsp; Other Title<!-- todo --> &nbsp; not released\n</li>%s</ul></div>')
+        result = self.analyze(page, index=rows % b"")
+        self.assertEqual([(a["identifier_raw"], a["title_raw"], a["year_raw"], a["year"]) for a in result["albums"]],
+                         [("BLP 9001", "Some Title", "1955", 1955), ("BLP 9002", "not used", None, None),
+                          ("BLP 9003", "Other Title", "not released", None)])
+        self.assertEqual(result["index"], dict(count=3, only_album=[], only_index=[], differences=[], same_order=True))
+        result = self.analyze(page, index=rows % b"<li>BLP 9004 &nbsp; not used</li>")
+        self.assertEqual((result["index"]["only_index"], result["index"]["same_order"]), (["BLP 9004 not used"], False))
+
     def test_wrong_pages_are_refused(self):
         for kwargs, code in (((SESSIONS, {}), "catalog_missing"), ((b"\xff\xfe", {}), "catalog_missing"),
                              ((SAMPLE, dict(sessions=SAMPLE)), "sessions_missing"), ((SAMPLE, dict(index=SAMPLE)), "index_missing"),
@@ -258,20 +274,22 @@ class AlbumPageTests(unittest.TestCase):
     setUp = gallery_tests.MediaWebTests.setUp
     get = gallery_tests.MediaWebTests.get
 
-    def send(self, csrf=None, **files):
+    def send(self, *pages, csrf=None):
+        """Upload (file name, last part of the address, page) as pages of one invented artist."""
         if csrf is None:
-            page = BeautifulSoup(self.get("/albums/analyze").data, "html.parser")
+            page = BeautifulSoup(self.get("/sources/import").data, "html.parser")
             csrf = page.select_one("main input[name=csrf]")["value"]
-        data = {"csrf": csrf} | {name: (BytesIO(raw), filename) for name, (raw, filename) in files.items()}
-        return self.client.post("/albums/analyze", data=data, base_url=self.BASE)
+        files = [(BytesIO(f'<link rel="canonical" href="https://example.test/sample/{path}/">'.encode() + raw), name)
+                 for name, path, raw in pages]
+        return self.client.post("/sources/import", data=dict(csrf=csrf, pages=files), base_url=self.BASE)
 
     def test_review_pages_without_registration(self):
         library = self.root
         before = {p: p.read_bytes() for p in library.rglob("*") if p.is_file()}
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
-            response = self.send(catalog=(SAMPLE, "Catalog.html"), sessions=(SESSIONS, "Sessions.html"))
-            self.assertEqual((response.status_code, response.location), (303, "/albums/preview"))
+            response = self.send(("Catalog.html", "catalog", SAMPLE), ("Sessions.html", "discography", SESSIONS))
+            self.assertEqual((response.status_code, response.location), (303, "/sources/import/review"))
             page = BeautifulSoup(self.get("/albums/preview").data, "html.parser")
             self.assertEqual(len(page.select("tbody tr")), 2)
             self.assertEqual(page.select_one("nav a[aria-current]")["href"], "/sources")
@@ -288,20 +306,25 @@ class AlbumPageTests(unittest.TestCase):
         self.assertEqual(before, {p: p.read_bytes() for p in library.rglob("*") if p.is_file()})
 
     def test_refusals(self):
-        self.assertEqual(self.get("/albums/preview").status_code, 404)
-        self.assertEqual(self.send(csrf="wrong", catalog=(SAMPLE, "a.html")).status_code, 400)
-        for files, code in ((dict(sessions=(SESSIONS, "s.html")), "catalog_required"),
-                            (dict(catalog=(SAMPLE, "a.txt")), "file_invalid"),
-                            (dict(catalog=(SESSIONS, "a.html")), "catalog_missing"),
-                            (dict(catalog=(SAMPLE, "a.html"), sessions=(SAMPLE, "b.html")), "sessions_missing")):
-            response = self.send(**files)
+        for path in ("/albums/preview", "/albums/preview/1"):
+            response = self.get(path)
+            self.assertEqual((response.status_code, response.location), (303, "/sources/import/review"))
+        self.assertEqual(self.get("/sources/import/review").status_code, 404)
+        good = ("a.html", "catalog", SAMPLE)
+        self.assertEqual(self.send(good, csrf="wrong").status_code, 400)
+        for pages, code in (((("i.html", "catalog/album-index", b'<div id="record-data"></div>'),), "import.error.pages_required"),
+                            ((("a.txt", "catalog", SAMPLE),), "import.error.file_invalid"),
+                            ((("a.html", "catalog", SESSIONS),), "import.error.page_address"),
+                            ((good, ("b.html", "catalog", SAMPLE)), "import.error.page_repeated"),
+                            ((("a.html", "catalog", catalog()),), "album.error.catalog_empty")):
+            response = self.send(*pages)
             self.assertEqual(response.status_code, 400)
             page = BeautifulSoup(response.data, "html.parser")
-            self.assertEqual(page.select_one("[role=alert] strong").get_text(), translate(page.html["lang"], "album.error." + code))
+            self.assertIn(translate(page.html["lang"], code), page.select_one("[role=alert] strong").get_text())
 
     def test_page_text_is_escaped(self):
         page = SAMPLE.replace(b"First Tune", b"&lt;script&gt;x&lt;/script&gt;")
-        self.send(catalog=(page, "a.html"))
+        self.send(("a.html", "catalog", page))
         self.assertNotIn(b"<script>x", self.get("/albums/preview/1").data)
 
     def test_results_are_separate_and_bounded(self):

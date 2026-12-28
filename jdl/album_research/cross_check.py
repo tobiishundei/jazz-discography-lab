@@ -181,7 +181,11 @@ def _index_title(text):
 
 def check_index(albums, index):
     ours = {row["anchor"]: row for row in albums}
-    theirs = {row["anchor"]: row for row in index}
+    # An entry without a link repeats the whole heading of its album.
+    headings = {row["heading_raw"]: row["anchor"] for row in albums}
+    order = [row["anchor"] or headings.get(row["text_raw"], row["text_raw"]) for row in index]
+    listed = set(order)
+    theirs = {row["anchor"]: row for row in index if row["anchor"]}
     differences = []
     for anchor, row in ours.items():
         other = theirs.get(anchor)
@@ -192,6 +196,6 @@ def check_index(albums, index):
                     else key(row[field]) == key(other[field]))
             if not same:
                 differences.append(dict(anchor=anchor, field=field, album=row[field], index=other[field]))
-    return dict(count=len(index), only_album=[a for a in ours if a not in theirs],
-                only_index=[a for a in theirs if a not in ours], differences=differences,
-                same_order=list(ours) == [row["anchor"] for row in index])
+    return dict(count=len(index), only_album=[a for a in ours if a not in listed],
+                only_index=[a for a in dict.fromkeys(order) if a not in ours], differences=differences,
+                same_order=list(ours) == order)

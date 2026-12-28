@@ -66,12 +66,24 @@ def split_identifier(text):
     return parts[0], parts[1] if len(parts) == 2 else None, True
 
 
+def _leading(node, anchor):
+    """The text before the title. Label pages state the number there: "BLP 1501 Title 1955"."""
+    text = "".join(str(s) for s in node.find_all(string=True)
+                   if type(s) is NavigableString and anchor not in s.parents
+                   and anchor in s.next_elements)
+    return clean(text) or None
+
+
 def _heading(node):
     anchor, italic = node.find("a"), node.find("i")
     text = node_text(node)
     if anchor is None or not anchor.get("name") or not node_text(anchor):
         raise AlbumPageError("catalog_heading", text)
     identifier, year, separated = split_identifier(italic.get_text()) if italic else (None, None, False)
+    before = _leading(node, anchor)
+    if before:
+        # The number is complete before the title, so what follows is only the year.
+        identifier, year, separated = before, node_text(italic) or None if italic else None, True
     return dict(anchor=anchor["name"], heading_raw=text, title_raw=node_text(anchor),
                 identifier_raw=identifier, year_raw=year, identifier_separated=separated)
 
@@ -158,10 +170,18 @@ def extract_index(soup):
             continue
         for item in node.find_all("li"):
             anchor = item.find("a")
+            if anchor is None and node_text(item):
+                # Unused numbers and pages still to be written are listed without a link.
+                rows.append(dict(anchor=None, text_raw=node_text(item)))
+                continue
             if anchor is None or not anchor.get("name"):
                 raise AlbumPageError("index_structure", node_text(item)[:80])
-            rest = "".join(str(s) for s in item.find_all(string=True) if anchor not in s.parents)
+            before = _leading(item, anchor)
+            rest = "".join(str(s) for s in item.find_all(string=True)
+                           if type(s) is NavigableString and anchor not in s.parents)
             identifier, year, _ = split_identifier(rest)
+            if before:
+                identifier, year = before, clean(rest)[len(before):].strip() or None
             rows.append(dict(anchor=anchor["name"], title_raw=node_text(anchor),
                              identifier_raw=identifier, year_raw=year, section_raw=section))
     if not rows:

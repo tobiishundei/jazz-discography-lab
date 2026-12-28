@@ -7,8 +7,8 @@ from threading import Lock
 from time import monotonic
 import re
 
-STAGES = {'analysis': tuple(f'AP-{n:02d}' for n in range(1, 7)),
-          'registration': tuple(f'RP-{n:02d}' for n in range(1, 5))}
+STAGES = {'analysis': tuple(f'AP-{n:02d}' for n in range(1, 8)),
+          'registration': tuple(f'RP-{n:02d}' for n in range(1, 6))}
 
 
 @dataclass

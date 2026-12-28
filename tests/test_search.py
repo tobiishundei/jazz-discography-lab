@@ -629,13 +629,17 @@ class RecordingBlockTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     ui_icon('<script>')
                 for reanalysis in (False, True):
-                    body = render_template('import_preview.html', config=SimpleNamespace(
-                        name='Example', subject_type='artist', subject_name='A',
-                        source_url='https://example.org', document_key='a', subject_key='a'),
-                        filename='a.html', digest='a'*64, counts={'sessions': 1, 'recordings': 2},
-                        csrf='fixture', preview_id='preview-fixture', reanalysis=reanalysis)
+                    body = render_template('import_review.html', csrf='fixture', kinds={}, error=None,
+                        session_status=None, album_status=None, archive_root='', started=False, finished=False,
+                        entry=dict(token='fixture', pages=dict(discography=dict(sha256='a'*64)), subject='A',
+                                   subject_type='artist', choices=None, albums=None, check=None, archive=None,
+                                   sessions=dict(name='Example', known=reanalysis, state='pending', error=None,
+                                                 counts={'sessions': 1, 'recordings': 2}, keys=('a', 'a'),
+                                                 other_address=False, index=None)))
+                    body = BeautifulSoup(body, 'html.parser').select_one('main').get_text(' ', strip=True)
                     self.assertIn(translate(lang, 'management.registration_definition'), body)
                     self.assertIn(translate(lang, 'management.registration_update_note' if reanalysis else 'management.registration_new_note'), body)
+                    self.assertNotIn(translate(lang, 'management.registration_new_note' if reanalysis else 'management.registration_update_note'), body)
         self.assertEqual(db.read_bytes(), before)
         set_enabled(db, 'a', 1, False)
         for lang in ('ja', 'en'):
@@ -669,17 +673,18 @@ class RecordingBlockTests(unittest.TestCase):
         document = fixture.convert()
         document['source_snapshots'][0]['media_type'] = 'text/html'
         original = b'fixture'
-        root = app.config['IMPORT_ROOT']
-        root.mkdir(parents=True, exist_ok=True)
         def register(payload, lang):
             client.set_cookie('jdl_language', lang, domain='127.0.0.1')
-            folder = Path(tempfile.mkdtemp(prefix='preview-', dir=root))
-            (folder/'source.html').write_bytes(original)
-            (folder/'common.json').write_bytes(payload)
             with client.session_transaction(base_url=base) as session:
                 session['csrf'] = 'fixture-csrf'
-                session['preview'] = dict(folder=folder.name, html_sha=hashlib.sha256(original).hexdigest(), json_sha=hashlib.sha256(payload).hexdigest())
-            response = client.post('/sources/register', base_url=base, data=dict(csrf='fixture-csrf',preview_id=folder.name))
+            part = dict(name='Fixture', known=True, state='pending', error=None, source_id=None, document_id=None,
+                        other_address=False, payload=payload, counts=dict(sessions=1, recordings=1), keys=('a', 'a'), index=None)
+            page = dict(raw=original, sha256=hashlib.sha256(original).hexdigest(), filename='a.html', url='')
+            app.extensions['jdl_imports'].put('fixture-csrf', dict(
+                token='fixture', pages=dict(discography=page), subject='A', subject_type='artist', error=None,
+                choices=None, sessions=part, albums=None, check=None, check_source=None, archive=None))
+            response = client.post('/sources/register', base_url=base, follow_redirects=True,
+                                   data=dict(csrf='fixture-csrf', token='fixture'))
             self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
             return BeautifulSoup(response.get_data(as_text=True), 'html.parser')
         raw = json.dumps(document, ensure_ascii=False).encode()
@@ -1566,7 +1571,9 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         self.app.testing = True
         self.client = self.app.test_client()
         self.base = 'http://127.0.0.1'
-        self.raw = (b'<title>Fixture Discography</title><div id="discography-data"><h2>Test</h2>'
+        self.raw = (b'<title>Fixture Discography</title>'
+                    b'<link rel="canonical" href="https://example.com/fixture/discography/">'
+                    b'<div id="discography-data"><h2>Test</h2>'
                     b'<h3><a name="400101">Test session</a></h3>'
                     b'<p>John Doe, piano.</p><p class="date">January 1, 1940</p>'
                     b'<table><tr><td>1. M1</td><td>Tune</td><td>-</td></tr></table></div>')
@@ -1577,13 +1584,15 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         with self.client.session_transaction(base_url=self.base) as session:
             session['csrf'] = self.csrf
 
-    def preview(self, raw=None, *, update=False, filename='Fixture.html', status=200):
+    def upload(self, raw=None, *, update=False, filename='Fixture.html'):
         from io import BytesIO
+        data = dict(csrf=self.csrf, pages=(BytesIO(self.raw if raw is None else raw), filename))
+        return data | (dict(target=self.source) if update else {})
+
+    def preview(self, raw=None, *, update=False, filename='Fixture.html', status=200):
         from bs4 import BeautifulSoup
-        data = dict(csrf=self.csrf, source='registered:'+self.source if update else 'new',
-                    name='Fixture Discography', subject_name='Fixture', subject_type='artist',
-                    source_url='https://example.com/fixture', html=(BytesIO(self.raw if raw is None else raw), filename))
-        response = self.client.post('/sources/import', base_url=self.base, data=data)
+        response = self.client.post('/sources/import', base_url=self.base, follow_redirects=True,
+                                    data=self.upload(raw, update=update, filename=filename))
         self.assertEqual(response.status_code, status, response.get_data(as_text=True))
         if status == 200:
             page = BeautifulSoup(response.data, 'html.parser')
@@ -1594,13 +1603,13 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
             details = page.select_one('.original-preservation details')
             self.assertFalse(details.has_attr('open'))
             self.assertIn(translate('en','management.archive_default_note'), details.get_text(' ',strip=True))
-            return page.select_one('[name=preview_id]')['value']
+            return page.select_one('[name=token]')['value']
 
-    def register(self, preview_id, *, preserve=True, status=200):
-        data = dict(csrf=self.csrf, preview_id=preview_id)
+    def register(self, token, *, preserve=True, status=200):
+        data = dict(csrf=self.csrf, token=token)
         if preserve:
             data['preserve_original'] = '1'
-        response = self.client.post('/sources/register', base_url=self.base, data=data)
+        response = self.client.post('/sources/register', base_url=self.base, data=data, follow_redirects=True)
         self.assertEqual(response.status_code, status, response.get_data(as_text=True))
         from bs4 import BeautifulSoup
         page = BeautifulSoup(response.data, 'html.parser')
@@ -1609,7 +1618,8 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
 
     def assert_preserved_path(self, target):
         page = self.last_registration_page
-        self.assertEqual(page.select_one('#archive-file-path').get_text(strip=True), str(target))
+        self.assertEqual(page.select_one('#archive-file-path').get_text(strip=True), str(target.parent))
+        self.assertIn(target.name, [code.get_text(strip=True) for code in page.select('.archive-location code')])
         button = page.select_one('#open-archive-folder')
         self.assertEqual(button['data-url'], '/sources/open-archive-folder')
         self.assertEqual(button['data-csrf'], self.csrf)
@@ -1677,7 +1687,7 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         target = self.archive/(sha256(self.raw).hexdigest()+'.html')
         target.write_bytes(b'conflicting data')
         before = self.db.read_bytes()
-        with patch('jdl.web.management_views.import_document') as importer:
+        with patch('jdl.web.import_views.import_document') as importer:
             body = self.register(preview,status=409)
             importer.assert_not_called()
         self.assertIn(translate('en','management.archive_failed'),body)
@@ -1685,22 +1695,21 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(),b'conflicting data')
         self.assertEqual(self.db.read_bytes(),before)
 
-    def test_archive_preview_tamper_and_invalid_choice(self):
+    def test_review_leaves_no_files_and_only_its_own_token_registers(self):
         from unittest.mock import patch
         before = self.db.read_bytes()
-        for filename in ('source.html','common.json'):
-            with self.subTest(filename=filename):
-                preview = self.preview()
-                path = self.paths.import_root/preview/filename
-                path.write_bytes(path.read_bytes()+b' ')
-                with patch('jdl.web.management_views.import_document') as importer:
-                    self.register(preview,status=409)
-                    importer.assert_not_called()
-                self.assertFalse(self.archive.exists())
-                self.assertEqual(self.db.read_bytes(),before)
-        preview = self.preview()
+        old = self.preview()
+        # The reviewed data stays in memory, so there is no file that could change before registration.
+        self.assertFalse(self.paths.import_root.exists() and list(self.paths.import_root.iterdir()))
+        token = self.preview()
+        for value in (old, '', token + ' '):
+            with self.subTest(token=value), patch('jdl.web.import_views.import_document') as importer:
+                self.register(value,status=409)
+                importer.assert_not_called()
+            self.assertFalse(self.archive.exists())
+            self.assertEqual(self.db.read_bytes(),before)
         response = self.client.post('/sources/register',base_url=self.base,
-                                    data=dict(csrf=self.csrf,preview_id=preview,preserve_original='invalid'))
+                                    data=dict(csrf=self.csrf,token=token,preserve_original='invalid'))
         self.assertEqual(response.status_code,400)
         self.assertFalse(self.archive.exists())
         self.assertEqual(self.db.read_bytes(),before)
@@ -1712,7 +1721,7 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         from jdl.web.i18n import translate
         before = self.db.read_bytes()
         preview = self.preview()
-        with patch('jdl.web.management_views.import_document', return_value=ImportResult('failed_storage','fixture')) as importer:
+        with patch('jdl.web.import_views.import_document', return_value=ImportResult('failed_storage','fixture')) as importer:
             body = self.register(preview,status=409)
             importer.assert_called_once()
         self.assertIn(translate('en','management.archive_db_failed_note'),body)
@@ -1726,11 +1735,11 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         before = self.db.read_bytes()
         self.preview(filename='Fixture.txt',status=400)
         response = self.client.post('/sources/import',base_url=self.base,
-                                    data=MultiDict([('csrf',self.csrf),('html',(BytesIO(self.raw),'a.html')),('html',(BytesIO(self.raw),'b.html'))]))
+                                    data=MultiDict([('csrf',self.csrf),('pages',(BytesIO(self.raw),'a.html')),('pages',(BytesIO(self.raw),'b.html'))]))
         self.assertEqual(response.status_code,400)
         self.app.config['MAX_CONTENT_LENGTH'] = 1024
         response = self.client.post('/sources/import',base_url=self.base,
-                                    data=dict(csrf=self.csrf,html=(BytesIO(b'x'*2048),'a.html')))
+                                    data=dict(csrf=self.csrf,pages=(BytesIO(b'x'*2048),'a.html')))
         self.assertEqual(response.status_code,413)
         self.assertFalse(self.archive.exists())
         self.assertEqual(self.db.read_bytes(),before)
@@ -1777,12 +1786,12 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
             launch.assert_not_called()
 
     def _progress_preview(self, key, *, raw=None, update=False):
-        from io import BytesIO
         return self.client.post('/sources/import', base_url=self.base,
-            headers={'X-JDL-Progress-ID': key}, data=dict(csrf=self.csrf,
-            source='registered:'+self.source if update else 'new', name='Fixture Discography',
-            subject_name='Fixture', subject_type='artist', source_url='https://example.com/fixture',
-            html=(BytesIO(self.raw if raw is None else raw), 'Fixture.html')))
+            headers={'X-JDL-Progress-ID': key}, data=self.upload(raw, update=update))
+
+    def _progress_page(self, response):
+        """The page the browser opens after a tracked operation."""
+        return self.client.get(response.json['result_url'],base_url=self.base,follow_redirects=True)
 
     def _progress_state(self, key, client=None):
         return (client or self.client).get('/sources/progress/'+key, base_url=self.base)
@@ -1797,32 +1806,29 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         self.assertEqual(response.json, {'accepted':True,'result_url':'/sources/progress/'+a+'/result'})
         state = self._progress_state(a).json
         self.assertEqual(state['state'], 'completed')
-        self.assertEqual(state['stages'], {f'AP-{n:02d}':'done' for n in range(1,7)})
+        self.assertEqual(state['stages'], {f'AP-{n:02d}':'done' for n in range(1,7)} | {'AP-07':'skipped'})
         self.assertTrue(state['result_available'])
-        page = self.client.get(response.json['result_url'],base_url=self.base)
+        page = self._progress_page(response)
         self.assertEqual(page.status_code, 200)
-        preview = BeautifulSoup(page.data,'html.parser').select_one('[name=preview_id]')['value']
+        preview = BeautifulSoup(page.data,'html.parser').select_one('[name=token]')['value']
         self.assertEqual(self.db.read_bytes(), before)
-        with self.client.session_transaction(base_url=self.base) as sess:
-            old = dict(sess['preview'])
         response = self.client.post('/sources/register',base_url=self.base,
-            headers={'X-JDL-Progress-ID':r},data={'csrf':self.csrf,'preview_id':preview})
+            headers={'X-JDL-Progress-ID':r},data={'csrf':self.csrf,'token':preview})
         self.assertEqual(response.status_code,200,response.get_data(as_text=True))
         state = self._progress_state(r).json
         self.assertEqual(state['state'],'completed')
-        self.assertEqual(state['stages'],{'RP-01':'done','RP-02':'skipped','RP-03':'done','RP-04':'done'})
+        self.assertEqual(state['stages'],{'RP-01':'done','RP-02':'skipped','RP-03':'done','RP-04':'done','RP-05':'skipped'})
         self.assertFalse(self.archive.exists())
-        self.assertTrue((self.paths.import_root/preview/'registration-accepted').is_file())
+        self.assertEqual(list(self.paths.import_root.iterdir()),[])
         db_after = self.db.read_bytes()
         for _ in range(2):
-            self.assertEqual(self.client.get(response.json['result_url'],base_url=self.base).status_code,200)
+            self.assertEqual(self._progress_page(response).status_code,200)
         self.assertEqual(self.db.read_bytes(),db_after)
         self.assertEqual(len(list_sources(self.db)),1)
         self.assertEqual(len(list_documents(self.db,self.source)),1)
-        self.assertEqual(self.client.get('/sources/progress/'+a+'/result',base_url=self.base).status_code,409)
-        with self.client.session_transaction(base_url=self.base) as sess:
-            sess['preview']=old
-        again = self.client.post('/sources/register',base_url=self.base,headers={'X-JDL-Progress-ID':'3'*32},data={'csrf':self.csrf,'preview_id':preview,'preserve_original':'1'})
+        consumed = self.client.get('/sources/progress/'+a+'/result',base_url=self.base,follow_redirects=True)
+        self.assertEqual(BeautifulSoup(consumed.data,'html.parser').select('[name=token]'),[])
+        again = self.client.post('/sources/register',base_url=self.base,headers={'X-JDL-Progress-ID':'3'*32},data={'csrf':self.csrf,'token':preview,'preserve_original':'1'})
         self.assertEqual(again.status_code,409)
         self.assertFalse(self.archive.exists())
         self.assertEqual(self.db.read_bytes(),db_after)
@@ -1834,12 +1840,12 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         def register(akey,rkey,update=False):
             response=self._progress_preview(akey,update=update)
             self.assertEqual(response.status_code,200)
-            page=self.client.get(response.json['result_url'],base_url=self.base)
-            preview=BeautifulSoup(page.data,'html.parser').select_one('[name=preview_id]')['value']
-            return self.client.post('/sources/register',base_url=self.base,headers={'X-JDL-Progress-ID':rkey},data={'csrf':self.csrf,'preview_id':preview,'preserve_original':'1'})
+            page=self._progress_page(response)
+            preview=BeautifulSoup(page.data,'html.parser').select_one('[name=token]')['value']
+            return self.client.post('/sources/register',base_url=self.base,headers={'X-JDL-Progress-ID':rkey},data={'csrf':self.csrf,'token':preview,'preserve_original':'1'})
         first=register('4'*32,'5'*32)
         self.assertEqual(first.status_code,200)
-        self.assertEqual(self._progress_state('5'*32).json['stages'],{f'RP-{n:02d}':'done' for n in range(1,5)})
+        self.assertEqual(self._progress_state('5'*32).json['stages'],{f'RP-{n:02d}':'done' for n in range(1,5)} | {'RP-05':'skipped'})
         archived=list(self.archive.glob('*.html'))
         self.assertEqual(len(archived),1)
         self.assertEqual(archived[0].read_bytes(),self.raw)
@@ -1848,7 +1854,7 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         self.assertEqual(duplicate.status_code,200)
         self.assertEqual(self._progress_state('7'*32).json['state'],'completed')
         self.assertEqual(self.db.read_bytes(),before)
-        with patch('jdl.web.management_views.import_document',return_value=ImportResult('failed_storage','fixture')):
+        with patch('jdl.web.import_views.import_document',return_value=ImportResult('failed_storage','fixture')):
             failed=register('8'*32,'9'*32,update=True)
         self.assertEqual(failed.status_code,409)
         state=self._progress_state('9'*32).json
@@ -1899,7 +1905,7 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
                 responses.append(self._progress_preview(key))
             except BaseException as exc:
                 errors.append(exc)
-        with patch('jdl.web.management_views.generate_document',side_effect=pause):
+        with patch('jdl.web.import_views.generate_document',side_effect=pause):
             thread=threading.Thread(target=worker); thread.start()
             try:
                 self.assertTrue(entered.wait(10))
@@ -1923,17 +1929,12 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         from unittest.mock import patch
         first=self._progress_preview('e'*32)
         self.assertEqual(first.status_code,200)
-        with self.client.session_transaction(base_url=self.base) as sess:
-            old=dict(sess['preview'])
+        old=BeautifulSoup(self._progress_page(first).data,'html.parser').select_one('[name=token]')['value']
         self.assertEqual(self._progress_preview('f'*32).status_code,200)
         self.assertEqual(self.client.get(first.json['result_url'],base_url=self.base).status_code,409)
-        with self.client.session_transaction(base_url=self.base) as sess:
-            current=dict(sess['preview']);sess['preview']=old
-        rejected=self.client.post('/sources/register',base_url=self.base,data={'csrf':self.csrf,'preview_id':old['folder']})
+        rejected=self.client.post('/sources/register',base_url=self.base,data={'csrf':self.csrf,'token':old})
         self.assertEqual(rejected.status_code,409)
-        with self.client.session_transaction(base_url=self.base) as sess:
-            sess['preview']=current
-        with patch('jdl.web.management_views.generate_document',side_effect=RuntimeError('fixture')):
+        with patch('jdl.web.import_views.generate_document',side_effect=RuntimeError('fixture')):
             with self.assertRaisesRegex(RuntimeError,'fixture'):
                 self._progress_preview('0'*32)
         state=self._progress_state('0'*32).json
@@ -1949,15 +1950,15 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         self.assertEqual(self._progress_state('02'*16).json['state'],'failed')
         self.assertEqual(self.client.get(failed.json['result_url'],base_url=self.base).status_code,400)
         result=self._progress_preview('03'*16)
-        preview=BeautifulSoup(self.client.get(result.json['result_url'],base_url=self.base).data,'html.parser').select_one('[name=preview_id]')['value']
-        registered=self.client.post('/sources/register',base_url=self.base,headers={'X-JDL-Progress-ID':'04'*16},data={'csrf':self.csrf,'preview_id':preview})
+        preview=BeautifulSoup(self._progress_page(result).data,'html.parser').select_one('[name=token]')['value']
+        registered=self.client.post('/sources/register',base_url=self.base,headers={'X-JDL-Progress-ID':'04'*16},data={'csrf':self.csrf,'token':preview})
         self.assertEqual(registered.status_code,200)
         after=self.db.read_bytes()
-        with patch('jdl.web.management_views.render_template',side_effect=RuntimeError('render failure')):
+        with patch('jdl.web.import_views.render_template',side_effect=RuntimeError('render failure')):
             with self.assertRaisesRegex(RuntimeError,'render failure'):
-                self.client.get(registered.json['result_url'],base_url=self.base)
+                self._progress_page(registered)
         self.assertEqual(self._progress_state('04'*16).json['state'],'completed')
-        self.assertEqual(self.client.get(registered.json['result_url'],base_url=self.base).status_code,200)
+        self.assertEqual(self._progress_page(registered).status_code,200)
         self.assertEqual(self.db.read_bytes(),after)
 
     def test_progress_preservation_failure_and_language(self):
@@ -1965,13 +1966,13 @@ class Stage10SourceArchiveWebTests(unittest.TestCase):
         from unittest.mock import patch
         from jdl.web.i18n import translate
         result=self._progress_preview('05'*16)
-        preview=BeautifulSoup(self.client.get(result.json['result_url'],base_url=self.base).data,'html.parser').select_one('[name=preview_id]')['value']
+        preview=BeautifulSoup(self._progress_page(result).data,'html.parser').select_one('[name=token]')['value']
         before=self.db.read_bytes()
-        with patch('jdl.web.management_views.preserve_original',side_effect=OSError('fixture')), patch('jdl.web.management_views.import_document') as importer:
-            failed=self.client.post('/sources/register',base_url=self.base,headers={'X-JDL-Progress-ID':'06'*16},data={'csrf':self.csrf,'preview_id':preview,'preserve_original':'1'})
+        with patch('jdl.web.import_views.preserve_original',side_effect=OSError('fixture')), patch('jdl.web.import_views.import_document') as importer:
+            failed=self.client.post('/sources/register',base_url=self.base,headers={'X-JDL-Progress-ID':'06'*16},data={'csrf':self.csrf,'token':preview,'preserve_original':'1'})
             importer.assert_not_called()
         self.assertEqual(failed.status_code,409)
-        self.assertEqual(self._progress_state('06'*16).json['stages'],{'RP-01':'done','RP-02':'failed','RP-03':'pending','RP-04':'pending'})
+        self.assertEqual(self._progress_state('06'*16).json['stages'],{'RP-01':'done','RP-02':'failed','RP-03':'pending','RP-04':'pending','RP-05':'pending'})
         for lang in ('ja','en'):
             self.client.set_cookie('jdl_language',lang,domain='127.0.0.1')
             page=self.client.get(failed.json['result_url'],base_url=self.base)

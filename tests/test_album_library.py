@@ -423,28 +423,32 @@ class AlbumLibraryPageTests(LibraryCase):
             data.setdefault("csrf", session["csrf"])
         return self.client.post(path, data=data, base_url=self.BASE)
 
-    def analyze(self, raw=SAMPLE, **data):
-        response = self.send("/albums/analyze", catalog=(BytesIO(raw), "Sample.html"), **data)
+    def upload(self, raw=SAMPLE, url=URL, **data):
+        saved = f'<link rel="canonical" href="{url}">'.encode() + raw
+        return self.send("/sources/import", pages=(BytesIO(saved), "Sample.html"), **data)
+
+    def analyze(self, raw=SAMPLE, url=URL, **data):
+        response = self.upload(raw, url, **data)
         self.assertEqual(response.status_code, 303, response.data[:300])
-        page = self.soup("/albums/preview")
-        return page.select_one("[name=token]")["value"]
+        return self.soup("/sources/import/review").select_one("[name=token]")["value"]
 
     def test_register_search_and_move_between_album_and_recording(self):
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
             self.assertIn(translate(lang, "album.none_registered"), self.soup("/albums").get_text())
             self.soup("/sources/albums")
-        token = self.analyze(session_source=self.session_id)
+        token = self.analyze()  # The session source of the same address is found and compared.
         self.assertFalse(self.store.exists())
-        data = dict(token=token, mode="new", name="Sample Catalog", artist="Alan Example", source_url=URL,
-                    preserve_original="1")
-        self.assertEqual(self.send("/albums/register", **data).status_code, 409)
+        data = dict(token=token, album_name="Sample Catalog", subject="Alan Example", preserve_original="1")
+        self.assertEqual(self.send("/sources/register", **data).status_code, 409)
         self.assertFalse(self.store.exists())  # The original could not be kept, so nothing was registered.
         (self.root / "html").mkdir()
-        response = self.send("/albums/register", **data)
-        self.assertEqual((response.status_code, response.location), (303, "/sources/albums"))
-        self.assertEqual([p.read_bytes() for p in (self.root / "html/archive").glob("*.html")], [SAMPLE])
-        self.assertEqual(self.send("/albums/register", token=token, mode="new").status_code, 409)
+        response = self.send("/sources/register", **data)
+        self.assertEqual((response.status_code, response.location), (303, "/sources/import/review"))
+        self.assertEqual([p.read_bytes() for p in (self.root / "html/archive").glob("*.html")],
+                         [f'<link rel="canonical" href="{URL}">'.encode() + SAMPLE])
+        self.assertEqual((self.store.sources()[0]["artist_name"], self.store.sources()[0]["source_url"]), ("Alan Example", URL))
+        self.assertEqual(self.send("/sources/register", token=token).status_code, 409)
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
             row = self.soup("/sources/albums").select_one("#album-sources #source-rows tr[data-name]")
@@ -494,35 +498,20 @@ class AlbumLibraryPageTests(LibraryCase):
         self.store.set_enabled(1, 1, False)
         self.assertEqual(self.send("/albums/export", album="1:first").status_code, 409)
 
-    def test_html_checks_are_not_registered(self):
-        other = SESSIONS.replace(b"Fifth Tune", b"Other Tune")
-        token = self.analyze(sessions=(BytesIO(other), "Sessions.html"))
-        self.send("/albums/register", token=token, mode="new", name="S", artist="A", source_url=URL)
+    def test_albums_without_a_session_source_are_compared_later(self):
+        token = self.analyze(url="https://example.test/other/catalog/")
+        self.send("/sources/register", token=token)
         self.assertEqual(self.store.sources()[0]["active"]["checks"], [])
         response = self.send("/albums/manage", action="check", source="1", revision="1", session_source=self.session_id)
         self.assertEqual(response.status_code, 303)
         self.assertEqual(self.store.sources()[0]["active"]["checks"][0]["links"], 5)
         self.soup("/sources/albums")
 
-    def test_choosing_both_the_registered_source_and_a_file(self):
-        def shown(raw, chosen):
-            token = self.analyze(sessions=(BytesIO(raw), "Sessions.html"), session_source=chosen)
-            note = self.soup("/albums/preview").select_one("p.panel[role=status]")
-            self.send("/albums/register", token=token, mode="new", name=f"S{len(self.store.sources())}", artist="A",
-                      source_url=URL)
-            return note is not None, len(self.store.sources()[-1]["active"]["checks"])
-        self.assertEqual(shown(SESSIONS, self.session_id), (False, 1))
-        self.assertEqual(shown(SESSIONS, ""), (False, 1))  # The same page is found by its contents.
-        self.assertEqual(shown(SESSIONS.replace(b"Fifth", b"Sixth"), self.session_id), (True, 1))
-        refused = self.send("/albums/analyze", catalog=(BytesIO(SESSIONS), "a.html"), session_source=self.session_id)
-        page = BeautifulSoup(refused.data, "html.parser")
-        self.assertEqual((refused.status_code, page.select_one("option[selected]")["value"]), (400, self.session_id))
-
     def test_management(self):
         self.register()
         other = SAMPLE.replace(b"Imaginary Album", b"Renamed Album")
         token = self.analyze(other)
-        self.send("/albums/register", token=token, mode="update", source="1")
+        self.send("/sources/register", token=token)
         self.soup("/albums/detail?analysis=2&anchor=first", 409)
         self.assertEqual(self.send("/albums/manage", action="activate", source="1", revision="1", analysis="2").status_code, 303)
         self.assertIn("Renamed Album", self.soup("/albums/detail?analysis=2&anchor=first").get_text())
@@ -543,17 +532,19 @@ class AlbumLibraryPageTests(LibraryCase):
         self.register()
         before = self.state()
         for path, data in (("/albums/manage", dict(action="disable", source="1", revision="1")),
-                           ("/albums/register", dict(token="x", mode="new"))):
+                           ("/sources/register", dict(token="x"))):
             self.assertEqual(self.send(path, csrf="wrong", **data).status_code, 400)
         self.assertEqual(self.send("/albums/manage", action="other").status_code, 400)
         for query in ("sort=x", "direction=x", "match=x", "review=x", "page=0", "page_size=7", "source=9", "source=x"):
             self.soup("/albums?" + query, 400)
         for query, status in (("", 400), ("analysis=9&anchor=first", 404), ("analysis=1&anchor=x", 404)):
             self.soup("/albums/detail?" + query, status)
-        token = self.analyze()
-        for change in (dict(name=""), dict(source_url="javascript:x"), dict(artist="a\nb")):
-            data = dict(token=token, mode="new", name="N", artist="A", source_url=URL) | change
-            self.assertEqual(self.send("/albums/register", **data).status_code, 400)
+        renamed = SAMPLE.replace(b"Sample Catalog", b"Another Catalog")
+        self.assertEqual(self.upload(renamed, "javascript:x").status_code, 400)
+        token = self.analyze(renamed, "https://example.test/other/catalog/")
+        for change in (dict(album_name=""), dict(album_name="x" * 301), dict(subject="a\nb"), dict(subject_type="other")):
+            data = dict(token=token, album_name="N", subject="A") | change
+            self.assertEqual(self.send("/sources/register", **data).status_code, 400)
         self.assertEqual(self.state(), before)
 
     def test_an_unusable_album_database_does_not_stop_other_pages(self):

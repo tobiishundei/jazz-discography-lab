@@ -49,7 +49,7 @@ class ListFormTests(unittest.TestCase):
                 ("/media/edition/1", {}, "/media/gallery"), ("/media/track/1", {}, "/media"),
                 ("/media/edition/1", {"origin": "library?q=S"}, "/media"),
                 ("/media/track/1", {"origin": "gallery?q=S"}, "/media/gallery"),
-                ("/albums", {}, "/albums"), ("/albums/analyze", {}, "/sources"),
+                ("/albums", {}, "/albums"),
                 ("/sources", {}, "/sources"), ("/sources/import", {}, "/sources"),
                 ("/sources/albums", {}, "/sources"), ("/sources/backups", {}, "/sources"), ("/dictionaries/modifiers", {}, "/dictionaries/roles")):
             with self.subTest(path=path, args=args):

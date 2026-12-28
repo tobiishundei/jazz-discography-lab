@@ -78,3 +78,7 @@
 .backup-page h3 {margin-top:20px}
 .backup-page details>:nth-child(2) {margin-top:12px}
 .final-management-table .source-detail-row .numeric {text-align:right}
+.html-drop-zone .drop-hint {margin-top:0;font-weight:600}
+.import-pages {min-width:560px}
+.import-pages td:last-child {overflow-wrap:anywhere}
+#html-file-status {font-weight:600}

@@ -1,62 +1,53 @@
 'use strict';
-const form = document.querySelector('#source-import');
-if (form) {
-  const mode = () => form.querySelector('[name=mode]:checked').value;
-  const choice = document.querySelector('#source-choice');
-  const fields = document.querySelector('#new-fields');
-  const sync = () => {
-    const updating = mode() === 'update';
-    fields.hidden = updating;
-    fields.querySelectorAll('input,select,button').forEach(el => el.disabled = updating);
-    document.querySelector('#update-fields').hidden = !updating;
-    choice.disabled = !updating; choice.required = updating;
-    document.querySelector('#new-source').disabled = updating;
+// The pages are recognized here only to show what was chosen; the server decides.
+const importForm = document.querySelector('#source-import');
+if (importForm) {
+  const input = document.querySelector('#import-pages'), zone = document.querySelector('#html-drop-zone');
+  const status = document.querySelector('#html-file-status'), summary = document.querySelector('#html-file-summary');
+  const clear = document.querySelector('#clear-html'), submit = importForm.querySelector('.session-submit');
+  const kinds = Array.from(importForm.querySelectorAll('tr[data-page]'), row => ({...row.dataset, cell: row.querySelector('[data-chosen]')}));
+  let run = 0;
+  const read = async file => {
+    let text = '';
+    try { text = await file.text(); } catch { return null; }
+    const found = kinds.filter(kind => new RegExp('\\sid\\s*=\\s*["\']?' + kind.page + '["\'\\s>]', 'i').test(text));
+    if (found.length !== 1) return null;
+    const page = new DOMParser().parseFromString(text, 'text/html');
+    const link = page.querySelector('link[rel="canonical"]')?.getAttribute('href') || '';
+    const place = link.match(new RegExp('^https?://(?:www\\.)?(.+)/(' + found[0].section + '(?:-[^/]+)?)' + (found[0].index ? '/' + found[0].index : '') + '/?(?:index\\.html)?$', 'i'));
+    if (!place) return null;
+    const title = (page.title || '').replace(/\s+/g, ' ').trim();
+    const name = title.replace(/\s+(?:Discography|Catalog)(?:\s*[:-].*)?$/, '');
+    return {file: file.name, kind: found[0], owner: place[1], section: place[2], name,
+            label: place[2].includes('-'), part: title.match(/: (.+?)(?: - (?:session|album|single) index)?$/)?.[1] || ''};
   };
-  form.querySelectorAll('[name=mode]').forEach(el => el.addEventListener('change', sync)); sync();
-  const kind = form.elements.subject_type;
-  const syncKind = () => {
-    const artist = kind.value === 'artist';
-    document.querySelector('#subject-label').textContent = artist ? uiMessages['management.artist_name'] : uiMessages['management.label_name'];
-    form.elements.subject_name.placeholder = artist ? uiMessages['management.e_g_art_blakey'] : uiMessages['management.e_g_blue_note_records'];
-    form.elements.name.placeholder = artist ? uiMessages['management.e_g_art_blakey_discography'] : uiMessages['management.e_g_blue_note_records_discography_1959_1960'];
-    form.elements.document_key.placeholder = artist ? 'art-blakey-discography' : 'blue-note-1959-1960';
-    form.elements.subject_key.placeholder = artist ? 'art-blakey' : 'blue-note-records';
-  }; kind.addEventListener('change', syncKind); syncKind();
-  let title = '';
-  const hint = document.querySelector('#html-hint'), use = document.querySelector('#use-title');
-  const input = form.elements.html, zone = document.querySelector('#html-drop-zone');
-  const status = document.querySelector('#html-file-status'), clear = document.querySelector('#clear-html');
-  const fileError = files => {
-    if (files.length !== 1) return 'management.single_html_required';
-    if (!/\.html?$/i.test(files[0].name) || /[\\/\x00-\x1f]/.test(files[0].name) || files[0].name.length > 255)
-      return 'management.invalid_html_filename';
-    if (files[0].size >= 32 * 1024 * 1024) return 'management.html_file_too_large';
-    return null;
-  };
-  const refreshFile = async () => {
-    const file = input.files[0]; title = ''; hint.textContent = ''; use.hidden = true;
-    clear.hidden = !file;
-    if (!file) { status.textContent = ''; return; }
-    status.textContent = ''; // The localized file input already displays the name.
-    try {
-      const raw = await file.slice(0, 65536).text();
-      if (input.files[0] !== file) return;
-      const match = raw.match(/<title\b[^>]*>([^<]{1,300})<\/title\s*>/i);
-      if (match) { title = match[1].trim(); hint.textContent = uiMessages['management.title_hint'] + title; use.hidden = !title; }
-    } catch { if (input.files[0] === file) hint.textContent = uiMessages['management.could_not_read_a_title_candidate_enter_the_name_manually']; }
-  };
-  input.addEventListener('change', () => {
-    if (input.files.length) {
-      const error = fileError(input.files);
-      if (error) {
-        input.value = '';
-        input.dispatchEvent(new Event('change', {bubbles:true}));
-        status.textContent = uiMessages[error];
-        return;
-      }
+  const show = async () => {
+    const current = ++run, files = Array.from(input.files);
+    clear.hidden = !files.length; submit.disabled = files.length > 0;
+    const pages = [], unknown = [];
+    for (const file of files) {
+      const page = await read(file);
+      if (current !== run) return;
+      if (page) pages.push(page); else unknown.push(file.name);
     }
-    refreshFile();
-  });
+    const names = kind => pages.filter(page => page.kind === kind).map(page => page.file);
+    for (const kind of kinds) kind.cell.textContent = names(kind).join(' / ') || (files.length ? kind.cell.dataset.chosen : '—');
+    const owners = new Map(pages.map(page => [page.owner, page.name]));
+    const label = pages.some(page => page.label), sections = new Set(pages.map(page => page.section));
+    const repeated = kinds.map(names).filter(list => list.length > 1).flat();
+    const problems = [];
+    if (files.reduce((size, file) => size + file.size, 0) >= 32 * 1024 * 1024) problems.push(status.dataset.large);
+    if (owners.size > 1) problems.push(status.dataset.mixed.replace('{names}', [...owners.values()].join(' / ')));
+    else if (label && sections.size > 1) problems.push(status.dataset.pairs);
+    else if (repeated.length) problems.push(status.dataset.repeated + repeated.join(' / '));
+    if (unknown.length) problems.push(status.dataset.unknown + unknown.join(' / '));
+    status.textContent = problems.join(' ');
+    const chosen = kinds.filter(kind => names(kind).length).length;
+    summary.textContent = owners.size !== 1 || label && sections.size > 1 ? '' :
+      summary.dataset[label ? 'label' : 'artist'].replace('{name}', pages[0].name + (label && pages[0].part ? ' ' + pages[0].part : '')).replace('{count}', chosen);
+    submit.disabled = problems.length > 0;
+  };
+  input.addEventListener('change', show); window.addEventListener('pageshow', show);
   clear.addEventListener('click', () => { input.value = ''; input.dispatchEvent(new Event('change', {bubbles:true})); input.focus(); });
   if (typeof DataTransfer === 'function') {
     document.querySelector('#html-drop-hint').hidden = false;
@@ -67,19 +58,15 @@ if (form) {
     zone.addEventListener('dragleave', event => { if (!zone.contains(event.relatedTarget)) zone.classList.remove('drag-over'); });
     zone.addEventListener('drop', event => {
       event.preventDefault(); zone.classList.remove('drag-over');
-      const files = event.dataTransfer?.files;
-      if (!files) return;
-      const directory = Array.from(event.dataTransfer.items || []).some(item => item.webkitGetAsEntry?.()?.isDirectory);
-      const error = directory ? 'management.single_html_required' : fileError(files);
-      if (error) { status.textContent = uiMessages[error]; return; }
-      try {
-        const transfer = new DataTransfer(); transfer.items.add(files[0]); input.files = transfer.files;
-      } catch { status.textContent = uiMessages['management.html_drop_unavailable']; return; }
+      const added = Array.from(event.dataTransfer?.files || []);
+      if (!added.length) return;
+      // Files dropped one after another add up; the same name replaces the earlier file.
+      const transfer = new DataTransfer(), names = new Set(added.map(file => file.name));
+      for (const file of [...Array.from(input.files).filter(file => !names.has(file.name)), ...added]) transfer.items.add(file);
+      input.files = transfer.files;
       input.dispatchEvent(new Event('change', {bubbles:true}));
     });
   }
-  window.addEventListener('pageshow', refreshFile);
-  use.addEventListener('click', () => { if (title) form.elements.name.value = title; });
 }
 
 // Details open the same way in every source list.
@@ -143,7 +130,7 @@ document.querySelectorAll('form[data-busy]').forEach(f => {
     spinner.hidden = false; wait.hidden = false; recovery.hidden = true; announce('');
     filename.hidden = false;
     heading.textContent = enhanced ? tr('submitting') : f.dataset.busy;
-    filename.textContent = f.dataset.filename || f.elements.html?.files[0]?.name || '';
+    filename.textContent = Array.from(f.elements.pages?.files || [], file => file.name).join(' / ');
     elapsed.hidden = enhanced;
     const start = performance.now(), tick = () => seconds.textContent = Math.floor((performance.now()-start)/1000);
     tick(); timer = setInterval(tick, 1000);

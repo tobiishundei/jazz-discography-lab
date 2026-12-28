@@ -154,8 +154,9 @@ class ReturnLinkTests(unittest.TestCase):
                     self.assertFalse(page.select("#source-import, main details details[open]"))
             page = self.page("/sources")
             self.assertTrue(page.select_one("#source-rows"))
-            self.assertEqual(page.select_one(".media-primary-link")["href"], "/sources/import")
-            self.assertEqual(self.page("/sources/albums").select_one(".media-primary-link")["href"], "/albums/analyze")
+            self.assertEqual([a["href"] for a in page.select(".media-quick-actions a")], ["/sources/import"])
+            self.assertEqual([a["href"] for a in self.page("/sources/albums").select(".media-quick-actions a")],
+                             ["/sources/import"])
             backups = self.page("/sources/backups")
             self.assertEqual({f["action"] for f in backups.select("main form")}, {"/sources/backup/all", "/sources/backup"})
             self.assertTrue(backups.select_one("#copy-backup-path"))
@@ -165,12 +166,12 @@ class ReturnLinkTests(unittest.TestCase):
         link = next(a["href"] for a in self.page("/sources").select(".source-detail-panel a") if "/sources/import" in a["href"])
         self.assertEqual(link, "/sources/import?source=" + source)
         page = self.page("/sources/import?source=" + source)
-        self.assertEqual([r["value"] for r in page.select("[name=mode][checked]")], ["update"])
-        self.assertEqual([o["value"] for o in page.select("#source-choice [selected]")], ["registered:" + source])
+        self.assertEqual([r["value"] for r in page.select("[name=target]")], [source])
+        self.assertIn(translate(page.html["lang"], "import.target_session", name=self.page("/sources").select_one("#source-rows td").get_text()),
+                      page.get_text())
         self.assertEqual(page.select_one(".back-nav a")["href"], "/sources")
         page = self.page("/sources/import")
-        self.assertEqual([r["value"] for r in page.select("[name=mode][checked]")], ["new"])
-        self.assertFalse(page.select("#source-choice [selected], .source-flow-panel[open]"))
+        self.assertFalse(page.select("[name=target], .source-flow-panel[open]"))
         self.assertEqual(self.client.get("/sources/import?source=unknown", base_url=self.BASE).status_code, 404)
 
 

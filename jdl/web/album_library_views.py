@@ -12,7 +12,6 @@ from jdl.album_research.export import export_document
 from jdl.album_research.library import AlbumLibrary, AlbumLibraryError, software_version
 from jdl.album_research.registered import document_hash, read_registered, session_sources
 from jdl.album_research.search import SORTS, check_state, checked_album, checked_albums, search_albums
-from jdl.source_archive import preserve_original
 from .i18n import t
 from .management_views import _local_owner, csrf_token, message, require_csrf, safe_url
 
@@ -165,53 +164,6 @@ def recording_albums(item):
     except AlbumLibraryError:
         current_app.logger.warning("Album library unavailable", exc_info=True)
         return dict(error=True, rows=[])
-
-
-def registration_choices():
-    try:
-        return library().sources()
-    except AlbumLibraryError:
-        current_app.logger.warning("Album library unavailable", exc_info=True)
-        return []
-
-
-def _text(name):
-    value = request.form.get(name, "").strip()
-    if not value or len(value) > 300 or any(ord(c) < 32 for c in value):
-        raise AlbumLibraryError("Invalid " + name, "invalid")
-    return value
-
-
-def album_register():
-    require_csrf()
-    previews, owner = current_app.extensions["jdl_albums"], _local_owner()
-    entry = previews.get(owner)
-    if entry is None or entry["token"] != request.form.get("token"):
-        return message(t("album.error.expired"), 409)
-    mode = request.form.get("mode")
-    if mode not in ("new", "update") or request.form.getlist("preserve_original") not in ([], ["1"]):
-        abort(400)
-    try:
-        if mode == "new":
-            target = dict(name=_text("name"), artist=_text("artist"), url=safe_url(request.form.get("source_url", "")))
-            if not target["url"]:
-                raise AlbumLibraryError("Invalid address", "invalid")
-        else:
-            target = dict(source_id=_number(request.form.get("source", "")))
-        if request.form.get("preserve_original"):
-            try:
-                preserve_original(current_app.config["APP_PATHS"].html_root, entry["raw"],
-                                  entry["sha256"], len(entry["raw"]))
-            except (OSError, ValueError):
-                current_app.logger.warning("Original preservation failed", exc_info=True)
-                return message(t("management.archive_failed"), 409)
-        result = library().register(entry["page"], raw=entry["raw"], filename=entry["filename"],
-                                    dictionaries=entry["dictionaries"], check=entry["check"], **target)
-    except AlbumLibraryError as exc:
-        return _refused(exc, 400 if exc.code == "invalid" else 409)
-    previews.discard(owner)
-    flash(t("album.registered." + result["status"]))
-    return redirect(url_for("web.album_sources_view"), 303)
 
 
 def album_manage():
