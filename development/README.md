@@ -108,6 +108,7 @@ uv run --locked --no-sync python -B -m unittest discover -s tests -p 'test_perso
 | `test_release_parsing.py`、`test_release_linking.py` | 収録先の解釈、候補、関連付け、復元 |
 | `test_search.py` | 検索・Web UI・表示・操作・進捗・終了の関連検証 |
 | `test_storage.py`、`test_storage_cli.py`、`test_storage_import.py`、`test_storage_management.py` | DB、登録、管理、CLI、保全 |
+| `test_full_backup.py` | 一括バックアップの内容・検証・失敗時の保全・既存コマンドでの復元 |
 | `test_installer.py` | 導入・管理操作の安全性 |
 
 `tests/common_json_fixtures.py` は共通JSON試験用データを提供します。試験を通すために原記述や期待値を安易に変更しないでください。変更時は正常系、異常系、影響のある境界条件、回帰を確認し、実行対象・環境・結果を記録します。合成テストの成功、実資料での検証、実機画面操作、実際の導入成功を区別してください。

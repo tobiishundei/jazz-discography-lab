@@ -53,6 +53,15 @@
 <p>{{ t('management.label_recommended_html_storage_location') }}<code>{{ html_root }}</code></p>
 <p>{{ t('management.label_database_in_use') }}<code>{{ database_path }}</code></p>
 </details>
+<details id="full-backup" class="panel result"><summary>{{ ui_icon('backup') }} {{ t('management.full_backup') }}</summary>
+<p>{{ t('management.full_backup_note') }}</p><p>{{ t('management.label_storage_location') }}<code>{{ backup_root }}</code></p>
+<div class="research-scroll"><table class="research-table"><thead><tr><th>{{ t('management.full_backup_contents') }}</th><th>{{ t('album.state') }}</th><th class="numeric">{{ t('management.full_backup_files') }}</th><th class="numeric">{{ t('management.size') }}</th></tr></thead><tbody>{% for item in full_backup['items'] %}<tr><td>{{ t('management.full_backup_part_' ~ item.part) }}</td><td>{{ t('management.full_backup_state_' ~ item.state) }}</td><td class="numeric">{{ '{:,}'.format(item.files) if item.state == 'present' else '—' }}</td><td class="numeric">{{ item.size if item.state == 'present' else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+<p>{{ t('management.full_backup_space', total=full_backup.total, required=full_backup.required, free=full_backup.free or t('management.unknown')) }}</p>{% if not full_backup.enough %}<p>{{ t('management.full_backup_no_space') }}</p>{% endif %}
+<form method="post" action="{{ url_for('web.full_backup_view') }}" data-busy="{{ t('management.creating_backup') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ ui_icon('backup') }} {{ t('management.full_backup_create') }}</button>{% include 'management_busy.html' %}</form>
+<p class="muted">{{ t('management.full_backup_excluded') }}</p><p class="muted">{{ t('management.full_backup_other_media') }}</p>
+<h3>{{ t('management.saved_backups') }}</h3>{% if full_backup.error %}<p>{{ full_backup.error }}</p>{% endif %}
+<div class="research-scroll"><table class="research-table"><thead><tr><th>{{ t('management.file_name') }}</th><th>{{ t('management.modified_local_time') }}</th><th>{{ t('management.type') }}</th><th>{{ t('management.size') }}</th></tr></thead><tbody>{% for item in full_backup.saved %}<tr><td>{{ item.name }}</td><td>{{ item.date }}</td><td>{{ item.kind }}</td><td>{{ item.size }}</td></tr>{% else %}<tr><td colspan="4">{{ t('management.no_backups_available') }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="muted">{{ t('management.full_backup_restore_note') }}</p></details>
 <details class="panel result"><summary>{{ ui_icon('backup') }} {{ t('management.database_backup') }}</summary>
 <p>{{ t('management.label_storage_location') }}<code id="backup-path">{{ backup_root }}</code> <button type="button" id="copy-backup-path">{{ t('management.copy_path') }}</button></p><p id="backup-copy-status" aria-live="polite"></p>
 <form method="post" action="{{ url_for('web.backup_view') }}" data-busy="{{ t('management.creating_backup') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ ui_icon('backup') }} {{ t('management.create_backup') }}</button>{% include 'management_busy.html' %}</form>

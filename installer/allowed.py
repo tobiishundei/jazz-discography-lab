@@ -92,6 +92,7 @@ ALLOWED = frozenset([
     'jdl/extraction/extract_recordings.py',
     'jdl/extraction/extract_sessions.py',
     'jdl/extraction/recording_link_analysis.py',
+    'jdl/full_backup.py',
     'jdl/linking/__init__.py',
     'jdl/linking/integrate_recording_releases.py',
     'jdl/linking/link_personnel_conditions.py',

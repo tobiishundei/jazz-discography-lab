@@ -33,6 +33,17 @@ def verify(db):
     if db.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
         raise StorageError('Integrity check failed')
 
+def snapshot_locked(path, db, temporary):
+    """Write a verified copy while the caller holds BEGIN IMMEDIATE."""
+    expected = fingerprint(db)
+    with closing(_connect(Path(path), 'ro')) as reader, closing(sqlite3.connect(temporary)) as dest:
+        reader.backup(dest)
+        verify(dest)
+        if fingerprint(dest) != expected:
+            raise StorageError('Backup data mismatch')
+    with Path(temporary).open('rb') as stream:
+        os.fsync(stream.fileno())
+
 def backup_locked(path, db, *, reason):
     """Caller holds BEGIN IMMEDIATE, with no uncommitted changes."""
     if not db.in_transaction or reason not in ('manual', 'before-delete', 'before-restore'):
@@ -44,18 +55,11 @@ def backup_locked(path, db, *, reason):
         raise StorageError('Invalid backup directory')
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S-%fZ')
     final = directory / f'{reason}-{stamp}.sqlite3'
-    expected = fingerprint(db)
     fd, name = tempfile.mkstemp(prefix='.backup-', dir=directory)
     os.close(fd)
     temporary = Path(name)
     try:
-        with closing(_connect(path, 'ro')) as reader, closing(sqlite3.connect(temporary)) as dest:
-            reader.backup(dest)
-            verify(dest)
-            if fingerprint(dest) != expected:
-                raise StorageError('Backup data mismatch')
-        with temporary.open('rb') as stream:
-            os.fsync(stream.fileno())
+        snapshot_locked(path, db, temporary)
         os.link(temporary, final)
         return final
     finally:

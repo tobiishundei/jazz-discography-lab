@@ -88,8 +88,9 @@ bp.add_url_rule("/sources/metadata", view_func=metadata_view, methods=["GET", "P
 
 bp.add_url_rule("/sources/enabled", view_func=enabled_view, methods=["POST"])
 
-from .backup_views import backup_view, delete_view
+from .backup_views import backup_view, delete_view, full_backup_view
 bp.add_url_rule("/sources/backup", view_func=backup_view, methods=["POST"])
+bp.add_url_rule("/sources/backup/all", view_func=full_backup_view, methods=["POST"])
 bp.add_url_rule("/sources/delete", view_func=delete_view, methods=["POST"])
 
 from .dictionary_views import dictionary_view, dictionary_export

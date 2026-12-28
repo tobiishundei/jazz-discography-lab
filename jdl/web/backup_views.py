@@ -9,11 +9,12 @@ from flask import current_app, request, session, render_template, abort
 from jdl.storage import connect_database, ManagementError
 from jdl.storage.database import StorageError
 from jdl.storage.backup import create_backup
+from jdl import full_backup
 from jdl.storage.deletion import deletion_preview, delete_source
 from .management_views import db, csrf_token, require_csrf, message
 
 
-def backup_listing(path):
+def backup_listing(path, suffix='.sqlite3'):
     directory = Path(path).resolve().parent / 'backups'
     rows = []
     if directory.is_symlink():
@@ -21,10 +22,10 @@ def backup_listing(path):
     try:
         if directory.exists():
             for item in directory.iterdir():
-                if item.is_symlink() or not item.is_file() or item.suffix != '.sqlite3' or item.name.startswith('.'):
+                if item.is_symlink() or not item.is_file() or item.suffix != suffix or suffix == '.zip' and not item.name.startswith(full_backup.PREFIX) or item.name.startswith('.'):
                     continue
                 stat = item.stat()
-                kind = next((label for prefix, label in [('manual-', t('management.manual')), ('before-delete-', t('management.before_deletion')), ('before-restore-', t('management.before_restore')), ('jazz-discography-lab-v1-', t('management.before_schema_migration'))] if item.name.startswith(prefix)), t('management.other'))
+                kind = next((label for prefix, label in [('manual-', t('management.manual')), (full_backup.PREFIX + 'manual-', t('management.manual')), ('before-delete-', t('management.before_deletion')), ('before-restore-', t('management.before_restore')), ('jazz-discography-lab-v1-', t('management.before_schema_migration'))] if item.name.startswith(prefix)), t('management.other'))
                 rows.append(dict(name=item.name, kind=kind, date=datetime.fromtimestamp(stat.st_mtime).strftime('%Y-%m-%d %H:%M:%S'), size=f'{stat.st_size / 1048576:,.1f} MiB', timestamp=stat.st_mtime))
         rows.sort(key=lambda row: (row['timestamp'], row['name']), reverse=True)
         return directory, rows, None
@@ -40,6 +41,40 @@ def backup_view():
         current_app.logger.exception('Backup failed')
         return message(t('management.could_not_create_backup'), 409)
     return message(t('management.backup_done', path=str(path)))
+
+
+def _mebibytes(size):
+    return f'{size / 1048576:,.1f} MiB'
+
+
+def full_backup_section():
+    """What one complete backup would hold, and the ones already saved."""
+    summary = full_backup.contents(current_app.config['APP_PATHS'])
+    for item in summary['items']:
+        item['size'] = _mebibytes(item['size'])
+    _, saved, error = backup_listing(db(), '.zip')
+    return dict(items=summary['items'], enough=summary['enough'], total=_mebibytes(summary['total']),
+                required=_mebibytes(summary['required']), saved=saved, error=error,
+                free=None if summary['free'] is None else _mebibytes(summary['free']))
+
+
+def full_backup_view():
+    require_csrf()
+    try:
+        result = full_backup.create_full_backup(current_app.config['APP_PATHS'])
+    except full_backup.FullBackupError as exc:
+        current_app.logger.exception('Full backup failed')
+        if exc.code == 'space':
+            return message(t('management.full_backup_no_space'), 409)
+        if exc.code in full_backup.PARTS:
+            return message(t('management.full_backup_part_failed', part=t('management.full_backup_part_' + exc.code)), 409)
+        return message(t('management.could_not_create_backup'), 409)
+    if result.skipped:
+        current_app.logger.warning('Left out of the full backup: %s', result.skipped)
+    text = t('management.full_backup_done', path=str(result.path), size=_mebibytes(result.size))
+    if result.skipped:
+        text += t('management.full_backup_skipped', count=len(result.skipped))
+    return message(text)
 
 
 def delete_view():

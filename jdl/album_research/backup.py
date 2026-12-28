@@ -28,6 +28,18 @@ def fingerprint(db, *, except_source=None):
     return tuple(results)
 
 
+def snapshot_locked(path, db, temporary):
+    """Write a verified copy while the caller holds BEGIN IMMEDIATE."""
+    expected = fingerprint(db)
+    with closing(connect_albums(path)) as reader, closing(sqlite3.connect(temporary)) as copy:
+        reader.backup(copy)
+        validate(copy, full=True)
+        if fingerprint(copy) != expected:
+            raise AlbumLibraryError("Album backup differs from the database")
+    with Path(temporary).open("rb") as stream:
+        os.fsync(stream.fileno())
+
+
 def backup_locked(path, db, *, reason):
     """Caller holds a clean BEGIN IMMEDIATE, excluding other writers."""
     if reason not in ("manual", "before-delete", "before-restore") or not db.in_transaction:
@@ -37,18 +49,11 @@ def backup_locked(path, db, *, reason):
     directory.mkdir(mode=0o700, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
     final = directory / f"{reason}-{stamp}.sqlite3"
-    expected = fingerprint(db)
     fd, name = tempfile.mkstemp(prefix=".backup-", dir=directory)
     os.close(fd)
     temporary = Path(name)
     try:
-        with closing(connect_albums(path)) as reader, closing(sqlite3.connect(temporary)) as copy:
-            reader.backup(copy)
-            validate(copy, full=True)
-            if fingerprint(copy) != expected:
-                raise AlbumLibraryError("Album backup differs from the database")
-        with temporary.open("rb") as stream:
-            os.fsync(stream.fileno())
+        snapshot_locked(path, db, temporary)
         os.link(temporary, final)  # never replaces an existing backup
         return final
     finally:

@@ -56,6 +56,36 @@ def _check_total(records):
         raise MediaResearchError("Media bundle exceeds total size limit")
 
 
+def build_bundle_locked(path, db, tmp):
+    """Build a verified, synced archive in tmp; the caller holds BEGIN IMMEDIATE."""
+    files = all_asset_files(db)
+    if len(files) + 2 > MAX_FILES:
+        raise MediaResearchError("Too many artwork files")
+    snapshot = tmp / DB_NAME
+    _snapshot_locked(path, db, snapshot)
+    records = {DB_NAME: _hash_file(snapshot, MAX_DB)}
+    records.update({name: {"sha256": e.sha256, "size": e.size}
+                    for name, e in files.items()})
+    _check_total(records)
+    manifest = json.dumps({"version": BUNDLE_VERSION, "files": records},
+                          ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if len(manifest) > MAX_MANIFEST:
+        raise MediaResearchError("Media bundle manifest exceeds size limit")
+    archive = tmp / "bundle.zip"
+    # JPEG, PNG and WEBP are already compressed; no nested archives.
+    with ZipFile(archive, "w", compression=ZIP_STORED) as z:
+        z.write(snapshot, DB_NAME)
+        for name, entry in sorted(files.items()):
+            z.writestr(name, read_managed(path.parent, entry))
+        z.writestr(MANIFEST, manifest)
+    with ZipFile(archive) as z:
+        if z.testzip() is not None or set(z.namelist()) != set(records) | {MANIFEST}:
+            raise MediaResearchError("Failed to verify created media bundle")
+    with archive.open("rb") as stream:
+        os.fsync(stream.fileno())
+    return archive
+
+
 def _bundle_locked(path, db, *, reason):
     """Caller holds a clean BEGIN IMMEDIATE, including asset writes."""
     directory = path.parent / "backups"
@@ -64,33 +94,8 @@ def _bundle_locked(path, db, *, reason):
     validate_local_path(directory)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
     final = directory / f"media-{reason}-{stamp}.zip"
-    files = all_asset_files(db)
-    if len(files) + 2 > MAX_FILES:
-        raise MediaResearchError("Too many artwork files")
     with tempfile.TemporaryDirectory(prefix=".bundle-", dir=directory) as tmp:
-        tmp = Path(tmp)
-        snapshot = tmp / DB_NAME
-        _snapshot_locked(path, db, snapshot)
-        records = {DB_NAME: _hash_file(snapshot, MAX_DB)}
-        records.update({name: {"sha256": e.sha256, "size": e.size}
-                        for name, e in files.items()})
-        _check_total(records)
-        manifest = json.dumps({"version": BUNDLE_VERSION, "files": records},
-                              ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        if len(manifest) > MAX_MANIFEST:
-            raise MediaResearchError("Media bundle manifest exceeds size limit")
-        archive = tmp / "bundle.zip"
-        # JPEG, PNG and WEBP are already compressed; no nested archives.
-        with ZipFile(archive, "w", compression=ZIP_STORED) as z:
-            z.write(snapshot, DB_NAME)
-            for name, entry in sorted(files.items()):
-                z.writestr(name, read_managed(path.parent, entry))
-            z.writestr(MANIFEST, manifest)
-        with ZipFile(archive) as z:
-            if z.testzip() is not None or set(z.namelist()) != set(records) | {MANIFEST}:
-                raise MediaResearchError("Failed to verify created media bundle")
-        with archive.open("rb") as stream:
-            os.fsync(stream.fileno())
+        archive = build_bundle_locked(path, db, Path(tmp))
         os.link(archive, final)
         fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
         try:
