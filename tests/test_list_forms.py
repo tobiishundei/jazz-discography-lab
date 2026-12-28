@@ -28,11 +28,16 @@ class ListFormTests(unittest.TestCase):
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
             nav = self.page("/").nav
-            divider = nav.select_one("hr")
-            before = [a["href"] for a in divider.find_all_previous("a")]
-            after = [a["href"] for a in divider.find_all_next("a") if a.find_parent("nav") is nav]
-            self.assertIn("/media/gallery", before)
-            self.assertEqual(after[:3], ["/media", "/sources", "/dictionaries/roles"])
+            groups = [[]]
+            for item in nav.select("hr, a"):
+                if item.name == "hr":
+                    groups.append([])
+                else:
+                    groups[-1].append(item["href"])
+            self.assertEqual(groups[:4], [["/"], ["/sessions", "/recordings", "/personnel", "/reviews"],
+                                          ["/albums", "/media/gallery"], ["/media", "/sources", "/dictionaries/roles"]])
+            self.assertEqual([p.get_text() for p in nav.select(".nav-heading")],
+                             [translate(lang, "nav.group_" + name) for name in ("sessions", "albums", "manage")])
             self.assertEqual(nav.select_one('a[href="/media"]').get_text(strip=True), translate(lang, "media.library"))
 
     def test_menu_marks_exactly_one_current_entry(self):
@@ -44,6 +49,7 @@ class ListFormTests(unittest.TestCase):
                 ("/media/edition/1", {}, "/media/gallery"), ("/media/track/1", {}, "/media"),
                 ("/media/edition/1", {"origin": "library?q=S"}, "/media"),
                 ("/media/track/1", {"origin": "gallery?q=S"}, "/media/gallery"),
+                ("/albums", {}, "/albums"), ("/albums/analyze", {}, "/sources"),
                 ("/sources", {}, "/sources"), ("/dictionaries/modifiers", {}, "/dictionaries/roles")):
             with self.subTest(path=path, args=args):
                 current = self.page(path, **args).select("nav [aria-current]")

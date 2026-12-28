@@ -75,6 +75,16 @@ JDLの現行実装と、今後の変更で維持する設計上の契約を説�
 
 画像は実体検証、ハッシュ管理、サムネイルと原本コピーを独立管理する。音源の参照先は登録済みIDと表示時のフィンガープリントをCSRF保護されたローカルPOSTで照合し、許可対象だけをシェルを介さずxdg-openへ渡す。JDL内で音源・画像をネットワーク取得しない。管理画像は専用ZIPにDB・台帳とともに保存し、復元は停止下の専用CLIに分離する。既存資料DBのバックアップ手順は変更しない。
 
+### 独立したアルバム用ストレージ
+
+`jdl/album_research/schema.sql` はapplication ID `0x4A444C41`、物理スキーマ1、STRICTの独立SQLite DB（`album-research/albums.sqlite3`）を定義する。アルバム資料（album_sources）、解析（album_analyses）、アルバム（albums）、セッション資料との照合（album_checks）、曲と録音の対応（album_recording_links）を分ける。資料DB・音源研究DB・共通JSONスキーマは不変で、資料DBは読み取りだけに使う。
+
+`albums.payload` はアルバムのページだけから得た結果で、照合の結果を含めない。照合は読み出し時に `with_check()` で並べ、ページの値を補完・変更しない。照合は相手の `payload_sha256` を記録し、使用中の解析結果と異なれば「古い照合」として扱い、録音への対応にも使わない。録音との対応は、日付・場所と全曲が1つの表に一致し、曲の候補が1件の場合だけ作る。番号の根拠（録音行・見出しの盤一覧・なし）を保存し、なしは要確認として表示する。
+
+登録済み資料（`registered.py`）とHTML（`cross_check.read_session_page`）は同じ形の表に変換し、同じ照合処理を使う。HTMLによる照合は確認用で、録音IDを持たないため登録しない。
+
+ほかのアプリ向けの書き出し（`export.py`）は、登録済みの内容を固定した公開形式へ写すだけで、値を補わない。録音ID・ローカルパス・HTMLは含めない。形式を変えるときは[アルバム書き出し形式](../specifications/album-export.md)の版の規則に従う。
+
 ## 4. 検索と研究上の意味
 
 検索時には使用中の共通JSONから `jdl/search/` が必要なコレクションを読み込む。原資料のセッション見出しと検索用の録音グループは同一ではない。`session_blocks.recording_blocks()` は同一見出しの録音表を出現順に処理し、隣接する表の日時・場所および演奏者の根拠が一致し、既存の結合条件を満たす場合にだけまとめる。曖昧な参照、条件不明、別見出しを推測で結合しない。グループの先頭表IDはナビゲーション用であり、新しい永続識別子ではない。
@@ -97,7 +107,7 @@ JDLの現行実装と、今後の変更で維持する設計上の契約を説�
 
 `jdl/web/app.py` のFlaskアプリはIPv4ループバックを前提とし、`127.0.0.1` のHost制限、CSRF、セッションCookieのHttpOnly・SameSite Strict、CSP、no-storeなどの保護を維持する。遠隔利用・マルチユーザー向け公開サーバーとして設計していない。外部CDNや解析時の外部送信を前提としない。
 
-主要画面はホーム `/`、セッション `/sessions`、録音 `/recordings`、人物 `/personnel`、研究上の注意 `/reviews`、資料管理 `/sources`、辞書管理 `/dictionaries/roles`（`/dictionaries/modifiers`、`/dictionaries/modifiers/person` を含む）。詳細URL、検索パラメーター、内部IDは表示用語だけで変更しない。実行時の画面文言・書式変数は `jdl/web/locales/ja.json` と `en.json` が正本である。
+主要画面はホーム `/`、セッション `/sessions`、録音 `/recordings`、人物 `/personnel`、研究上の注意 `/reviews`、アルバム `/albums`、資料管理 `/sources`、辞書管理 `/dictionaries/roles`（`/dictionaries/modifiers`、`/dictionaries/modifiers/person` を含む）。詳細URL、検索パラメーター、内部IDは表示用語だけで変更しない。実行時の画面文言・書式変数は `jdl/web/locales/ja.json` と `en.json` が正本である。
 
 | 表示用語 | 意味・区別 |
 | --- | --- |

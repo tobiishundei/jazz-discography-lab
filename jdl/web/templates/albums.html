@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% import 'search_forms.html' as forms with context %}
+{% block title %}{{ t('album.search_title') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<h1>{{ ui_icon('album') }} {{ t('album.search_title') }}</h1>
+<p class="muted">{{ t('album.search_intro') }}</p>
+{% if not sources %}<section class="panel empty-result">{{ ui_icon('eye-off' if registered else 'album') }}<p>{{ t('album.none_enabled' if registered else 'album.none_registered') }}</p><a href="{{ url_for('web.sources_view') ~ '#album-sources' if registered else url_for('web.album_analyze') }}">{{ t('home.sources_link') if registered else t('album.open_from_sources') }}</a></section>{% endif %}
+<form method="get" id="list-form" class="panel search-form">
+<div class="search-grid search-fields">
+{% for key, caption in [('title', t('album.title')), ('number', t('album.search_number')), ('year', t('album.year')), ('track_title', t('research.title'))] %}<label>{{ caption }}<input name="{{ key }}" value="{{ values[key] }}" maxlength="500"></label>{% endfor %}
+<label>{{ t('research.names') }}<textarea name="personnel_names" rows="2">{{ values.personnel_names }}</textarea></label></div>
+{% call forms.filters(t('research.more_filters'), selected or match != 'partial' or values.review, forms.selected_sources(sources, selected)) %}
+<div class="search-grid search-fields">{{ forms.match_field(match) }}{{ forms.select_field('review', t('album.review'), [('', t('research.block_review_any')), ('yes', t('album.review_yes')), ('no', t('album.review_no'))], values.review) }}</div>
+{{ forms.source_picker(sources, selected) }}
+{% endcall %}
+<div class="search-actions">{{ forms.actions(request.path) }}
+<details class="search-help"><summary>{{ t('research.help_title') }}</summary><ul><li>{{ t('album.help_number') }}</li><li>{{ t('album.help_people') }}</li><li>{{ t('album.help_order') }}</li></ul></details></div></form>
+{% if rows is none %}{% if sources %}<p class="muted search-initial">{{ t('album.search_initial') }}</p>{% endif %}{% else %}
+<div class="results-heading"><h2>{{ t('research.results', count=total) }}</h2>{{ ui_range(page, page_size, rows|length, total) }}{{ forms.list_order(sorts, sort, descending, page_size) }}</div>
+{% if rows %}<form method="post" action="{{ url_for('web.album_export') }}" data-album-export><input type="hidden" name="csrf" value="{{ csrf }}">
+<p class="album-export"><button>{{ ui_icon('original') }} {{ t('album.export_selected') }}</button> <span class="muted">{{ t('album.export_note') }}</span></p>
+<div class="research-scroll"><table class="research-table album-results"><thead><tr><th class="album-choice"><input type="checkbox" data-choose-all aria-label="{{ t('album.export_all') }}" title="{{ t('album.export_all') }}" hidden></th><th>{{ t('album.title') }}</th><th>{{ t('album.identifier') }}</th><th>{{ t('album.year') }}</th><th class="numeric">{{ t('album.sessions') }}</th><th class="numeric">{{ t('album.tracks') }}</th><th>{{ t('research.source') }}</th><th>{{ t('album.review') }}</th></tr></thead><tbody>
+{% for row in rows %}{% set a = row.album %}<tr><td class="album-choice"><input type="checkbox" name="album" value="{{ row.source.active_analysis_id }}:{{ a.anchor }}" aria-label="{{ t('album.export_choose', title=a.title_raw) }}"></td><td><a href="{{ url_for('web.album_detail', analysis=row.source.active_analysis_id, anchor=a.anchor) }}">{{ a.title_raw }}</a></td><td>{{ a.identifier_raw or t('research.missing') }}</td><td>{{ a.year_raw or t('research.missing') }}</td><td class="numeric">{{ a.sessions|length }}</td><td class="numeric">{{ a.sessions|map(attribute='tracks')|map('length')|sum }}</td><td>{{ row.source.name }}</td><td>{% for reason in a.all_review_reasons %}<div>{{ t('album.reason.' ~ reason) }}</div>{% else %}—{% endfor %}{% if row.check and row.check.state != 'current' %}<div class="muted">{{ t('album.check_state.' ~ row.check.state) }}</div>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></form>{% elif sources %}{{ ui_empty('research.empty_page' if total else 'research.empty') }}{% endif %}
+{{ ui_pager(page, pages, total, page_url) }}{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}{{ album.title_raw }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<p class="back-nav">{{ back_nav(url_for('web.album_search'), t('album.back_search')) }}{% if previous %}　<a rel="prev" href="{{ album_url(previous) }}">{{ t('research.prev') }}</a>{% endif %}{% if following %}　<a rel="next" href="{{ album_url(following) }}">{{ t('research.next') }}</a>{% endif %}</p>
+<h1>{{ ui_icon('album') }} {{ album.title_raw }}</h1>
+<p class="muted">{{ t('research.source') }}: {{ source.name }}{% if source_url %} · <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">{{ t('management.open') }}</a>{% endif %}</p>
+<p class="muted">{% if check %}{{ t('album.compared_with', name=check.source_name) }}{% else %}{{ t('album.no_check') }}{% endif %}</p>
+{% if check and check.state != 'current' %}<p class="panel" role="alert">{{ t('album.check_state.' ~ check.state ~ '_note') }}</p>{% endif %}
+<form method="post" action="{{ url_for('web.album_export') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="album" value="{{ source.active_analysis_id }}:{{ album.anchor }}">
+<p class="album-export"><button>{{ ui_icon('original') }} {{ t('album.export_one') }}</button> <span class="muted">{{ t('album.export_note') }}</span></p></form>
+{% include 'album_body.html' %}
+{% endblock %}

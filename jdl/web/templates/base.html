@@ -28,10 +28,14 @@
 <header><div><strong>jazz-discography-lab</strong><small>Discography Research Environment · v0.2.9</small></div><div class="header-controls"><button id="language" type="button" data-language="{{ 'ja' if ui_language() == 'en' else 'en' }}" data-dirty="{{ t('common.language_dirty') }}" {% if request.method != 'GET' %}disabled title="{{ t('common.language_guard') }}"{% endif %}>{{ '日本語' if ui_language() == 'en' else 'English' }}</button><button id="theme" type="button">{{ t("common.theme") }}</button></div></header>
 <div class="layout"><nav aria-label="{{ t('common.menu') }}">
 {% set active_path = active_menu() %}
-{% for path, label, icon in [('/', 'nav.home', 'home'), ('/sessions', 'nav.sessions', 'session'), ('/recordings', 'nav.recordings', 'recording'), ('/personnel', 'nav.musicians', 'person'), ('/media/gallery', 'media.gallery', 'release'), ('/reviews', 'review.title', 'info'), ('/media', 'media.library', 'list-music'), ('/sources', 'nav.sources', 'database'), ('/dictionaries/roles', 'nav.dictionaries', 'book')] %}
-{% if path == '/media' %}<hr class="nav-divider">{% endif %}
-<a href="{{ path }}" {% if path == active_path %}aria-current="{{ 'page' if request.path == path else 'location' }}"{% endif %}>{{ ui_icon(icon) }}<span>{{ t(label) }}</span></a>
-{% endfor %}
+{% for group, entries in [
+  (none, [('/', 'nav.home', 'home')]),
+  ('nav.group_sessions', [('/sessions', 'nav.sessions', 'session'), ('/recordings', 'nav.recordings', 'recording'), ('/personnel', 'nav.musicians', 'person'), ('/reviews', 'review.title', 'info')]),
+  ('nav.group_albums', [('/albums', 'nav.albums', 'album'), ('/media/gallery', 'media.gallery', 'release')]),
+  ('nav.group_manage', [('/media', 'media.library', 'list-music'), ('/sources', 'nav.sources', 'database'), ('/dictionaries/roles', 'nav.dictionaries', 'book')])] %}
+{% if group %}<hr class="nav-divider"><p class="nav-heading">{{ t(group) }}</p>{% endif %}
+{% for path, label, icon in entries %}<a href="{{ path }}" {% if path == active_path %}aria-current="{{ 'page' if request.path == path else 'location' }}"{% endif %}>{{ ui_icon(icon) }}<span>{{ t(label) }}</span></a>
+{% endfor %}{% endfor %}
 {% if shutdown_available %}<hr class="nav-divider"><a href="{{ url_for('shutdown_view') }}" target="_blank" rel="noopener">{{ ui_icon('power') }}<span>{{ t('shutdown.action') }}</span></a>{% endif %}
 </nav><main>{% if get_flashed_messages is defined %}{% for message in get_flashed_messages() %}<p class="panel media-flash" role="status">{{ message }}</p>{% endfor %}{% endif %}{% block content %}{% endblock %}</main></div>
 <footer>{{ t("common.footer") }}</footer>

@@ -68,7 +68,8 @@ def sources_view():
     rows.sort(key=lambda row: (row['name'].casefold(), row['source_document_id']))
     from .backup_views import backup_listing
     backup_root, backups, backup_error = backup_listing(db())
-    return render_template('sources.html', backup_root=backup_root, backups=backups, backup_error=backup_error, rows=rows, csrf=csrf_token(), library_root=current_app.config['APP_PATHS'].library_root, html_root=current_app.config['APP_PATHS'].html_root, database_path=Path(db()).resolve())
+    from .album_library_views import management_section
+    return render_template('sources.html', album_library=management_section(), backup_root=backup_root, backups=backups, backup_error=backup_error, rows=rows, csrf=csrf_token(), library_root=current_app.config['APP_PATHS'].library_root, html_root=current_app.config['APP_PATHS'].html_root, database_path=Path(db()).resolve())
 
 
 def message(text, status=200, code=None):

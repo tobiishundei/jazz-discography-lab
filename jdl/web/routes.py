@@ -118,3 +118,15 @@ bp.add_url_rule('/media/link', view_func=media_link, methods=['GET','POST'])
 bp.add_url_rule('/media/open', view_func=media_open, methods=['POST'])
 bp.add_url_rule('/media/action', view_func=media_action, methods=['POST'])
 bp.add_url_rule('/media/image/<int:artwork_id>', view_func=media_image, methods=['GET'])
+
+from .album_views import album_analyze, album_preview, album_preview_detail
+bp.add_url_rule('/albums/analyze', view_func=album_analyze, methods=['GET', 'POST'])
+bp.add_url_rule('/albums/preview', view_func=album_preview, methods=['GET'])
+bp.add_url_rule('/albums/preview/<int:position>', view_func=album_preview_detail, methods=['GET'])
+from .album_library_views import album_search, album_detail, album_export, album_register, album_manage, album_delete
+bp.add_url_rule('/albums', view_func=album_search, methods=['GET'])
+bp.add_url_rule('/albums/detail', view_func=album_detail, methods=['GET'])
+bp.add_url_rule('/albums/export', view_func=album_export, methods=['POST'])
+bp.add_url_rule('/albums/register', view_func=album_register, methods=['POST'])
+bp.add_url_rule('/albums/manage', view_func=album_manage, methods=['POST'])
+bp.add_url_rule('/albums/delete', view_func=album_delete, methods=['GET'])

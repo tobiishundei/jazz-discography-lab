@@ -84,4 +84,5 @@ def detail_view(section):
         return personnel_detail(item)
     from .media_views import recording_panel
     media_panel = recording_panel(item) if section == 'recordings' else None
-    return render_template('detail.html',media_panel=media_panel,item=item,section=section,label=label,summary=summary,related_types={key: (target, ui_label(caption), idkey) for key, (target, caption, idkey) in RELATED.items()},stale=False)
+    from .album_library_views import recording_albums
+    return render_template('detail.html',album_panel=recording_albums(item) if section == 'recordings' else None,media_panel=media_panel,item=item,section=section,label=label,summary=summary,related_types={key: (target, ui_label(caption), idkey) for key, (target, caption, idkey) in RELATED.items()},stale=False)

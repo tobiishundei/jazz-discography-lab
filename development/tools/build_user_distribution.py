@@ -55,7 +55,7 @@ def safe_name(name):
     allowed = ((p.parts[0] in {'jdl', 'common_json'} and p.suffix == '.py')
                or (p.parts[0] == 'dictionaries' and len(p.parts) == 2 and p.suffix == '.json')
                or (p.parts[:2] == ('common_json', 'schemas') and p.suffix == '.json')
-               or (p.parts[:2] in (('jdl', 'storage'), ('jdl', 'media_research')) and p.suffix == '.sql')
+               or (p.parts[:2] in (('jdl', 'storage'), ('jdl', 'media_research'), ('jdl', 'album_research')) and p.suffix == '.sql')
                or (p.parts[:3] == ('jdl', 'web', 'locales') and p.suffix == '.json')
                or (p.parts[:3] == ('jdl', 'web', 'templates') and p.suffix == '.html')
                or (p.parts[:4] == ('jdl', 'web', 'static', 'css') and p.suffix == '.css')

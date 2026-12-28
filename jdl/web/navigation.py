@@ -22,8 +22,11 @@ LISTS = {
                 _RESEARCH + _PAGING + ('scope', 'q') + tuple('gallery_' + key for key in _PAGING),
                 'media.back_gallery'),
     'library': ('web.media_library', {}, ('q',) + _PAGING, 'media.back_library'),
+    'albums': ('web.album_search', {},
+               ('source', 'title', 'number', 'year', 'track_title', 'personnel_names', 'review', 'match') + _PAGING,
+               'album.back_search'),
 }
-DETAILS = frozenset(('web.detail_page', 'web.media_edition', 'web.media_track'))
+DETAILS = frozenset(('web.detail_page', 'web.media_edition', 'web.media_track', 'web.album_detail'))
 MAX_ORIGIN = 4000
 
 
@@ -34,13 +37,14 @@ def _listing():
         section = view.get('section')
         return section if section in ('sessions', 'recordings', 'personnel') else None
     return {'web.review_view': 'reviews', 'web.media_gallery': 'gallery',
-            'web.media_library': 'library'}.get(request.endpoint)
+            'web.media_library': 'library',
+            'web.album_search': 'albums' if request.args else None}.get(request.endpoint)
 
 
 def _encode(kind, pairs):
     accepted = LISTS[kind][2]
     kept = [(key, value) for key, value in pairs if key in accepted and value.strip()]
-    if not kept and LISTS[kind][0] == 'web.search_page':
+    if not kept and LISTS[kind][0] in ('web.search_page', 'web.album_search'):
         kept = [('page', '1')]  # A search without conditions still shows its results.
     origin = kind + '?' + urlencode(kept)
     return origin if len(origin) <= MAX_ORIGIN else None
@@ -85,6 +89,8 @@ def active_menu():
                    path.startswith('/media/edition/') and kind != 'library' or
                    path.startswith('/media/track/') and kind == 'gallery')
         return '/media/gallery' if gallery else '/media'
+    if path.startswith('/albums/') and path != '/albums/detail':
+        return '/sources'
     first = path.removeprefix('/search').split('/')[1]
     return '/dictionaries/roles' if first == 'dictionaries' else '/' + first
 

@@ -214,3 +214,18 @@ for (const kind of document.querySelectorAll('main select[name=kind]')) {
     kind.addEventListener('change', refresh);
     window.addEventListener('pageshow', refresh);
 }
+
+// Choosing every album on the page needs scripting; single choices do not.
+for (const form of document.querySelectorAll('[data-album-export]')) {
+    const all = form.querySelector('[data-choose-all]');
+    const boxes = [...form.querySelectorAll('input[name="album"]')];
+    const refresh = () => {
+        const count = boxes.filter(b => b.checked).length;
+        all.checked = count === boxes.length;
+        all.indeterminate = count > 0 && count < boxes.length;
+    };
+    all.hidden = false;
+    all.addEventListener('change', () => { boxes.forEach(b => { b.checked = all.checked; }); refresh(); });
+    boxes.forEach(b => b.addEventListener('change', refresh));
+    refresh();
+}

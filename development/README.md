@@ -22,6 +22,8 @@ uv run --locked --no-sync -m common_json --help
 | 全体の責務、保存・検索・Web UI・終了 | [アーキテクチャ](design/architecture.md) |
 | データ構造、識別子、変換・検証・再構築 | [共通JSON仕様](specifications/common-json.md)、`common_json/` |
 | HTML抽出、演奏者・参加条件、辞書、カタログ・収録先 | [解析仕様](specifications/parsing.md)、`jdl/extraction/`、`jdl/personnel/`、`jdl/catalog/`、`jdl/release/`、`jdl/linking/` |
+| アルバムのページの解析、照合、アルバム用DB | `jdl/album_research/`、`tests/test_album_*.py` |
+| アルバムのJSON書き出し | [アルバム書き出し形式](specifications/album-export.md)、`jdl/album_research/export.py` |
 | 音源研究DB、画像・バックアップ・外部起動 | `jdl/media_research/`、`tests/test_media_*.py`、`tests/test_artwork_research.py` |
 | ローカル研究ライブラリ、SQLite | `jdl/paths.py`、`jdl/storage/`、`jdl/source_archive.py` |
 | 検索・集計・詳細 | `jdl/search/` |

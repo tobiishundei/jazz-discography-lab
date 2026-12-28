@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}{{ album.title_raw }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<p class="back-nav"><a href="{{ url_for('web.album_preview') }}">← {{ t('album.preview_title') }}</a>{% if album.position > 1 %}　<a rel="prev" href="{{ url_for('web.album_preview_detail', position=album.position - 1) }}">{{ t('research.prev') }}</a>{% endif %}{% if album.position < total %}　<a rel="next" href="{{ url_for('web.album_preview_detail', position=album.position + 1) }}">{{ t('research.next') }}</a>{% endif %}</p>
+<h1>{{ ui_icon('album') }} {{ album.title_raw }}</h1>
+{% include 'album_body.html' %}
+{% endblock %}

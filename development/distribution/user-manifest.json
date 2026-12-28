@@ -244,6 +244,62 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/album_research/__init__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/__main__.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/analysis.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/backup.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/cross_check.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/database.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/export.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/library.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/page.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/personnel.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/registered.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/releases.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/schema.sql",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/album_research/search.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/catalog/__init__.py",
       "category": "runtime"
     },
@@ -600,6 +656,14 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/web/album_library_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/album_views.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/web/app.py",
       "category": "runtime"
     },
@@ -685,6 +749,42 @@
     },
     {
       "path": "jdl/web/static/js/management.js",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_analyze.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_body.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_delete.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_detail.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_preview.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_preview_detail.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_register.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/album_sources.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/albums.html",
       "category": "resource"
     },
     {

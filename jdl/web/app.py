@@ -7,6 +7,7 @@ from flask import Flask, render_template, abort, request
 from werkzeug.exceptions import SecurityError
 from .routes import bp
 from .progress import Progress
+from .album_views import AlbumPreviews
 from .i18n import init_i18n
 from .navigation import init_navigation
 
@@ -53,6 +54,7 @@ def create_app(db_path=None, *, paths=None, lifecycle=None):
     app.config.update(DATABASE=paths.database_path, APP_PATHS=paths, TRUSTED_HOSTS=["127.0.0.1"], MAX_CONTENT_LENGTH=32 * 1024 * 1024)
     app.config.update(SECRET_KEY=secrets.token_hex(32), SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict", IMPORT_ROOT=paths.import_root)
     app.extensions["jdl_progress"] = Progress()
+    app.extensions["jdl_albums"] = AlbumPreviews()
     app.register_blueprint(bp)
     init_i18n(app)
     init_navigation(app)
