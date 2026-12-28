@@ -39,7 +39,8 @@ def home():
         conn.execute("PRAGMA query_only = ON")
         conn.execute("BEGIN")
         overview = home_overview(conn)
-    return render_template("home.html", overview=overview)
+    from .home_views import library_counts
+    return render_template("home.html", overview=overview, library=library_counts())
 
 
 @bp.get("/<section>")
@@ -118,6 +119,9 @@ bp.add_url_rule('/media/link', view_func=media_link, methods=['GET','POST'])
 bp.add_url_rule('/media/open', view_func=media_open, methods=['POST'])
 bp.add_url_rule('/media/action', view_func=media_action, methods=['POST'])
 bp.add_url_rule('/media/image/<int:artwork_id>', view_func=media_image, methods=['GET'])
+
+from .carry_over_views import carry_over
+bp.add_url_rule('/media/carry-over', view_func=carry_over, methods=['GET', 'POST'])
 
 from .album_views import album_analyze, album_preview, album_preview_detail
 bp.add_url_rule('/albums/analyze', view_func=album_analyze, methods=['GET', 'POST'])

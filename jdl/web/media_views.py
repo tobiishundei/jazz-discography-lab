@@ -12,6 +12,7 @@ from jdl import search
 from jdl.media_research import (AlbumOrigins, MediaRepository, ArtworkRepository, MediaResearchError,
     StaleRecordingError, create_media_bundle, capture_recording, reference_state)
 from jdl.media_research.artwork import MAX_IMAGE_BYTES
+from jdl.media_research.references import capture_recordings
 from jdl.media_research.playback import (OPENABLE_KINDS, MediaOpenError,
     launch_source, source_fingerprint)
 from jdl.media_research.gallery import media_snapshot, matched_recordings, project_gallery, identity
@@ -128,9 +129,9 @@ def _recording_context(repository, source_id, artifact, record_id):
     return dict(ref, artifact_id=artifact, evidence=json.loads(ref["evidence_json"]))
 
 
-def _open_sources(rows, track_id):
+def _open_sources(rows, track_id=None):
     return [dict(s, openable=s["kind"] in OPENABLE_KINDS, fingerprint=source_fingerprint(s))
-            for s in rows if s["track_id"] == track_id]
+            for s in rows if track_id in (None, s["track_id"])]
 
 
 def _track_summaries(snapshot):
@@ -143,11 +144,13 @@ def _track_summaries(snapshot):
             for row in snapshot["recording_references"]}
     links = {}
     for row in snapshot["recording_media_links"]:
-        links.setdefault(row["track_id"], []).append(
-            dict(row, evidence_summary=refs[row["reference_id"]]))
+        evidence = refs[row["reference_id"]]
+        # Links carried over to another analysis read the same; the newest one is shown.
+        shown = tuple(evidence.get(key) for key in ("source_name", "session_title_raw", "matrix_raw", "title_raw"))
+        links.setdefault(row["track_id"], {})[shown] = dict(row, evidence_summary=evidence)
     return [dict(track, edition=editions.get(track["edition_id"]),
                  sources=sources.get(track["track_id"], []),
-                 recording_links=links.get(track["track_id"], []))
+                 recording_links=list(links.get(track["track_id"], {}).values()))
             for track in snapshot["edition_tracks"]]
 
 
@@ -176,6 +179,29 @@ def recording_panel(item):
         return dict(unavailable=True)
 
 
+def _current_identities(repository, records):
+    """Exact identity of each (source, artifact, recording) that is current; each artifact is read once."""
+    groups, found = {}, {}
+    for source_id, artifact, record_id in records:
+        groups.setdefault((source_id, artifact), []).append(record_id)
+    for (source_id, artifact), record_ids in groups.items():
+        try:
+            with closing(connect_database(repository.core_path)) as db:
+                row = db.execute("SELECT payload_sha256 FROM common_json_documents WHERE source_document_id=? "
+                                 "AND common_json_document_id=?", (source_id, artifact)).fetchone()
+            if row is None:
+                continue
+            references = capture_recordings(repository.core_path, source_document_id=source_id,
+                artifact_id=artifact, payload_sha256=row[0], recording_ids=record_ids)
+        except ERRORS:
+            if len(record_ids) > 1:  # One unusable recording must not hide the buttons of the others.
+                for record_id in record_ids:
+                    found.update(_current_identities(repository, [(source_id, artifact, record_id)]))
+            continue
+        found.update({(source_id, artifact, ref["recording_id"]): identity(ref) for ref in references})
+    return found
+
+
 def recording_buttons(records):
     """One open button per listed recording, for current and exactly matching links only."""
     try:
@@ -190,18 +216,19 @@ def recording_buttons(records):
             links.setdefault((reference["source_document_id"], reference["recording_id"]), []).append(
                 (identity(reference), link))
         buttons = {}
-        for source_id, artifact, record_id in set(records):
-            candidates = links.get((source_id, record_id))
-            if not candidates:
-                continue
-            try:
-                current = identity(_recording_context(repository, source_id, artifact, record_id))
-            except ERRORS:
+        wanted = {record for record in records if (record[0], record[2]) in links}
+        current_of = _current_identities(repository, wanted)
+        sources = {}
+        for source in _open_sources(data["media_sources"]):
+            sources.setdefault(source["track_id"], []).append(source)
+        for source_id, artifact, record_id in wanted:
+            current = current_of.get((source_id, artifact, record_id))
+            if current is None:
                 continue
             found = [(source["kind"] != "spotify_uri", link["confirmation"] != "confirmed",
                       link["link_id"], source["media_id"], source, link)
-                     for key, link in candidates if key == current
-                     for source in _open_sources(data["media_sources"], link["track_id"])
+                     for key, link in links[source_id, record_id] if key == current
+                     for source in sources.get(link["track_id"], ())
                      if source["openable"]]
             if found:
                 source, link = min(found, key=lambda row: row[:4])[4:]
@@ -260,7 +287,9 @@ def media_library():
             kept = {k: v for k, v in request.args.items() if k in ("q","sort","direction","page_size") and v}
             return url_for("web.media_library", **(kept | {"page": n}))
         editions = editions[(page-1)*size:page*size]
+        from .carry_over_views import waiting_links  # That module builds on this one.
         return _render("media_library.html", initialized=r.path.exists(), editions=editions,
+            waiting_links=waiting_links(),
             total=total, page=page, pages=pages, page_url=page_url, order=order,
             tracks=[dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
                     for x in _track_summaries(data) if x["edition_id"] is None],
@@ -297,10 +326,15 @@ def media_track(track_id):
         r = repo()
         data = media_snapshot(r)
         track = _find(data["edition_tracks"],"track_id",track_id)
+        links = _referenced_links(r,data,track_id)
+        current = {x["reference"]["source_document_id"] for x in links if x["reference"]["state"] == "active"}
+        def replaced(link):
+            return (link["reference"]["state"] == "historical"
+                    and link["reference"]["source_document_id"] in current)
         return _render("media_track.html", track=track, all_editions=data["editions"],
             edition=next((e for e in data["editions"] if e["edition_id"]==track["edition_id"]),None),
             sources=_open_sources(data["media_sources"], track_id),
-            links=_referenced_links(r,data,track_id))
+            links=[x for x in links if not replaced(x)], earlier_links=[x for x in links if replaced(x)])
     except ERRORS as exc:
         return _error(exc)
 

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% macro map_link(href, icon, label, count, unit='') %}<a href="{{ href }}">{{ ui_icon(icon) }}<span>{{ label }}{% if unit %}<small>{{ unit }}</small>{% endif %}</span><strong>{{ '{:,}'.format(count) if count is not none else t('home.map_unavailable') }}</strong></a>{% endmacro %}
 {% block content %}
 {% if pending %}
 <h1>{{ pending }}</h1><p>{{ t("home.pending") }}</p>
@@ -12,24 +13,33 @@
 {% elif not overview.enabled %}
 <section class="panel home-notice"><h2>{{ ui_icon('eye-off') }} {{ t("home.disabled_title") }}</h2><p>{{ t("home.disabled_body") }}</p><a href="{{ url_for('web.sources_view') }}">{{ t("home.sources_link") }}</a></section>
 {% endif %}
-<h2>{{ t("home.overview") }}</h2>
-<div class="metrics home-metrics">
-{% for label,count,section in [(t("home.active"),overview.enabled,'sources'),(t("research.heading_count"),overview.sessions,'sessions'),(t("nav.recordings"),overview.recordings,'recordings'),(t("home.names"),overview.personnel,'personnel')] %}
-<a class="panel home-card" href="{{ url_for('web.sources_view') if section == 'sources' else url_for('web.pending',section=section,page=1) }}"><span>{{ ui_icon({'sources':'database','sessions':'heading','recordings':'recording','personnel':'person'}[section]) }} {{ label }}</span><strong class="count">{{ '{:,}'.format(count) }}</strong></a>
-{% endfor %}
+<section class="home-map" aria-labelledby="home-map-title"><h2 id="home-map-title">{{ t("home.overview") }}</h2>
+<div class="home-map-grid">
+<div class="home-map-column"><h3>{{ t("home.map_saved") }}</h3><small>{{ t("home.map_saved_note") }}</small>
+<div class="home-map-box">{{ map_link(url_for('web.sources_view'), 'original', t("home.map_discography"), overview.enabled) }}</div>
+<div class="home-map-box">{{ map_link(url_for('web.sources_view', _anchor='album-sources'), 'original', t("home.map_album_page"), library.album_sources) }}</div></div>
+<div class="home-map-column"><h3>{{ t("home.map_stated") }}</h3><small>{{ t("home.map_stated_note") }}</small>
+<div class="home-map-box">{% for label,count,section,icon in [(t("nav.sessions"),overview.sessions,'sessions','session'),(t("nav.recordings"),overview.recordings,'recordings','recording'),(t("home.names"),overview.personnel,'personnel','person')] %}{{ map_link(url_for('web.pending',section=section,page=1), icon, label, count, t("research.heading_count") if section == 'sessions') }}{% endfor %}</div>
+<div class="home-map-box">{{ map_link(url_for('web.album_search'), 'album', t("nav.albums"), library.albums) }}</div></div>
+<div class="home-map-column"><h3>{{ t("home.map_own") }}</h3><small>{{ t("home.map_own_note") }}</small>
+<div class="home-map-box home-map-tall">{{ map_link(url_for('web.media_gallery'), 'release', t("media.edition"), library.editions) }}{{ map_link(url_for('web.media_library'), 'list-music', t("media.sources"), library.media_sources) }}</div></div>
 </div>
-<p class="muted">{{ t("home.counts_note") }}</p>
-<h2>{{ t("home.start") }}</h2>
+<p class="muted">{{ t("home.map_links") }}</p><p class="muted">{{ t("home.counts_note") }}</p></section>
+<h2>{{ t("nav.group_sessions") }}</h2>
 <div class="home-search-grid">
 {% for section,label,description in [('sessions',t("home.sessions_search"),t("home.sessions_desc")),('recordings',t("home.recordings_search"),t("home.recordings_desc")),('personnel',t("home.personnel_search"),t("home.personnel_desc"))] %}
 <a class="panel home-card" href="{{ url_for('web.pending',section=section) }}"><h3>{{ ui_icon({'sessions':'session','recordings':'recording','personnel':'person'}[section]) }} {{ label }}</h3><p>{{ description }}</p><span>{{ t("home.search_link", label=label) }}</span></a>
 {% endfor %}
-<a class="panel home-card" href="{{ url_for('web.media_gallery') }}"><h3>{{ ui_icon('release') }} {{ t('media.gallery') }}</h3><p>{{ t('media.gallery_intro') }}</p><span>{{ t('media.gallery') }}</span></a>
 <a class="panel home-card" href="{{ url_for('web.review_view') }}"><h3>{{ ui_icon('info') }} {{ t('review.title') }}</h3><p>{{ t('home.review_desc') }}</p><span>{{ t('home.search_link',label=t('review.title')) }}</span></a>
 </div>
-<h2>{{ t("home.manage") }}</h2>
+<h2>{{ t("nav.group_albums") }}</h2>
 <div class="home-search-grid">
-<a class="panel home-card" href="{{ url_for('web.media_library') }}"><h3>{{ ui_icon('list-music') }} {{ t('media.library') }}</h3><p>{{ t('media.library_intro') }}</p><span>{{ t('media.library') }}</span></a>
+<a class="panel home-card" href="{{ url_for('web.album_search') }}"><h3>{{ ui_icon('album') }} {{ t('nav.albums') }}</h3><p>{{ t('home.albums_desc') }}</p><span>{{ t('home.search_link',label=t('nav.albums')) }}</span></a>
+<a class="panel home-card" href="{{ url_for('web.media_gallery') }}"><h3>{{ ui_icon('release') }} {{ t('media.gallery') }}</h3><p>{{ t('home.gallery_desc') }}</p><span>{{ t('home.search_link',label=t('media.gallery')) }}</span></a>
+</div>
+<h2>{{ t("nav.group_manage") }}</h2>
+<div class="home-search-grid">
+<a class="panel home-card" href="{{ url_for('web.media_library') }}"><h3>{{ ui_icon('list-music') }} {{ t('media.library') }}</h3><p>{{ t('media.library_intro') }}</p><span>{{ t('home.search_link',label=t('media.library')) }}</span></a>
 <a class="panel home-card" href="{{ url_for('web.sources_view') }}"><h3>{{ ui_icon('database') }} {{ t("nav.sources") }}</h3><p>{{ t("home.manage_desc") }}</p><p>{{ t("home.source_counts", registered=overview.registered, enabled=overview.enabled, disabled=overview.disabled) }}</p><span>{{ t("home.sources_link") }} →</span></a>
 <a class="panel home-card" href="{{ url_for('web.dictionary_view') }}"><h3>{{ ui_icon('book') }} {{ t('nav.dictionaries') }}</h3><p>{{ t('home.dictionary_desc') }}</p><div class="home-dictionary-types">{% for icon,key in [('music','dictionary.title'),('list-music','dictionary.modifier_role_title'),('contact','dictionary.modifier_person_title')] %}<div>{{ ui_icon(icon) }} {{ t(key) }}</div>{% endfor %}</div><span>{{ t('home.search_link',label=t('nav.dictionaries')) }}</span></a>
 </div>

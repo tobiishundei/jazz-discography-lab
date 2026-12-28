@@ -183,3 +183,17 @@ button.secondary-action{background:none;border:0;color:var(--accent);text-decora
 
 /* Album pages */
 .album-results th.numeric,.album-tracks th.numeric{white-space:nowrap}.album-people{min-width:220px}.album-track-title{min-width:150px}.album-export{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.research-table .album-choice:first-child{width:36px;min-width:36px;text-align:center}
+
+/* Home: what is stored where, in the order the menu uses */
+.home-map-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 34px}
+.home-map-column{display:grid;grid-row:span 4;grid-template-rows:subgrid}
+.home-map-column h3{margin:0}.home-map-column>small{margin-top:-10px}
+.home-map-box{position:relative;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:6px}
+.home-map-tall{grid-row:span 2}
+.home-map-column+.home-map-column .home-map-box::before{content:"→";position:absolute;left:-26px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.home-map-box a{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;color:var(--text);text-decoration:none}
+.home-map-box a:hover,.home-map-box a:focus-visible{background:var(--bg);color:var(--accent)}
+.home-map-box a span{flex:1;min-width:0;overflow-wrap:anywhere}.home-map-box a strong{font-variant-numeric:tabular-nums}
+@media(max-width:800px){.home-map-grid{grid-template-columns:1fr;gap:18px}.home-map-column{display:flex;flex-direction:column;gap:8px}.home-map-column>small{margin-top:0}.home-map-column+.home-map-column .home-map-box::before{content:none}}
+.home-map>.muted{margin:12px 0 0}
+.carry-table{margin-bottom:22px}.carry-table td small{display:block}.carry-table td:not(.album-choice){min-width:120px}

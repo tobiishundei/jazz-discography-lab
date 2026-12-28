@@ -424,6 +424,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/media_research/carry_over.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/media_research/database.py",
       "category": "runtime"
     },
@@ -684,7 +688,15 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/web/carry_over_views.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/web/dictionary_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/home_views.py",
       "category": "runtime"
     },
     {
@@ -845,6 +857,10 @@
     },
     {
       "path": "jdl/web/templates/management_result.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_carry_over.html",
       "category": "resource"
     },
     {

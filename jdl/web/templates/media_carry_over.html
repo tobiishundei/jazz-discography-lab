@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('media.carry_title') }} · jazz-discography-lab{% endblock %}
+{% macro told(row) %}<strong>{{ row.title_raw or t('research.missing_title') }}</strong><small>{{ [row.session_title_raw, row.matrix_raw]|select|join(' · ') }}</small><small>{{ row.releases_raw or '' }}</small>{% endmacro %}
+{% block content %}
+<p class="back-nav"><a href="{{ url_for('web.media_library') }}">← {{ t('media.library') }}</a></p>
+<h1>{{ ui_icon('list-music') }} {{ t('media.carry_title') }}</h1>
+<p class="muted">{{ t('media.carry_intro') }}</p>
+{% if not plan.total %}<section class="panel result"><p>{{ t('media.carry_empty') }}</p></section>{% else %}
+<form method="post" action="{{ url_for('web.carry_over') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
+{% for source in plan.sources %}<section class="panel result"><h2>{{ source.name }}</h2>
+{% for group in groups if source.counts[group] %}{% set choosable = group in ('same', 'changed') %}
+<h3>{{ t('media.carry_' ~ group) }} ({{ source.counts[group] }})</h3><p class="muted">{{ t('media.carry_' ~ group ~ '_note') }}</p>
+<div class="research-scroll"><table class="research-table carry-table"><thead><tr>{% if choosable %}<th class="album-choice" aria-label="{{ t('media.carry_choose') }}"></th>{% endif %}<th>{{ t('media.carry_track') }}</th><th>{{ t('media.carry_before') }}</th>{% if choosable %}<th>{{ t('media.carry_after') }}</th>{% endif %}<th>{{ t('media.confirmation') }}</th></tr></thead><tbody>
+{% for i in source['items'] if i.group == group %}<tr>{% if choosable %}<td class="album-choice"><input type="checkbox" name="link" value="{{ i.link_id }}" aria-label="{{ t('media.carry_choose') }}: {{ i.track_title }}"{% if group == 'same' %} checked{% endif %}></td>{% endif %}<td><a href="{{ url_for('web.media_track', track_id=i.track_id) }}">{{ i.track_title }}</a><small>{{ i.edition_title or t('media.unassigned') }}</small><small>{{ t('media.carry_sources', count=i.media_count) }}</small></td><td>{{ told(i.evidence) }}</td>{% if choosable %}<td>{{ told(i.recording) }}</td>{% endif %}<td>{{ t('media.' ~ i.confirmation) }}{% if group == 'changed' and i.confirmation == 'confirmed' %} → {{ t('media.needs_review') }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endfor %}</section>{% endfor %}
+{% if plan.sources|selectattr('counts.same')|list or plan.sources|selectattr('counts.changed')|list %}<section class="panel result"><p>{{ t('media.carry_effect') }}</p><button class="media-primary" type="submit">{{ t('media.carry_submit') }}</button></section>{% endif %}
+</form>{% endif %}
+{% endblock %}
