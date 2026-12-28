@@ -58,6 +58,16 @@ def full_backup_section():
                 free=None if summary['free'] is None else _mebibytes(summary['free']))
 
 
+def backups_view():
+    from .album_library_views import management_section
+    paths = current_app.config['APP_PATHS']
+    backup_root, backups, backup_error = backup_listing(db())
+    return render_template('source_backups.html', full_backup=full_backup_section(), backup_root=backup_root,
+                           backups=backups, backup_error=backup_error, album_library=management_section(),
+                           library_root=paths.library_root, html_root=paths.html_root,
+                           database_path=Path(db()).resolve(), csrf=csrf_token())
+
+
 def full_backup_view():
     require_csrf()
     try:

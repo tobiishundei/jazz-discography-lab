@@ -211,7 +211,7 @@ def album_register():
         return _refused(exc, 400 if exc.code == "invalid" else 409)
     previews.discard(owner)
     flash(t("album.registered." + result["status"]))
-    return redirect(url_for("web.sources_view") + "#album-sources", 303)
+    return redirect(url_for("web.album_sources_view"), 303)
 
 
 def album_manage():
@@ -245,7 +245,7 @@ def album_manage():
         current_app.logger.exception("Album library operation failed")
         return message(t("album.library_error.failed"), 409)
     flash(text)
-    return redirect(url_for("web.sources_view") + "#album-sources", 303)
+    return redirect(url_for("web.backups_view" if action == "backup" else "web.album_sources_view"), 303)
 
 
 def _active_albums(store, source_id):
@@ -279,8 +279,12 @@ def album_delete():
     return render_template("album_delete.html", source=source, csrf=csrf_token(), backup_root=library().path.parent / "backups")
 
 
+def album_sources_view():
+    return render_template("album_sources.html", album_library=management_section(), csrf=csrf_token())
+
+
 def management_section():
-    """What the source management page shows about album pages."""
+    """What the source management pages show about album pages."""
     store = library()
     sessions = session_sources(_core())
     try:

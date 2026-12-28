@@ -70,13 +70,14 @@ def detail_page(section):
     return detail_view(section)
 
 
-from .management_views import (sources_view, preview_view, register_view, activate_view,
+from .management_views import (sources_view, import_view, preview_view, register_view, activate_view,
                                open_html_folder_view, open_archive_folder_view,
                                progress_view, progress_result_view)
 
 bp.add_url_rule('/sources', view_func=sources_view, methods=['GET'])
 bp.add_url_rule('/sources/open-html-folder', view_func=open_html_folder_view, methods=['POST'])
 bp.add_url_rule('/sources/open-archive-folder', view_func=open_archive_folder_view, methods=['POST'])
+bp.add_url_rule('/sources/import', view_func=import_view, methods=['GET'])
 bp.add_url_rule('/sources/import', view_func=preview_view, methods=['POST'])
 bp.add_url_rule('/sources/register', view_func=register_view, methods=['POST'])
 bp.add_url_rule('/sources/progress/<key>', view_func=progress_view, methods=['GET'])
@@ -88,7 +89,8 @@ bp.add_url_rule("/sources/metadata", view_func=metadata_view, methods=["GET", "P
 
 bp.add_url_rule("/sources/enabled", view_func=enabled_view, methods=["POST"])
 
-from .backup_views import backup_view, delete_view, full_backup_view
+from .backup_views import backup_view, backups_view, delete_view, full_backup_view
+bp.add_url_rule("/sources/backups", view_func=backups_view, methods=["GET"])
 bp.add_url_rule("/sources/backup", view_func=backup_view, methods=["POST"])
 bp.add_url_rule("/sources/backup/all", view_func=full_backup_view, methods=["POST"])
 bp.add_url_rule("/sources/delete", view_func=delete_view, methods=["POST"])
@@ -128,6 +130,8 @@ from .album_views import album_analyze, album_preview, album_preview_detail
 bp.add_url_rule('/albums/analyze', view_func=album_analyze, methods=['GET', 'POST'])
 bp.add_url_rule('/albums/preview', view_func=album_preview, methods=['GET'])
 bp.add_url_rule('/albums/preview/<int:position>', view_func=album_preview_detail, methods=['GET'])
+from .album_library_views import album_sources_view
+bp.add_url_rule('/sources/albums', view_func=album_sources_view, methods=['GET'])
 from .album_library_views import album_search, album_detail, album_export, album_register, album_manage, album_delete
 bp.add_url_rule('/albums', view_func=album_search, methods=['GET'])
 bp.add_url_rule('/albums/detail', view_func=album_detail, methods=['GET'])

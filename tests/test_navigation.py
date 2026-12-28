@@ -139,21 +139,39 @@ class ReturnLinkTests(unittest.TestCase):
                                  translate(lang, "media.example_" + name))
             self.assertFalse(edition.select_one("[name=title]").has_attr("placeholder"))
 
-    def test_sources_page_lists_registered_sources_first(self):
-        page = self.page("/sources")
-        order = [e.get("id") for e in page.select("#source-rows, #source-import")]
-        self.assertEqual(order, ["source-rows", "source-import"])
-        self.assertEqual(page.select_one(".media-primary-link")["href"], "#import-source")
-        with patch("jdl.web.management_views.render_template",
-                   side_effect=lambda name, **data: self.render(name, **(data | {"rows": []}))):
+    def test_source_management_has_one_purpose_per_page(self):
+        tabs = ["/sources", "/sources/albums", "/sources/backups"]
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            for path in tabs:
+                with self.subTest(lang=lang, path=path):
+                    page = self.page(path)
+                    links = page.select(".dictionary-tabs a")
+                    self.assertEqual([a["href"] for a in links], tabs)
+                    self.assertEqual([a["href"] for a in links if a.get("aria-current") == "page"], [path])
+                    # One filled button names the main action of the page.
+                    self.assertEqual(len(page.select("main .media-primary-link, main .media-primary, main .session-submit")), 1)
+                    self.assertFalse(page.select("#source-import, main details details[open]"))
             page = self.page("/sources")
-        order = [e.get("id") for e in page.select("#source-rows, #source-import")]
-        self.assertEqual(order, ["source-import", "source-rows"])
+            self.assertTrue(page.select_one("#source-rows"))
+            self.assertEqual(page.select_one(".media-primary-link")["href"], "/sources/import")
+            self.assertEqual(self.page("/sources/albums").select_one(".media-primary-link")["href"], "/albums/analyze")
+            backups = self.page("/sources/backups")
+            self.assertEqual({f["action"] for f in backups.select("main form")}, {"/sources/backup/all", "/sources/backup"})
+            self.assertTrue(backups.select_one("#copy-backup-path"))
 
-    @staticmethod
-    def render(name, **data):
-        from flask import render_template
-        return render_template(name, **data)
+    def test_reanalysis_opens_the_form_for_that_source(self):
+        source = self.ref["source_id"]
+        link = next(a["href"] for a in self.page("/sources").select(".source-detail-panel a") if "/sources/import" in a["href"])
+        self.assertEqual(link, "/sources/import?source=" + source)
+        page = self.page("/sources/import?source=" + source)
+        self.assertEqual([r["value"] for r in page.select("[name=mode][checked]")], ["update"])
+        self.assertEqual([o["value"] for o in page.select("#source-choice [selected]")], ["registered:" + source])
+        self.assertEqual(page.select_one(".back-nav a")["href"], "/sources")
+        page = self.page("/sources/import")
+        self.assertEqual([r["value"] for r in page.select("[name=mode][checked]")], ["new"])
+        self.assertFalse(page.select("#source-choice [selected], .source-flow-panel[open]"))
+        self.assertEqual(self.client.get("/sources/import?source=unknown", base_url=self.BASE).status_code, 404)
 
 
 class BlockFixtureTests(unittest.TestCase):

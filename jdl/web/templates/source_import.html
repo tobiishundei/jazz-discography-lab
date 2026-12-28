@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('management.html_import') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
+<script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
+<p class="back-nav"><a href="{{ url_for('web.sources_view') }}">← {{ t('nav.sources') }}</a></p>
+<h1>{{ ui_icon('original') }} {{ t('management.html_import') }}</h1>
+<p class="muted">{{ t('management.manually_save_the_original_source_as_html_in_your_browser_automatic_retrieval_is_not_performed') }}</p>
+<details class="panel source-flow-panel"{% if not rows %} open{% endif %}><summary>{{ t('management.flow_title') }}</summary>{{ source_flow() }}<p class="muted">{{ t('management.flow_note') }}</p></details>
+<section class="panel research-section">
+<form id="source-import" class="search-form" method="post" action="/sources/import" enctype="multipart/form-data" data-progress="analysis" data-busy="{{ t('management.analyzing_source') }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<fieldset><legend>{{ t('management.registration_method') }}</legend><label><input type="radio" name="mode" value="new"{% if not chosen %} checked{% endif %}> {{ t('management.register_a_new_source') }}</label>　<label><input type="radio" name="mode" value="update"{% if chosen %} checked{% endif %}> {{ t('management.update_an_existing_source') }}</label></fieldset>
+<div class="search-grid"><label id="update-fields" hidden>{{ t('management.source_to_update') }}<select id="source-choice" name="source" disabled><option value="">{{ t('management.please_select') }}</option>{% for row in rows %}<option value="registered:{{ row.source_document_id }}"{% if row.source_document_id == chosen %} selected{% endif %}>{{ row.name }}</option>{% endfor %}</select></label></div>
+<section class="html-import-group">
+<section class="html-location" aria-labelledby="html-location-heading">
+<h3 id="html-location-heading">{{ ui_icon('folder-open') }} {{ t('management.html_storage_heading') }}</h3>
+<p><code id="library-html-path">{{ html_root }}</code></p>
+<div class="source-actions"><button type="button" id="open-html-folder" data-url="{{ url_for('web.open_html_folder_view') }}" data-status="library-copy-status" data-csrf="{{ csrf }}" hidden>{{ ui_icon('folder-open') }} {{ t('management.open_html_folder') }}</button><button type="button" id="copy-library-path">{{ t('management.copy_path') }}</button></div>
+<p class="muted">{{ t('management.html_files_can_also_be_imported_from_other_locations') }}</p>
+<p id="library-copy-status" class="folder-feedback" role="status" aria-live="polite"></p>
+</section>
+<div id="html-drop-zone" class="html-drop-zone">
+<p id="html-drop-hint" hidden>{{ ui_icon('file-up') }} {{ t('management.html_drop_hint') }}</p>
+<label for="source-html">{{ t('management.html_file') }}</label>
+<span class="localized-file"><input id="source-html" type="file" name="html" accept=".html,.htm" required aria-describedby="html-file-rules html-file-status"><span class="localized-file-display" hidden aria-hidden="true"><span class="localized-file-button">{{ t('management.choose_file') }}</span><span data-file-name>{{ t('management.no_file') }}</span></span></span>
+<p class="muted" id="html-file-rules">{{ t('management.html_file_rules') }}</p>
+<button type="button" id="clear-html" hidden>{{ t('management.clear_html_selection') }}</button>
+<p id="html-file-status" role="status" aria-live="polite"></p>
+</div>
+</section>
+<input type="hidden" name="source" value="new" id="new-source">
+<div id="new-fields"><div class="search-grid"><label>{{ t('management.source_type') }}<select name="subject_type"><option value="artist">{{ t('management.artist') }}</option><option value="label">{{ t('management.label') }}</option></select></label><label>{{ t('management.source_name') }}<input name="name" maxlength="300" required placeholder="{{ t('management.e_g_art_blakey_discography') }}"><small>{{ t('management.name_shown_in_the_registered_sources_list') }}</small></label><label><span id="subject-label">{{ t('management.artist_name') }}</span><input name="subject_name" maxlength="300" required placeholder="{{ t('management.e_g_art_blakey') }}"><small>{{ t('management.used_in_search_results_and_detail_headings') }}</small></label><label>{{ t('management.source_url') }}<input name="source_url" type="url" required placeholder="https://www.jazzdisco.org/..."><small>{{ t('management.url_of_the_page_saved_as_html') }}</small></label></div>
+<p id="html-hint" class="muted" aria-live="polite"></p><button type="button" id="use-title" hidden>{{ t('management.use_html_title_as_source_name') }}</button>
+<details><summary>{{ t('management.advanced_settings_source_key_subject_key') }}</summary><p class="muted">{{ t('management.if_blank_keys_are_generated_from_names_use_lowercase_ascii_letters_digits_and_hyphens') }}</p><div class="search-grid"><label>{{ t('management.source_key') }}<input name="document_key" maxlength="100" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="art-blakey-discography"></label><label>{{ t('management.subject_key') }}<input name="subject_key" maxlength="100" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="art-blakey"></label></div></details></div>
+<p class="muted">{{ t('management.parsing_quality_for_new_sources_is_not_guaranteed_updates_retain_existing_source_information') }}</p><button class="session-submit">{{ ui_icon('analysis') }} {{ t('management.analyze_and_review') }}</button><p class="muted">{{ t('management.analyze_next_note') }}</p>{% include 'management_busy.html' %}</form>
+</section>
+{% endblock %}

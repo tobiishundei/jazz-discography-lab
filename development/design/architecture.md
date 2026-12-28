@@ -112,7 +112,7 @@ JDLの現行実装と、今後の変更で維持する設計上の契約を説�
 
 `jdl/web/app.py` のFlaskアプリはIPv4ループバックを前提とし、`127.0.0.1` のHost制限、CSRF、セッションCookieのHttpOnly・SameSite Strict、CSP、no-storeなどの保護を維持する。遠隔利用・マルチユーザー向け公開サーバーとして設計していない。外部CDNや解析時の外部送信を前提としない。
 
-主要画面はホーム `/`、セッション `/sessions`、録音 `/recordings`、人物 `/personnel`、研究上の注意 `/reviews`、アルバム `/albums`、資料管理 `/sources`、辞書管理 `/dictionaries/roles`（`/dictionaries/modifiers`、`/dictionaries/modifiers/person` を含む）。詳細URL、検索パラメーター、内部IDは表示用語だけで変更しない。実行時の画面文言・書式変数は `jdl/web/locales/ja.json` と `en.json` が正本である。
+主要画面はホーム `/`、セッション `/sessions`、録音 `/recordings`、人物 `/personnel`、研究上の注意 `/reviews`、アルバム `/albums`、資料管理 `/sources`（取り込み `/sources/import`、アルバム資料 `/sources/albums`、バックアップ `/sources/backups` を含む）、辞書管理 `/dictionaries/roles`（`/dictionaries/modifiers`、`/dictionaries/modifiers/person` を含む）。詳細URL、検索パラメーター、内部IDは表示用語だけで変更しない。実行時の画面文言・書式変数は `jdl/web/locales/ja.json` と `en.json` が正本である。
 
 | 表示用語 | 意味・区別 |
 | --- | --- |

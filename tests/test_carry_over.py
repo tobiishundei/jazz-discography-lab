@@ -296,7 +296,7 @@ class HomeTests(EditionCase):
             home = self.soup("/")
             links = {a["href"]: a.strong.get_text() for a in home.select(".home-map a")}
             self.assertEqual(links, {
-                "/sources": "1", "/sources#album-sources": "1", "/sessions?page=1": "2", "/recordings?page=1": "5",
+                "/sources": "1", "/sources/albums": "1", "/sessions?page=1": "2", "/recordings?page=1": "5",
                 "/personnel?page=1": links["/personnel?page=1"], "/albums": "2", "/media/gallery": "1", "/media": "1"})
             headings = [h.get_text(strip=True) for h in home.select("main h2")]
             for key in ("nav.group_sessions", "nav.group_albums", "nav.group_manage"):
@@ -304,7 +304,7 @@ class HomeTests(EditionCase):
             # Every menu entry except the home page itself has a card.
             cards = {a["href"] for a in home.select(".home-search-grid a")}
             self.assertEqual(cards, {a["href"] for a in home.select("nav a")} - {"/", "/shutdown"})
-        self.assertIsNotNone(self.soup("/sources").select_one("#album-sources"))
+        self.assertIsNotNone(self.soup("/sources/albums").select_one("#album-sources"))
 
     def test_the_home_page_survives_unreadable_libraries(self):
         self.media.path.parent.mkdir()

@@ -433,7 +433,7 @@ class AlbumLibraryPageTests(LibraryCase):
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
             self.assertIn(translate(lang, "album.none_registered"), self.soup("/albums").get_text())
-            self.soup("/sources")
+            self.soup("/sources/albums")
         token = self.analyze(session_source=self.session_id)
         self.assertFalse(self.store.exists())
         data = dict(token=token, mode="new", name="Sample Catalog", artist="Alan Example", source_url=URL,
@@ -442,12 +442,15 @@ class AlbumLibraryPageTests(LibraryCase):
         self.assertFalse(self.store.exists())  # The original could not be kept, so nothing was registered.
         (self.root / "html").mkdir()
         response = self.send("/albums/register", **data)
-        self.assertEqual((response.status_code, response.location), (303, "/sources#album-sources"))
+        self.assertEqual((response.status_code, response.location), (303, "/sources/albums"))
         self.assertEqual([p.read_bytes() for p in (self.root / "html/archive").glob("*.html")], [SAMPLE])
         self.assertEqual(self.send("/albums/register", token=token, mode="new").status_code, 409)
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
-            self.assertIn("Sample Catalog", self.soup("/sources").select_one("#album-sources").get_text())
+            row = self.soup("/sources/albums").select_one("#album-sources #source-rows tr[data-name]")
+            self.assertEqual((row["data-name"], row["data-kind"], row["data-enabled"]), ("Sample Catalog", "artist", "1"))
+            self.assertEqual([td.get_text(strip=True) for td in row.select("td")][:2],
+                             ["Sample Catalog", translate(lang, "management.artist")])
             results = self.soup("/albums?number=PRCD&direction=desc")
             self.assertEqual(results.select_one("nav a[aria-current]")["href"], "/albums")
             detail = self.soup(results.select_one("tbody a")["href"])
@@ -499,7 +502,7 @@ class AlbumLibraryPageTests(LibraryCase):
         response = self.send("/albums/manage", action="check", source="1", revision="1", session_source=self.session_id)
         self.assertEqual(response.status_code, 303)
         self.assertEqual(self.store.sources()[0]["active"]["checks"][0]["links"], 5)
-        self.soup("/sources")
+        self.soup("/sources/albums")
 
     def test_choosing_both_the_registered_source_and_a_file(self):
         def shown(raw, chosen):
@@ -527,8 +530,9 @@ class AlbumLibraryPageTests(LibraryCase):
         self.soup("/albums/delete?source=1", 409)
         self.assertEqual(self.send("/albums/manage", action="disable", source="1", revision="2").status_code, 303)
         self.soup("/albums/detail?analysis=2&anchor=first", 409)
-        self.assertEqual(self.send("/albums/manage", action="backup").status_code, 303)
-        self.assertIn("manual-", self.soup("/sources").select_one("#album-sources").get_text())
+        response = self.send("/albums/manage", action="backup")
+        self.assertEqual((response.status_code, response.location), (303, "/sources/backups"))
+        self.assertIn("manual-", self.soup("/sources/backups").select_one("main").get_text())
         page = self.soup("/albums/delete?source=1")
         data = {i["name"]: i.get("value", "") for i in page.select("main form input") if i["name"] != "typed_name"}
         self.assertEqual(self.send("/albums/manage", **(data | {"acknowledged": ""}), typed_name="Sample Catalog").status_code, 400)
@@ -557,6 +561,8 @@ class AlbumLibraryPageTests(LibraryCase):
         recording = self.soup("/recordings?title=First").select_one("tbody a[href*='/recordings/detail']")["href"]
         self.store.path.write_bytes(b"damaged")
         self.soup("/sources")
+        for path in ("/sources/albums", "/sources/backups"):
+            self.assertIsNotNone(self.soup(path).select_one("main [role=alert]"))
         self.assertIsNotNone(self.soup(recording).select_one("#recording-albums [role=alert]"))
         self.soup("/albums?title=x", 409)
         self.assertEqual(self.store.path.read_bytes(), b"damaged")

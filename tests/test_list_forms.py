@@ -50,7 +50,8 @@ class ListFormTests(unittest.TestCase):
                 ("/media/edition/1", {"origin": "library?q=S"}, "/media"),
                 ("/media/track/1", {"origin": "gallery?q=S"}, "/media/gallery"),
                 ("/albums", {}, "/albums"), ("/albums/analyze", {}, "/sources"),
-                ("/sources", {}, "/sources"), ("/dictionaries/modifiers", {}, "/dictionaries/roles")):
+                ("/sources", {}, "/sources"), ("/sources/import", {}, "/sources"),
+                ("/sources/albums", {}, "/sources"), ("/sources/backups", {}, "/sources"), ("/dictionaries/modifiers", {}, "/dictionaries/roles")):
             with self.subTest(path=path, args=args):
                 current = self.page(path, **args).select("nav [aria-current]")
                 self.assertEqual([a["href"] for a in current], [expected])
@@ -74,10 +75,14 @@ class ListFormTests(unittest.TestCase):
                         order = page.select(".results-heading .list-order select")
                         self.assertEqual(len(order), 3)
                         self.assertEqual({s["form"] for s in order}, {"list-form"})
-            page = self.page("/sources")
-            self.assertTrue(page.select_one(".search-form #source-filter"))
-            self.assertTrue(page.select_one(".search-form #source-reset"))
-            self.assertTrue(page.select_one(".results-heading #source-sort"))
+            for path in ("/sources", "/sources/albums"):
+                with self.subTest(lang=lang, path=path):
+                    page = self.page(path)
+                    for field in ("source-filter", "kind-filter", "state-filter", "source-reset"):
+                        self.assertTrue(page.select_one(f".search-form #{field}"))
+                    self.assertTrue(page.select_one(".results-heading #source-sort"))
+                    self.assertTrue(page.select_one("#source-rows"))
+                    self.assertEqual(len(page.select("#source-empty")), 1)
 
     def test_more_filters_open_only_while_in_use(self):
         source = self.ref["source_id"]

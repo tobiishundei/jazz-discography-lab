@@ -11,6 +11,6 @@
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="source" value="{{ source.album_source_id }}"><input type="hidden" name="revision" value="{{ source.revision }}">
 <label>{{ t('management.enter_the_exact_source_name_to_confirm') }}<input name="typed_name" data-exact-name="{{ source.name }}" required autocomplete="off" placeholder="{{ source.name }}"></label>
 <p><label><input type="checkbox" name="acknowledged" value="1" required> {{ t('management.i_have_reviewed_the_deletion_target_and_the_consequences_of_this_operation') }}</label></p>
-<button type="submit" class="destructive-action">{{ ui_icon('delete') }} {{ t('management.permanently_delete') }}</button> <a href="{{ url_for('web.sources_view') }}#album-sources">{{ t('management.cancel') }}</a>
+<button type="submit" class="destructive-action">{{ ui_icon('delete') }} {{ t('management.permanently_delete') }}</button> <a href="{{ url_for('web.album_sources_view') }}">{{ t('management.cancel') }}</a>
 {% include 'management_busy.html' %}</form></section>
 {% endblock %}

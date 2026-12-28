@@ -17,7 +17,7 @@
 <div class="home-map-grid">
 <div class="home-map-column"><h3>{{ t("home.map_saved") }}</h3><small>{{ t("home.map_saved_note") }}</small>
 <div class="home-map-box">{{ map_link(url_for('web.sources_view'), 'original', t("home.map_discography"), overview.enabled) }}</div>
-<div class="home-map-box">{{ map_link(url_for('web.sources_view', _anchor='album-sources'), 'original', t("home.map_album_page"), library.album_sources) }}</div></div>
+<div class="home-map-box">{{ map_link(url_for('web.album_sources_view'), 'original', t("home.map_album_page"), library.album_sources) }}</div></div>
 <div class="home-map-column"><h3>{{ t("home.map_stated") }}</h3><small>{{ t("home.map_stated_note") }}</small>
 <div class="home-map-box">{% for label,count,section,icon in [(t("nav.sessions"),overview.sessions,'sessions','session'),(t("nav.recordings"),overview.recordings,'recordings','recording'),(t("home.names"),overview.personnel,'personnel','person')] %}{{ map_link(url_for('web.pending',section=section,page=1), icon, label, count, t("research.heading_count") if section == 'sessions') }}{% endfor %}</div>
 <div class="home-map-box">{{ map_link(url_for('web.album_search'), 'album', t("nav.albums"), library.albums) }}</div></div>

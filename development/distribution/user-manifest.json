@@ -960,6 +960,18 @@
       "category": "resource"
     },
     {
+      "path": "jdl/web/templates/source_backups.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/source_import.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/source_tabs.html",
+      "category": "resource"
+    },
+    {
       "path": "jdl/web/templates/sources.html",
       "category": "resource"
     },

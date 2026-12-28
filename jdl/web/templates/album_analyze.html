@@ -6,7 +6,7 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
 <script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
-<p class="back-nav"><a href="{{ url_for('web.sources_view') }}">← {{ t('nav.sources') }}</a></p>
+<p class="back-nav"><a href="{{ url_for('web.album_sources_view') }}">← {{ t('nav.sources') }}</a></p>
 <h1>{{ ui_icon('album') }} {{ t('album.analyze_title') }}</h1>
 <p class="muted">{{ t('album.analyze_intro') }}</p>
 {% if error %}<p class="panel" role="alert"><strong>{{ error }}</strong><br>{{ t('album.choose_again') }}</p>{% endif %}

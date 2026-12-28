@@ -1,7 +1,7 @@
 .management-table th:nth-child(3),.management-table th:nth-child(4),.management-table td:nth-child(3),.management-table td:nth-child(4){text-align:right;white-space:nowrap}.management-table td:last-child{min-width:100px}.management-table td:last-child:has(details[open]){min-width:300px}.management-busy{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:6px}.management-spinner{width:32px;height:32px;flex-shrink:0;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:management-spin 1s linear infinite}@keyframes management-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.management-spinner{animation:none}}button:disabled{opacity:.6;cursor:wait}
 
 /* Local source-management layout (compatible with the existing CSP). */
-.final-management-table {table-layout:fixed; min-width:900px}
+.final-management-table {table-layout:fixed; min-width:680px}
 .final-management-table th:not(:first-child), .final-management-table tr[data-name] td:not(:first-child) {white-space:nowrap}
 .final-management-table tr[data-name] td:first-child {overflow-wrap:anywhere}
 .final-management-table .source-detail-row[hidden] {display:none!important}
@@ -11,16 +11,17 @@
 .source-actions form {margin:0}
 .source-delete-area {border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
 .source-delete-button {border-color:#b65c5c;color:var(--text)}
-.final-management-table col:nth-child(1){width:34%}
-.final-management-table col:nth-child(2){width:12%}
+.final-management-table col:nth-child(1){width:24%}
+.final-management-table col:nth-child(2){width:15%}
 .final-management-table col:nth-child(3){width:11%}
 .final-management-table col:nth-child(4){width:11%}
-.final-management-table col:nth-child(5){width:13%}
-.final-management-table col:nth-child(6){width:9%}
-.final-management-table col:nth-child(7){width:10%}
+.final-management-table col:nth-child(5){width:14%}
+.final-management-table col:nth-child(6){width:10%}
+.final-management-table col:nth-child(7){width:15%}
 
 .final-management-table th:not(:first-child){white-space:normal;overflow-wrap:anywhere}
 .final-management-table tr[data-name] td:nth-child(5){white-space:normal}
+.album-source-table tr[data-name] td:nth-child(4){white-space:normal}
 .final-management-table .source-detail-row td{white-space:normal}
 
 /* HTML import assistance; native file selection remains available without JS. */
@@ -53,3 +54,27 @@
 .management-progress-stages li{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;padding:.35rem 0;border-bottom:1px solid var(--line)}
 .management-progress-stages li[data-state="running"]{font-weight:bold}
 .management-progress-stages li[data-state="pending"],.management-progress-stages li[data-state="skipped"]{opacity:.75}
+
+
+/* Source management tabs: the same filter, table and action styles on every tab. */
+.source-filter {display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;padding:12px 16px}
+.source-filter>.search-grid {flex:1 1 min(100%,430px);margin:0;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.source-filter>.search-actions {margin:0}
+/* The last three columns line up with the session list. */
+.album-source-table col:nth-child(1){width:35%}
+.album-source-table col:nth-child(2){width:15%}
+.album-source-table col:nth-child(3){width:11%}
+.album-source-table col:nth-child(4){width:14%}
+.album-source-table col:nth-child(5){width:10%}
+.album-source-table col:nth-child(6){width:15%}
+.source-detail-panel h3 {font-size:16px;margin-top:14px}
+.source-detail-panel details {margin:10px 0}
+.button-link {display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:6px;text-decoration:none}
+.media-primary {gap:6px}
+.html-import-group {margin-bottom:14px}
+.search-form>.session-submit {margin:6px 0 10px}
+.backup-page .research-scroll {margin:10px 0 14px}
+.backup-page form {margin:14px 0}
+.backup-page h3 {margin-top:20px}
+.backup-page details>:nth-child(2) {margin-top:12px}
+.final-management-table .source-detail-row .numeric {text-align:right}

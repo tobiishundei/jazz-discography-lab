@@ -216,8 +216,8 @@ class FullBackupPageTests(FullBackupCase):
 
     def test_page_shows_contents_and_creates_a_backup(self):
         self.fill()
-        page = self.client.get("/sources", base_url=self.BASE).get_data(as_text=True)
-        section = page.split('id="full-backup"')[1].split("</details>")[0]
+        page = self.client.get("/sources/backups", base_url=self.BASE).get_data(as_text=True)
+        section = page.split('id="full-backup"')[1].split("</section>")[0]
         for part in full_backup.PARTS:
             self.assertIn(translate("en", "management.full_backup_part_" + part), section)
         self.assertNotIn(translate("en", "management.full_backup_state_absent") + "</td>", section)
@@ -225,7 +225,8 @@ class FullBackupPageTests(FullBackupCase):
         self.assertEqual(response.status_code, 200)
         saved, = self.paths.backup_root.glob("*.zip")
         self.assertIn(saved.name, response.get_data(as_text=True))
-        page = self.client.get("/sources", base_url=self.BASE).get_data(as_text=True)
+        self.assertIn('href="/sources/backups"', response.get_data(as_text=True))
+        page = self.client.get("/sources/backups", base_url=self.BASE).get_data(as_text=True)
         self.assertEqual(page.count(saved.name), 1)
 
     def test_request_needs_the_form_token(self):

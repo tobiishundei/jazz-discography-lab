@@ -66,14 +66,31 @@ def sources_view():
         apply_display(db(), row)
         row['url'] = safe_url(row['source_url'])
     rows.sort(key=lambda row: (row['name'].casefold(), row['source_document_id']))
-    from .backup_views import backup_listing, full_backup_section
-    backup_root, backups, backup_error = backup_listing(db())
-    from .album_library_views import management_section
-    return render_template('sources.html', album_library=management_section(), full_backup=full_backup_section(), backup_root=backup_root, backups=backups, backup_error=backup_error, rows=rows, csrf=csrf_token(), library_root=current_app.config['APP_PATHS'].library_root, html_root=current_app.config['APP_PATHS'].html_root, database_path=Path(db()).resolve())
+    return render_template('sources.html', rows=rows, csrf=csrf_token())
+
+
+def import_view():
+    """The form for choosing saved HTML, optionally for one registered source."""
+    from .metadata_views import display_sources
+    rows = sorted(display_sources(db()), key=lambda row: (row['name'].casefold(), row['source_document_id']))
+    chosen = request.args.get('source')
+    if chosen is not None and all(row['source_document_id'] != chosen for row in rows):
+        abort(404)
+    return render_template('source_import.html', rows=rows, chosen=chosen, csrf=csrf_token(),
+                           html_root=current_app.config['APP_PATHS'].html_root)
+
+
+def _return_page():
+    """The source management tab an operation was started from."""
+    if request.path.startswith('/sources/backup'):
+        return url_for('web.backups_view')
+    if request.path.startswith('/albums/'):
+        return url_for('web.album_sources_view')
+    return url_for('web.sources_view')
 
 
 def message(text, status=200, code=None):
-    return _operation_result('management_result.html', status, message=text, code=code)
+    return _operation_result('management_result.html', status, message=text, code=code, back=_return_page())
 
 
 def slug(value):
