@@ -1,4 +1,5 @@
 """Return links, optional table columns, note links and page order."""
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -33,6 +34,16 @@ class ReturnLinkTests(unittest.TestCase):
 
     def back(self, page):
         return page.select_one(".back-nav a")
+
+    def test_every_page_shows_the_application_icon(self):
+        for path in ("/", "/sources", "/media"):
+            icon = self.page(path).select_one('link[rel="icon"]')
+            self.assertEqual((icon["href"], icon["type"]), ("/static/icon.svg", "image/svg+xml"), path)
+        response = self.get("/static/icon.svg")
+        self.addCleanup(response.close)
+        self.assertEqual((response.status_code, response.mimetype), (200, "image/svg+xml"))
+        launcher = Path(__file__).resolve().parents[1] / "launcher/jazz-discography-lab.svg"
+        self.assertEqual(response.data, launcher.read_bytes())  # The same picture as in the application list.
 
     def test_conditions_survive_a_chain_of_detail_pages(self):
         for lang in ("ja", "en"):

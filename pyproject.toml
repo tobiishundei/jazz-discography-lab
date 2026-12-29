@@ -23,6 +23,6 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "common_json" = ["schemas/*.json"]
-"jdl.web" = ["locales/*.json", "templates/*.html", "static/css/*.css", "static/js/*.js"]
+"jdl.web" = ["locales/*.json", "templates/*.html", "static/*.svg", "static/css/*.css", "static/js/*.js"]
 "jdl.storage" = ["*.sql"]
 "jdl.media_research" = ["*.sql"]

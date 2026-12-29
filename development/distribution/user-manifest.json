@@ -780,6 +780,10 @@
       "category": "resource"
     },
     {
+      "path": "jdl/web/static/icon.svg",
+      "category": "resource"
+    },
+    {
       "path": "jdl/web/static/js/app.js",
       "category": "resource"
     },

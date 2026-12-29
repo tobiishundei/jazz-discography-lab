@@ -194,6 +194,7 @@ ALLOWED = frozenset([
     'jdl/web/search_views.py',
     'jdl/web/static/css/app.css',
     'jdl/web/static/css/management.css',
+    'jdl/web/static/icon.svg',
     'jdl/web/static/js/app.js',
     'jdl/web/static/js/management.js',
     'jdl/web/templates/album_body.html',

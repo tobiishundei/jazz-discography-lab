@@ -60,6 +60,7 @@ def safe_name(name):
                or (p.parts[:3] == ('jdl', 'web', 'templates') and p.suffix == '.html')
                or (p.parts[:4] == ('jdl', 'web', 'static', 'css') and p.suffix == '.css')
                or (p.parts[:4] == ('jdl', 'web', 'static', 'js') and p.suffix == '.js')
+               or name == 'jdl/web/static/icon.svg'
                or (p.parts[0] == 'docs' and p.suffix == '.md'))
     if not allowed:
         raise ValueError(f'Unapproved file type or location: {name}')

@@ -2136,6 +2136,7 @@ class Stage102LifecycleTests(unittest.TestCase):
             base = 'http://127.0.0.1'
             client.set_cookie('jdl_language', 'ja', domain='127.0.0.1')
             with client.get('/shutdown', base_url=base, buffered=True) as page:
+                self.assertIn('<link rel="icon" type="image/svg+xml" href="/static/icon.svg">', page.get_data(as_text=True))
                 self.assertEqual(page.status_code, 200)
                 token = BeautifulSoup(page.data, 'html.parser').select_one('[name=csrf]')['value']
                 self.assertIn('JDLを終了', page.get_data(as_text=True))
