@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'media_forms.html' import tabs,cover,hidden,edition_fields,track_fields,artwork_section,destructive,track_option,open_button with context %}
+{% from 'media_forms.html' import cover,hidden,origin_field,edition_fields,track_fields,artwork_section,destructive,track_option,open_button with context %}
 {% block title %}{{ edition.title }} · jazz-discography-lab{% endblock %}
 {% block content %}
 <p class="back-nav">{{ back_nav(url_for('web.media_gallery'), t('media.back_gallery')) }}</p>
@@ -9,7 +9,7 @@
 <span class="media-compact-number" title="{{ t('media.disc_number') }} - {{ t('media.track_number') }}">{% if tr.disc_side or tr.disc_number or tr.track_number %}{{ tr.disc_side or tr.disc_number or '—' }}-{{ tr.track_number or '—' }}{% else %}—{% endif %}</span>
 <span class="media-compact-title"><a href="{{ url_for('web.media_track',track_id=tr.track_id) }}"><strong>{{ tr.title }}</strong></a>{% if 'needs_review' in states %} <span class="media-tag">{{ t('media.needs_review') }}</span>{% endif %}</span>
 <span class="media-compact-actions">{% for m in tr.sources %}{% if m.openable %}{{ open_button(m,csrf,'edition') }}{% else %}<span class="muted media-path">{{ t('media.kind_'~m.kind) }}: {{ m.locator }}</span>{% endif %}{% else %}<span class="muted">{{ t('media.no_sources') }}</span>{% endfor %}<a class="media-row-action" href="{{ url_for('web.media_track',track_id=tr.track_id,_anchor='add-source') }}">{{ t('media.add_source_short') }}</a></span>
-</li>{% else %}<li class="muted">{{ t('media.no_tracks') }}</li>{% endfor %}</ul><details><summary>{{ t('media.add_track') }}</summary><form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('create_track') }}{{ track_fields(fixed=edition.edition_id) }}<button class="media-primary" type="submit">{{ t('media.add_track') }}</button></form></details></section>
+</li>{% else %}<li class="muted">{{ t('media.no_tracks') }}</li>{% endfor %}</ul>{% if tracks %}<details id="bulk-sources"><summary>{{ t('media.bulk_title') }}</summary><form method="post" action="{{ url_for('web.media_bulk_sources',edition_id=edition.edition_id) }}" class="media-bulk"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="step" value="check">{{ origin_field() }}<label>{{ t('media.bulk_paste') }}<textarea name="urls" rows="6" required></textarea></label><p class="muted">{{ t('media.bulk_paste_note') }}</p><button class="media-primary" type="submit">{{ t('media.bulk_check') }}</button></form></details>{% endif %}<details><summary>{{ t('media.add_track') }}</summary><form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('create_track') }}{{ track_fields(fixed=edition.edition_id) }}<button class="media-primary" type="submit">{{ t('media.add_track') }}</button></form></details></section>
 {% if unassigned_tracks %}<section class="panel result">
 <h2>{{ t('media.assign_existing_track') }}</h2><p class="muted">{{ t('media.assignment_note') }}</p>
 <form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('assign_edition') }}<input type="hidden" name="edition_id" value="{{ edition.edition_id }}">

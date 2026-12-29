@@ -1,5 +1,7 @@
 """Media research CRUD. All media locators are inert user-entered strings."""
 from datetime import datetime, timezone
+import hashlib
+import json
 from pathlib import Path
 import unicodedata
 import logging
@@ -77,6 +79,38 @@ def _spotify_track_uri(locator):
     if parsed.scheme != "https" or parsed.netloc.lower() != "open.spotify.com" or not match:
         raise MediaResearchError(error)
     return "spotify:track:" + match.group(1)
+
+
+MAX_BULK_URLS = 300
+
+
+def track_order(track):
+    """The order in which an edition lists its tracks."""
+    return (track["disc_side"] is not None, track["disc_side"] or "", track["disc_number"] or 1,
+            track["track_number"] or 0, track["track_id"])
+
+
+def spotify_track_uris(text):
+    """The tracks of a pasted list in its order, and how many other entries it has."""
+    uris, ignored = [], 0
+    for word in text.split():
+        try:
+            uris.append(_spotify_track_uri(word))
+        except MediaResearchError:
+            ignored += 1
+    return uris, ignored
+
+
+def suggested_numbers(tracks, count):
+    """List positions by track number, or nothing: an unnumbered or different list is never guessed."""
+    places = [(t["disc_side"], t["disc_number"] or 1, t["track_number"]) for t in tracks]
+    if len(tracks) != count or len(set(places)) != len(places) or any(t["track_number"] is None for t in tracks):
+        return {}
+    return {t["track_id"]: n for n, t in enumerate(sorted(tracks, key=track_order), 1)}
+
+
+class ChangedEditionError(MediaResearchError):
+    """The tracks or sources changed after the confirmation page was shown."""
 
 
 _EDITABLE = {
@@ -192,6 +226,39 @@ class MediaRepository:
     def create_media(self, track_id, kind, locator, *, notes=None):
         return self._create("media_sources", dict(track_id=track_id, kind=kind,
                                                   locator=locator, notes=notes))
+
+    @staticmethod
+    def _edition_sources(db, edition_id):
+        _row(db, "editions", "edition_id", edition_id)
+        tracks = _dicts(db.execute(
+            "SELECT * FROM edition_tracks WHERE edition_id=? ORDER BY track_id", (edition_id,)))
+        sources = _dicts(db.execute(
+            "SELECT m.* FROM media_sources m JOIN edition_tracks t USING (track_id) "
+            "WHERE t.edition_id=? ORDER BY m.media_id", (edition_id,)))
+        state = json.dumps([tracks, sources], sort_keys=True).encode("ascii")
+        return tracks, sources, hashlib.sha256(state).hexdigest()
+
+    def edition_sources(self, edition_id):
+        """The tracks of an edition in order with their sources, and a fingerprint of that state."""
+        with transaction(self.path) as db:
+            tracks, sources, fingerprint = self._edition_sources(db, edition_id)
+        return [dict(t, sources=[m for m in sources if m["track_id"] == t["track_id"]])
+                for t in sorted(tracks, key=track_order)], fingerprint
+
+    def add_spotify_sources(self, edition_id, chosen, fingerprint):
+        """Add {track_id: URI} as a whole to the state that was confirmed. Nothing is replaced."""
+        with transaction(self.path, write=True) as db:
+            tracks, sources, current = self._edition_sources(db, edition_id)
+            if current != fingerprint or set(chosen) - {t["track_id"] for t in tracks}:
+                raise ChangedEditionError("The edition changed; check it again")
+            known = {(m["track_id"], m["kind"], m["locator"]) for m in sources}
+            added = 0
+            for track_id, uri in chosen.items():
+                values = _values("media_sources", dict(track_id=track_id, kind="spotify_uri", locator=uri, notes=None))
+                if (track_id, "spotify_uri", values["locator"]) not in known:
+                    self._insert("media_sources", values, db)
+                    added += 1
+            return added
 
     def _link_recording(self, db, track_id, *, source_document_id, artifact_id,
                         payload_sha256, recording_id, confirmation, evidence=None, notes=None):

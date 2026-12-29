@@ -217,6 +217,7 @@ ALLOWED = frozenset([
     'jdl/web/templates/index_checks.html',
     'jdl/web/templates/management_busy.html',
     'jdl/web/templates/management_result.html',
+    'jdl/web/templates/media_bulk_sources.html',
     'jdl/web/templates/media_carry_over.html',
     'jdl/web/templates/media_edition.html',
     'jdl/web/templates/media_error.html',

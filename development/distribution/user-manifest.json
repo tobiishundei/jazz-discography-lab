@@ -872,6 +872,10 @@
       "category": "resource"
     },
     {
+      "path": "jdl/web/templates/media_bulk_sources.html",
+      "category": "resource"
+    },
+    {
       "path": "jdl/web/templates/media_carry_over.html",
       "category": "resource"
     },

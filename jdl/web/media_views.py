@@ -15,6 +15,8 @@ from jdl.media_research.artwork import MAX_IMAGE_BYTES
 from jdl.media_research.references import capture_recordings
 from jdl.media_research.playback import (OPENABLE_KINDS, MediaOpenError,
     launch_source, playing_track, source_fingerprint, titles_differ)
+from jdl.media_research.repository import (MAX_BULK_URLS, ChangedEditionError, spotify_track_uris,
+    suggested_numbers, track_order)
 from jdl.media_research.gallery import media_snapshot, matched_recordings, project_gallery, identity
 from jdl.paths import validate_local_path
 from jdl.storage import connect_database, StorageError
@@ -312,11 +314,72 @@ def media_edition(edition_id):
             can_cancel=bool(origins) and AlbumOrigins(r).can_cancel(edition_id),
             tracks=sorted((dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
                            for x in summaries if x["edition_id"]==edition_id),
-                          key=lambda x: (x["disc_side"] is not None, x["disc_side"] or "",
-                              x["disc_number"] or 1,x["track_number"] or 0,x["track_id"])),
+                          key=track_order),
             unassigned_tracks=[x for x in summaries if x["edition_id"] is None],
             artworks=sorted((x for x in data["artworks"] if x["edition_id"]==edition_id),
                             key=lambda x: (-x["is_primary"],x["artwork_id"])), all_editions=data["editions"])
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def _bulk_numbers(tracks, count):
+    """The entered list positions, as text for showing again, and the problem with them if any."""
+    entered = {tr["track_id"]: request.form.get(f"track_{tr['track_id']}", "").strip()[:20] for tr in tracks}
+    given = [value for value in entered.values() if value]
+    if not given:
+        return entered, t("media.bulk_none")
+    if any(re.fullmatch(r"[1-9][0-9]{0,3}", value) is None or int(value) > count for value in given):
+        return entered, t("media.bulk_range", count=count)
+    repeated = sorted({int(value) for value in given if given.count(value) > 1})
+    if repeated:
+        return entered, t("media.bulk_repeated", numbers=", ".join(map(str, repeated)))
+    return entered, None
+
+
+def media_bulk_sources(edition_id):
+    """Add pasted Spotify tracks to an edition, after the person confirmed which track is which."""
+    target = url_for("web.media_edition", edition_id=edition_id, _anchor="edition-tracks")
+    if request.method == "GET":
+        return redirect(target, 303)
+    _post()
+    step = request.form.get("step")
+    if step not in ("check", "register") or request.args or request.files:
+        abort(400)
+    try:
+        r = repo()
+        edition = _find(media_snapshot(r)["editions"], "edition_id", edition_id)
+        tracks, fingerprint = r.edition_sources(edition_id)
+        text = request.form.get("urls", "")
+        uris, ignored = spotify_track_uris(text)
+
+        def page(problem=None, status=400, **data):
+            return _render("media_bulk_sources.html", edition=edition, tracks=tracks, text=text[:40_000],
+                           problem=problem, fingerprint=fingerprint, ignored=ignored,
+                           can_cancel=AlbumOrigins(r).can_cancel(edition_id), **data), status
+        if not tracks or not uris or len(uris) > MAX_BULK_URLS:
+            return page(t("media.bulk_no_tracks") if not tracks else t("media.bulk_no_urls") if not uris
+                        else t("media.bulk_too_many", count=MAX_BULK_URLS))
+        if step == "check":
+            numbers = suggested_numbers(tracks, len(uris))
+            filled = bool(numbers)
+            for track in tracks:  # A track that has a Spotify source is left out unless a number is entered.
+                if any(m["kind"] == "spotify_uri" for m in track["sources"]):
+                    numbers.pop(track["track_id"], None)
+            return page(status=200, uris=uris, numbers=numbers, filled=filled)
+        numbers, problem = _bulk_numbers(tracks, len(uris))
+        if request.form.get("fingerprint") != fingerprint:
+            problem = t("media.bulk_changed")
+        if problem:
+            return page(problem, uris=uris, numbers=numbers)
+        chosen = {key: uris[int(value) - 1] for key, value in numbers.items() if value}
+        try:
+            added = r.add_spotify_sources(edition_id, chosen, fingerprint)
+        except ChangedEditionError:
+            tracks, fingerprint = r.edition_sources(edition_id)
+            return page(t("media.bulk_changed"), uris=uris, numbers=numbers)
+        flash(t("media.bulk_done", added=added)
+              + (" " + t("media.bulk_skipped", count=len(chosen) - added) if len(chosen) > added else ""))
+        return redirect(target, 303)
     except ERRORS as exc:
         return _error(exc)
 

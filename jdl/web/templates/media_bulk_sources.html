@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'media_forms.html' import origin_field,source_summary with context %}
+{% block title %}{{ t('media.bulk_title') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<p class="back-nav"><a href="{{ url_for('web.media_edition', edition_id=edition.edition_id, _anchor='edition-tracks') }}">← {{ edition.title }}</a></p>
+<h1>{{ ui_icon('list-music') }} {{ t('media.bulk_title') }}</h1>
+<p class="muted">{{ [edition.title, edition.artist, edition.label, edition.catalog_number]|select|join(' · ') }}</p>
+{% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
+<form method="post" action="{{ url_for('web.media_bulk_sources', edition_id=edition.edition_id) }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">{{ origin_field() }}
+{% if uris %}<input type="hidden" name="step" value="register"><input type="hidden" name="fingerprint" value="{{ fingerprint }}"><input type="hidden" name="urls" value="{{ uris|join(' ') }}">
+<section class="panel result"><p><strong>{{ t('media.bulk_counts', urls=uris|length, tracks=tracks|length) }}</strong>{% if ignored %} {{ t('media.bulk_ignored', count=ignored) }}{% endif %}</p>
+{% if filled is defined %}<p>{{ t('media.bulk_filled' if filled else 'media.bulk_enter') }}</p>{% endif %}<p class="muted">{{ t('media.bulk_number_note') }}</p>
+<div class="research-scroll"><table class="research-table bulk-table"><thead><tr><th>{{ t('media.bulk_number') }}</th><th>{{ t('media.track') }}</th><th>{{ t('media.sources') }}</th></tr></thead><tbody>
+{% for tr in tracks %}<tr><td><input type="number" name="track_{{ tr.track_id }}" value="{{ numbers.get(tr.track_id, '') }}" min="1" max="{{ uris|length }}" step="1" aria-label="{{ t('media.bulk_number') }}: {{ tr.title }}"></td><td><strong>{{ tr.title }}</strong>{% if tr.track_number %} <small class="muted">{{ tr.disc_side or tr.disc_number or '—' }}-{{ tr.track_number }}</small>{% endif %}</td><td>{{ source_summary(tr.sources) }}</td></tr>
+{% endfor %}</tbody></table></div>
+<p class="muted">{{ t('media.bulk_effect') }}</p>{% if can_cancel %}<p class="muted">{{ t('media.bulk_cancel_note') }}</p>{% endif %}
+<button class="media-primary" type="submit">{{ t('media.bulk_register') }}</button></section>
+{% else %}<input type="hidden" name="step" value="check"><section class="panel result media-bulk"><label>{{ t('media.bulk_paste') }}<textarea name="urls" rows="6" required>{{ text }}</textarea></label><p class="muted">{{ t('media.bulk_paste_note') }}</p><button class="media-primary" type="submit">{{ t('media.bulk_check') }}</button></section>{% endif %}
+</form>
+{% endblock %}
