@@ -1,4 +1,5 @@
 """External launcher tests: no real music, network access, or app launches."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -7,9 +8,73 @@ import unittest
 from unittest.mock import patch
 
 from jdl.media_research.playback import (
-    LAUNCHER, SPOTIFY_PLAY, MediaOpenError, launch_source, source_fingerprint,
+    LAUNCHER, SPOTIFY_PLAY, SPOTIFY_PLAYING, MediaOpenError, launch_source, playing_track,
+    source_fingerprint, titles_differ,
 )
 import test_media_gallery as gallery_tests
+
+
+def metadata(**changes):
+    """What busctl prints for the track that Spotify states; invented."""
+    values = {"xesam:url": "https://open.spotify.com/track/"+"A"*22, "xesam:title": "Invented Tune",
+              "xesam:artist": ["Alan Example", "Ben Other"], "xesam:album": "Invented Album"}
+    values |= {"xesam:"+key: value for key, value in changes.items()}
+    return json.dumps(dict(type="a{sv}", data={
+        key: dict(type="as" if isinstance(value, list) else "s", data=value)
+        for key, value in values.items() if value is not None})).encode()
+
+
+class PlayingTrackTests(unittest.TestCase):
+    def setUp(self):
+        self.asked = self.enterContext(patch("jdl.media_research.playback.subprocess.run"))
+        self.asked.return_value.returncode = 0
+        self.asked.return_value.stdout = metadata()
+
+    def assert_reason(self, reason):
+        with self.assertRaises(MediaOpenError) as caught:
+            playing_track()
+        self.assertEqual(caught.exception.reason, reason)
+
+    def test_track_is_read_once_without_starting_spotify(self):
+        self.assertEqual(playing_track(), dict(uri="spotify:track:"+"A"*22, title="Invented Tune",
+                                               artist="Alan Example, Ben Other", album="Invented Album"))
+        self.asked.assert_called_once()
+        self.assertEqual(self.asked.call_args.args[0], SPOTIFY_PLAYING)
+        self.assertIn("--auto-start=no", SPOTIFY_PLAYING)
+        self.assertEqual(SPOTIFY_PLAYING[-1], "Metadata")
+        self.assertEqual((self.asked.call_args.kwargs["shell"], self.asked.call_args.kwargs["timeout"]), (False, 5))
+
+    def test_unusual_texts_are_only_shown_when_they_are_texts(self):
+        self.asked.return_value.stdout = metadata(title=" a\n b ", artist=[1, "C"], album=5)
+        self.assertEqual({k: v for k, v in playing_track().items() if k != "uri"}, dict(title="a b", artist="C", album=""))
+        self.asked.return_value.stdout = metadata(title="x"*999, artist=None, album=None)
+        self.assertEqual((len(playing_track()["title"]), playing_track()["artist"]), (300, ""))
+
+    def test_other_things_than_tracks(self):
+        for url in ("https://open.spotify.com/ad/"+"A"*22, "https://open.spotify.com/episode/"+"A"*22,
+                    "spotify:local:a:b:c:1", "https://evil.invalid/track/"+"A"*22, "", None, 5):
+            with self.subTest(url=url):
+                self.asked.return_value.stdout = metadata(url=url)
+                self.assert_reason("playing_not_a_track")
+        for answer in (b"", b"broken", b"[]", b"{}", b'{"data": []}', b'{"data": {"xesam:url": 1}}', b"\xff"):
+            with self.subTest(answer=answer):
+                self.asked.return_value.stdout = answer
+                self.assert_reason("playing_not_a_track")
+
+    def test_spotify_that_does_not_answer(self):
+        self.asked.return_value.returncode = 1
+        self.assert_reason("playing_unavailable")
+        for error, reason in ((FileNotFoundError, "playing_unsupported"), (PermissionError, "playing_unavailable"),
+                              (subprocess.TimeoutExpired("busctl", 5), "playing_unavailable")):
+            with self.subTest(error=error):
+                self.asked.side_effect = error
+                self.assert_reason(reason)
+
+    def test_only_clearly_different_titles_are_reported(self):
+        for ours, theirs in (("Invented Tune", "invented tune - Remastered 2001"), ("Invented Tune (take 2)", "Invented Tune"),
+                             ("Invented Tune", "Invented Tune (feat. Ben Other)"), ("Don\u2019t Go", "Don't Go"), ("", "Tune"), ("(x)", "Tune")):
+            self.assertFalse(titles_differ(ours, theirs), (ours, theirs))
+        self.assertTrue(titles_differ("Invented Tune", "Another Tune"))
 
 
 class PlaybackTests(unittest.TestCase):
@@ -193,6 +258,53 @@ class PlaybackWebTests(unittest.TestCase):
             self.assertEqual(response.status_code, 204)
             self.assertEqual(response.data, b"")
             launch.assert_called_once()
+
+    def test_playing_track_is_offered_in_every_source_form(self):
+        from bs4 import BeautifulSoup
+        self.prepare()
+        for path, args, count in ((f"/media/track/{self.tid}", {}, 1 + sum(m["track_id"] == self.tid for m in self.repo.list_media())),
+                                  ("/recordings/detail", self.ref, 1)):
+            page = BeautifulSoup(self.get(path, query_string=args).data, "html.parser")
+            boxes = page.select(".media-playing")
+            self.assertEqual(len(boxes), count, path)
+            for box in boxes:
+                self.assertTrue(box.has_attr("hidden"))  # Shown by the script that makes it work.
+                self.assertEqual((box["data-url"], box.button["type"]), ("/media/playing", "button"))
+                self.assertTrue(box["data-title"])
+                self.assertTrue(box.find_parent("form").select_one("[name=locator]"))
+
+    def test_reading_the_playing_track_registers_nothing(self):
+        from jdl.web.i18n import translate
+        self.prepare()
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            with patch("jdl.media_research.playback.subprocess.run") as asked:
+                asked.return_value.returncode = 0
+                asked.return_value.stdout = metadata(title="<b>Invented</b> Tune")
+                data = self.post("/media/playing", title="<b>Invented</b> Tune (take 2)").get_json()
+                self.assertEqual((data["uri"], data["differs"]), ("spotify:track:"+"A"*22, ""))
+                self.assertEqual(data["message"], translate(
+                    lang, "media.playing_read", track="<b>Invented</b> Tune ／ Alan Example, Ben Other ／ Invented Album"))
+                self.assertEqual(data["note"], translate(lang, "media.playing_check"))
+                self.assertEqual(self.post("/media/playing", title="Other").get_json()["differs"],
+                                 translate(lang, "media.playing_differs", title="Other"))
+                asked.return_value.returncode = 1
+                self.assertEqual(self.post("/media/playing", title="").get_json(),
+                                 dict(message=translate(lang, "media.playing_unavailable")))
+        self.launcher.assert_not_called()
+        self.assert_unchanged()
+
+    def test_playing_track_is_read_only_for_a_local_form(self):
+        self.prepare()
+        with patch("jdl.media_research.playback.subprocess.run") as asked:
+            self.assertEqual(self.get("/media/playing").status_code, 405)
+            good = dict(csrf="fixture-token", title="T")
+            for path, data, extra in (("/media/playing", dict(title="T"), {}), ("/media/playing", dict(good, csrf="x"), {}),
+                                      ("/media/playing?a=1", good, {}), ("/media/playing", dict(good, a="1"), {}),
+                                      ("/media/playing", dict(good, title=["a", "b"]), {}), ("/media/playing", dict(csrf="fixture-token"), {}),
+                                      ("/media/playing", good, dict(environ_overrides={"REMOTE_ADDR": "192.0.2.1"}))):
+                self.assertEqual(self.client.post(path, base_url=self.BASE, data=data, **extra).status_code, 400, (path, data))
+            asked.assert_not_called()
 
     def test_edition_list_opens_and_returns_to_the_edition(self):
         self.prepare()

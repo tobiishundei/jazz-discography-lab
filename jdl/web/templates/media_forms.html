@@ -27,7 +27,10 @@
 {% macro kind_select(kind='local_file') -%}
 <label>{{ t('media.kind') }}<select name="kind">{% for k in ['local_file','external_url','spotify_uri','physical'] %}<option value="{{ k }}" data-example="{{ t('media.example_locator_' ~ k) }}" {% if kind==k %}selected{% endif %}>{{ t('media.kind_spotify_uri_input' if k=='spotify_uri' else 'media.kind_'~k) }}</option>{% endfor %}</select></label>
 {%- endmacro %}
-{% macro media_fields(m={}) -%}<div class="search-grid media-form-grid media-source-grid">{{ kind_select(m.get('kind')) }}{{ locator_field(m.get('kind'),m.get('locator'),true) }}{{ field('notes',m.get('notes'),'textarea') }}</div><p class="muted">{{ t('media.spotify_input_note') }}</p>{%- endmacro %}
+{% macro playing_button(title) -%}
+<div class="media-playing" data-url="{{ url_for('web.media_playing') }}" data-csrf="{{ csrf }}" data-title="{{ title }}" data-failed="{{ t('media.playing_failed') }}" hidden><button type="button">{{ t('media.playing_button') }}</button><div role="status"></div></div>
+{%- endmacro %}
+{% macro media_fields(m={},title='') -%}<div class="search-grid media-form-grid media-source-grid">{{ kind_select(m.get('kind')) }}{{ locator_field(m.get('kind'),m.get('locator'),true) }}{{ field('notes',m.get('notes'),'textarea') }}</div>{{ playing_button(title) }}<p class="muted">{{ t('media.spotify_input_note') }}</p>{%- endmacro %}
 {% macro confirmation_fields(link={}) -%}
 <div class="search-grid media-form-grid media-confirmation-grid"><label>{{ t('media.confirmation') }}<select name="confirmation"><option value="needs_review" {% if link.get('confirmation')=='needs_review' %}selected{% endif %}>{{ t('media.needs_review') }}</option><option value="confirmed" {% if link.get('confirmation')=='confirmed' %}selected{% endif %}>{{ t('media.confirmed') }}</option></select></label>{{ field('evidence',link.get('evidence'),'textarea') }}{{ field('notes',link.get('notes'),'textarea') }}</div>
 {%- endmacro %}

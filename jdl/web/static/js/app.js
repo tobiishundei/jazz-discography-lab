@@ -214,6 +214,39 @@ for (const kind of document.querySelectorAll('main select[name=kind]')) {
     window.addEventListener('pageshow', refresh);
 }
 
+// Fill in the track that Spotify plays now. Nothing is registered until the form is sent.
+for (const box of document.querySelectorAll('.media-playing')) {
+    const form = box.closest('form'), button = box.querySelector('button'), status = box.querySelector('[role=status]');
+    const kind = form?.elements.namedItem('kind'), locator = form?.elements.namedItem('locator');
+    if (!kind || !locator || typeof fetch !== 'function') continue;
+    const show = (...lines) => status.replaceChildren(...lines.filter(Boolean).map(([text, name]) => {
+        const line = document.createElement('p');
+        line.textContent = text;
+        line.className = name;
+        return line;
+    }));
+    box.hidden = false;
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        show();
+        try {
+            const body = new URLSearchParams({csrf: box.dataset.csrf, title: box.dataset.title});
+            const response = await fetch(box.dataset.url, {method: 'POST', body, credentials: 'same-origin', cache: 'no-store'});
+            if (!response.ok) throw new Error('refused');
+            const track = await response.json();
+            if (!track.uri) return show([track.message, 'warning']);
+            const current = locator.value.trim();
+            if (current && current !== track.uri && !window.confirm(track.replace)) return show([track.kept, 'muted']);
+            kind.value = 'spotify_uri';
+            kind.dispatchEvent(new Event('change', {bubbles: true}));
+            locator.value = track.uri;
+            locator.dispatchEvent(new Event('input', {bubbles: true}));
+            show([track.message, 'media-playing-track'], track.differs && [track.differs, 'warning'], [track.note, 'muted']);
+        } catch { show([box.dataset.failed, 'warning']); }
+        finally { button.disabled = false; }
+    });
+}
+
 // Choosing every album on the page needs scripting; single choices do not.
 for (const form of document.querySelectorAll('[data-album-export]')) {
     const all = form.querySelector('[data-choose-all]');

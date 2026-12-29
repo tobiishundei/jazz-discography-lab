@@ -14,7 +14,7 @@ from jdl.media_research import (AlbumOrigins, MediaRepository, ArtworkRepository
 from jdl.media_research.artwork import MAX_IMAGE_BYTES
 from jdl.media_research.references import capture_recordings
 from jdl.media_research.playback import (OPENABLE_KINDS, MediaOpenError,
-    launch_source, source_fingerprint)
+    launch_source, playing_track, source_fingerprint, titles_differ)
 from jdl.media_research.gallery import media_snapshot, matched_recordings, project_gallery, identity
 from jdl.paths import validate_local_path
 from jdl.storage import connect_database, StorageError
@@ -387,6 +387,25 @@ def media_open():
         return redirect(destination, code=303)
     except ERRORS as exc:
         return _error(exc)
+
+
+def media_playing():
+    """What Spotify plays now, for filling in a form. Registers nothing."""
+    _post()
+    if (request.remote_addr != "127.0.0.1" or request.args or request.files
+            or set(request.form) != {"csrf", "title"}
+            or any(len(request.form.getlist(key)) != 1 for key in request.form)):
+        abort(400)
+    try:
+        track = playing_track()
+    except MediaOpenError as exc:
+        return dict(message=t("media." + exc.reason))
+    names = " ／ ".join(track[key] for key in ("title", "artist", "album") if track[key])
+    return dict(uri=track["uri"], message=t("media.playing_read", track=names or track["uri"]),
+                replace=t("media.playing_replace", track=track["title"] or track["uri"]),
+                kept=t("media.playing_kept"), note=t("media.playing_check"),
+                differs=(t("media.playing_differs", title=request.form["title"])
+                         if titles_differ(request.form["title"], track["title"]) else ""))
 
 
 def media_gallery():

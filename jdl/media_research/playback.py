@@ -5,22 +5,25 @@ No player, download, server-side streaming, or file modification is implemented.
 import hashlib
 import json
 import os
+import re
+import unicodedata
 from pathlib import Path
 import stat
 import subprocess
 import threading
 
 from jdl.paths import validate_local_path
-from .repository import validate_locator
+from .repository import _spotify_track_uri, validate_locator
 from .database import MediaResearchError
 
 
 OPENABLE_KINDS = frozenset(("local_file", "external_url", "spotify_uri"))
 LAUNCHER = "/usr/bin/xdg-open"
-# Ask a running Spotify through MPRIS on the session bus; never start it this way.
-SPOTIFY_PLAY = ("/usr/bin/busctl", "--user", "--auto-start=no", "--timeout=3", "call",
-                "org.mpris.MediaPlayer2.spotify", "/org/mpris/MediaPlayer2",
-                "org.mpris.MediaPlayer2.Player", "OpenUri", "s")
+# Reach a running Spotify through MPRIS on the session bus; never start it this way.
+_BUS = ("/usr/bin/busctl", "--user", "--auto-start=no", "--timeout=3")
+_SPOTIFY = ("org.mpris.MediaPlayer2.spotify", "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player")
+SPOTIFY_PLAY = (*_BUS, "call", *_SPOTIFY, "OpenUri", "s")
+SPOTIFY_PLAYING = (*_BUS, "--json=short", "get-property", *_SPOTIFY, "Metadata")
 
 
 class MediaOpenError(MediaResearchError):
@@ -99,6 +102,46 @@ def _play_in_spotify(uri):
                               stderr=subprocess.DEVNULL, timeout=5, shell=False).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
+
+
+def _shown(value):
+    """One line of text that Spotify states about the track, for display only."""
+    if isinstance(value, list):
+        value = ", ".join(v for v in value if isinstance(v, str))
+    return " ".join(value.split())[:300] if isinstance(value, str) else ""
+
+
+def playing_track():
+    """The Spotify track that is playing or paused now, read once on request.
+
+    Nothing is stored and nothing leaves this computer.
+    """
+    try:
+        answer = subprocess.run(SPOTIFY_PLAYING, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=5, shell=False)
+    except FileNotFoundError as exc:
+        raise MediaOpenError("playing_unsupported") from exc
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise MediaOpenError("playing_unavailable") from exc
+    if answer.returncode != 0:
+        raise MediaOpenError("playing_unavailable")
+    try:
+        data = {name: value["data"] for name, value in json.loads(answer.stdout)["data"].items()}
+        # Advertisements, podcasts and local files have other addresses.
+        uri = _spotify_track_uri(data["xesam:url"])
+    except (KeyError, TypeError, ValueError, AttributeError, MediaResearchError) as exc:
+        raise MediaOpenError("playing_not_a_track") from exc
+    return dict(uri=uri, title=_shown(data.get("xesam:title")), artist=_shown(data.get("xesam:artist")),
+                album=_shown(data.get("xesam:album")))
+
+
+def titles_differ(ours, theirs):
+    """Whether two titles clearly differ; additions such as "(take 2)" or "- Remastered" do not count."""
+    def plain(text):
+        text = re.sub(r"\([^()]*\)|\[[^\[\]]*\]", " ", text or "")
+        return "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
+    ours, theirs = plain(ours), plain(theirs)
+    return bool(ours and theirs) and not (ours.startswith(theirs) or theirs.startswith(ours))
 
 
 def launch_source(source):

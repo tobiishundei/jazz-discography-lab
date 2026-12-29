@@ -116,13 +116,14 @@ bp.add_url_rule('/dictionaries/modifiers/import', endpoint='modifier_dictionary_
 bp.add_url_rule('/dictionaries/modifiers/person', endpoint='person_modifier_dictionary_view', view_func=dictionary_view, defaults={'kind': 'modifiers', 'scope': 'person'}, methods=['GET', 'POST'])
 
 from .media_views import (media_library, media_edition, media_track, media_gallery,
-                          media_link, media_action, media_image, media_open)
+                          media_link, media_action, media_image, media_open, media_playing)
 bp.add_url_rule('/media', view_func=media_library, methods=['GET'])
 bp.add_url_rule('/media/gallery', view_func=media_gallery, methods=['GET'])
 bp.add_url_rule('/media/edition/<int:edition_id>', view_func=media_edition, methods=['GET'])
 bp.add_url_rule('/media/track/<int:track_id>', view_func=media_track, methods=['GET'])
 bp.add_url_rule('/media/link', view_func=media_link, methods=['GET','POST'])
 bp.add_url_rule('/media/open', view_func=media_open, methods=['POST'])
+bp.add_url_rule('/media/playing', view_func=media_playing, methods=['POST'])
 bp.add_url_rule('/media/action', view_func=media_action, methods=['POST'])
 bp.add_url_rule('/media/image/<int:artwork_id>', view_func=media_image, methods=['GET'])
 
