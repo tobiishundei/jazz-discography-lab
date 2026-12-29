@@ -153,5 +153,6 @@ xdg-mime query default x-scheme-handler/https
 | ローカル音源を開けない | 絶対パス、ファイルの存在・権限・形式、シンボリックリンクの有無、既定アプリを確認 |
 | Spotifyの共有URLをURIとして登録できない | Spotify URIを選択し、`https://open.spotify.com/track/...` または地域別の曲URLを指定。短縮URL・アルバム・プレイリストは対象外 |
 | Spotify URIを開けない | `xdg-mime query default x-scheme-handler/spotify` でOSの関連付けを確認。外部URLを登録してWebプレーヤーで開く方法もある |
+| 「Spotifyで聴く」を押しても、再生中の曲が切り替わらない | Spotifyアプリを終了し、開き直してから押す。v0.6.0以前では、Snap版のSpotifyで再生中の曲が切り替わらない |
 | 起動を要求しましたと表示されても再生されない | 外部アプリの画面・関連付け、契約・ログイン・サービスの提供条件を確認。JDLの起動要求の成功は再生成功を保証しない |
 | 音源研究DBが利用できない | 資料DBとは独立して点検。独立バックアップを保全し、障害時に管理ファイルを削除・上書きしない |

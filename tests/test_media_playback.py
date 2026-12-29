@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from jdl.media_research.playback import (
-    LAUNCHER, MediaOpenError, launch_source, source_fingerprint,
+    LAUNCHER, SPOTIFY_PLAY, MediaOpenError, launch_source, source_fingerprint,
 )
 import test_media_gallery as gallery_tests
 
@@ -19,6 +19,9 @@ class PlaybackTests(unittest.TestCase):
         self.root = Path(directory.name)
         self.launcher = self.enterContext(patch("jdl.media_research.playback.subprocess.Popen"))
         self.launcher.return_value.wait.return_value = 0
+        # Spotify is not running unless a test says so; never reach the real one.
+        self.asked = self.enterContext(patch("jdl.media_research.playback.subprocess.run"))
+        self.asked.return_value.returncode = 1
 
     def assert_open(self, kind, locator, expected):
         launch_source(dict(kind=kind, locator=str(locator)))
@@ -90,6 +93,37 @@ class PlaybackTests(unittest.TestCase):
             ("spotify_uri", "spotify:track:"+"A"*22),
         ):
             self.assert_open(kind, locator, locator)
+
+    def test_running_spotify_is_asked_to_play_the_track(self):
+        uri = "spotify:track:"+"A"*22
+        self.asked.return_value.returncode = 0
+        launch_source(dict(kind="spotify_uri", locator=uri))
+        self.asked.assert_called_once()
+        command = self.asked.call_args.args[0]
+        self.assertEqual(command, [*SPOTIFY_PLAY, uri])
+        self.assertEqual(command[-3:], ["OpenUri", "s", uri])
+        self.assertIn("--auto-start=no", command)
+        self.assertEqual((self.asked.call_args.kwargs["shell"], self.asked.call_args.kwargs["timeout"]), (False, 5))
+        self.launcher.assert_not_called()  # The link is not opened as well.
+
+    def test_spotify_link_is_opened_when_the_request_fails(self):
+        uri = "spotify:track:"+"A"*22
+        self.assert_open("spotify_uri", uri, uri)  # Not running or refused.
+        for error in (FileNotFoundError, PermissionError, subprocess.TimeoutExpired("busctl", 5)):
+            with self.subTest(error=error):
+                self.asked.side_effect = error
+                self.assert_open("spotify_uri", uri, uri)
+        self.launcher.return_value.wait.return_value = 3
+        with self.assertRaisesRegex(MediaOpenError, "open_failed"):
+            launch_source(dict(kind="spotify_uri", locator=uri))
+
+    def test_only_valid_spotify_tracks_reach_spotify(self):
+        path = self.root/"a.flac"
+        path.write_bytes(b"fLaC")
+        self.assert_open("local_file", path, path.as_uri())
+        self.assert_open("external_url", "https://open.spotify.com/track/"+"A"*22, "https://open.spotify.com/track/"+"A"*22)
+        self.assert_rejected("open_invalid_locator", "spotify_uri", "spotify:track:bad")
+        self.asked.assert_not_called()
 
     def test_reject_unsafe_locator_and_physical_media(self):
         for kind, locator in (

@@ -17,6 +17,10 @@ from .database import MediaResearchError
 
 OPENABLE_KINDS = frozenset(("local_file", "external_url", "spotify_uri"))
 LAUNCHER = "/usr/bin/xdg-open"
+# Ask a running Spotify through MPRIS on the session bus; never start it this way.
+SPOTIFY_PLAY = ("/usr/bin/busctl", "--user", "--auto-start=no", "--timeout=3", "call",
+                "org.mpris.MediaPlayer2.spotify", "/org/mpris/MediaPlayer2",
+                "org.mpris.MediaPlayer2.Player", "OpenUri", "s")
 
 
 class MediaOpenError(MediaResearchError):
@@ -84,6 +88,19 @@ def _local_target(locator):
     return path.as_uri()
 
 
+def _play_in_spotify(uri):
+    """Whether a running Spotify accepted the track.
+
+    Opening the link alone does not replace the playing track in the Snap package.
+    False (not running, refused, or no session bus) leaves the link as the fallback.
+    """
+    try:
+        return subprocess.run([*SPOTIFY_PLAY, uri], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=5, shell=False).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def launch_source(source):
     """Request an external open; success is not confirmation of playback."""
     kind = source["kind"]
@@ -93,6 +110,8 @@ def launch_source(source):
         locator = validate_locator(kind, source["locator"])
     except MediaResearchError as exc:
         raise MediaOpenError("open_invalid_locator") from exc
+    if kind == "spotify_uri" and _play_in_spotify(locator):
+        return
     target = _local_target(locator) if kind == "local_file" else locator
     try:
         # Match the existing local folder launcher. No shell or custom commands.
