@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{{ name or t('research.personnel_entry') }} · jazz-discography-lab{% endblock %}
 {% from 'personnel_names.html' import node_notes with context %}
 {% macro detail(row, section, label, name=None) %}<a href="{{ url_for('web.detail_page',section=section,record_id=row.record_id,source_id=row.source_document_id,artifact=row.common_json_document_id,**({'name':name} if name else {})) }}">{{ label }}</a>{% endmacro %}
 {% from 'notes.html' import info with context %}

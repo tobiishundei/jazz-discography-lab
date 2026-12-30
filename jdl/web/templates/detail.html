@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{% if stale %}{{ t('research.stale') }}{% elif section == 'recordings' %}{{ recording_display_row(item).title or t('research.missing_title') }}{% else %}{{ item.record.title_raw|default('', true)|trim or t('research.unnamed') }}{% endif %} · jazz-discography-lab{% endblock %}
 {% block content %}
 <p class="back-nav">{{ back_nav('/' ~ section, t('research.back_sessions' if section=='sessions' else 'research.back_recordings' if section=='recordings' else 'research.back_personnel')) }}</p>
 {% if stale %}<h1>{{ t("research.stale") }}</h1><p>{{ t("research.stale_body") }}</p>{% else %}

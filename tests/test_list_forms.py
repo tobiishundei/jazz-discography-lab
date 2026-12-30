@@ -24,20 +24,16 @@ class ListFormTests(unittest.TestCase):
         self.assertEqual(response.status_code, status, (path, args))
         return BeautifulSoup(response.data, "html.parser")
 
-    def test_menu_separates_browsing_from_management(self):
+    def test_menu_shows_the_usual_entries_and_folds_the_rest(self):
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
             nav = self.page("/").nav
-            groups = [[]]
-            for item in nav.select("hr, a"):
-                if item.name == "hr":
-                    groups.append([])
-                else:
-                    groups[-1].append(item["href"])
-            self.assertEqual(groups[:4], [["/"], ["/sessions", "/recordings", "/personnel", "/reviews"],
-                                          ["/albums", "/media/gallery"], ["/media", "/sources", "/dictionaries/roles"]])
-            self.assertEqual([p.get_text() for p in nav.select(".nav-heading")],
-                             [translate(lang, "nav.group_" + name) for name in ("sessions", "albums", "manage")])
+            more = nav.select_one("details#nav-more")
+            self.assertEqual(more.summary.get_text(strip=True), translate(lang, "nav.more"))
+            folded = [a["href"] for a in more.select("a")]
+            self.assertEqual(folded, ["/sessions", "/media", "/reviews", "/dictionaries/roles"])
+            self.assertEqual([a["href"] for a in nav.select("a") if a["href"] not in folded and a["href"] != "/shutdown"],
+                             ["/", "/recordings", "/personnel", "/albums", "/media/gallery", "/sources"])
             self.assertEqual(nav.select_one('a[href="/media"]').get_text(strip=True), translate(lang, "media.library"))
 
     def test_menu_marks_exactly_one_current_entry(self):
@@ -56,6 +52,32 @@ class ListFormTests(unittest.TestCase):
                 current = self.page(path, **args).select("nav [aria-current]")
                 self.assertEqual([a["href"] for a in current], [expected])
                 self.assertEqual(current[0]["aria-current"], "page" if path == expected else "location")
+                more = current[0].find_parent("nav").select_one("#nav-more")
+                self.assertEqual(more.has_attr("open"), current[0].find_parent("details") is more)
+
+    def test_menu_heading_and_browser_tab_share_one_name(self):
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            entries = {a["href"]: a.get_text(strip=True) for a in self.page("/").select("nav a")}
+            self.assertEqual(len(set(entries.values())), len(entries))
+            for path, name in entries.items():
+                if path in ("/", "/shutdown"):
+                    continue
+                with self.subTest(lang=lang, path=path):
+                    page = self.page(path)
+                    self.assertEqual(page.h1.get_text(strip=True), name)
+                    self.assertEqual(page.title.get_text(), name + " · jazz-discography-lab")
+
+    def test_every_page_names_itself_in_the_browser_tab(self):
+        self.add_link()
+        plain = "jazz-discography-lab"
+        for path, args in (("/recordings/detail", self.ref), ("/media/edition/1", {}), ("/media/track/1", {}),
+                           ("/sources/albums", {}), ("/sources/backups", {}), ("/dictionaries/modifiers", {})):
+            with self.subTest(path=path):
+                self.assertNotEqual(self.page(path, **args).title.get_text(), plain)
+        recording = self.page("/recordings/detail", **self.ref)
+        self.assertEqual(recording.title.get_text(), recording.h1.get_text(strip=True) + " · " + plain)
+        self.assertNotEqual(self.page("/missing", status=404).title.get_text(), plain)
 
     def test_every_list_uses_the_same_parts(self):
         self.add_link()

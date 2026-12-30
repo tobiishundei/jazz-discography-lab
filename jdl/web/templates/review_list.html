@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{{ t('review.title') }} · jazz-discography-lab{% endblock %}
 {% import 'search_forms.html' as forms with context %}
 {% block content %}
 {% macro review_href(page) -%}{{ url_for('web.review_view',source=selected,reason=options.reason,q=options.query,disabled='1' if options.include_disabled else '0',sort=options.sort,direction='desc' if options.descending else 'asc',page_size=options.page_size,page=page) }}{%- endmacro %}

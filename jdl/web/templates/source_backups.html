@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{{ t('management.tab_backups') }} · {{ t('nav.sources') }} · jazz-discography-lab{% endblock %}
 {% from 'source_tabs.html' import source_tabs with context %}
 {% macro saved_backups(items) %}<div class="research-scroll"><table class="research-table"><thead><tr><th>{{ t('management.file_name') }}</th><th>{{ t('management.modified_local_time') }}</th><th>{{ t('management.type') }}</th><th>{{ t('management.size') }}</th></tr></thead><tbody>{% for item in items %}<tr><td>{{ item.name }}</td><td>{{ item.date }}</td><td>{{ item.kind }}</td><td>{{ item.size }}</td></tr>{% else %}<tr><td colspan="4">{{ t('management.no_backups_available') }}</td></tr>{% endfor %}</tbody></table></div>{% endmacro %}
 {% block content %}

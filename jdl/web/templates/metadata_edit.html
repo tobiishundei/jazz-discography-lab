@@ -1,4 +1,6 @@
-{% extends 'base.html' %}{% block content %}
+{% extends 'base.html' %}
+{% block title %}{{ t('management.review_title' if after else 'management.edit_title') }} · jazz-discography-lab{% endblock %}
+{% block content %}
 <p class="back-nav"><a href="/sources">← {{ t('management.return_to_source_management') }}</a></p><h1>{{ ui_icon('database') }} {{ t('management.review_title' if after else 'management.edit_title') }}</h1>
 {% set labels={'display_name':t('management.source_name'),'display_subject_name':t('management.artist_label_name'),'display_subject_type':t('management.source_type'),'display_source_url':t('management.reference_url')} %}
 <p class="muted">{{ t('management.original_registration_information_formal_identifiers_and_parsed_datasets_are_unchanged_type_and_url_are_for_display_and_reference_only') }}</p>

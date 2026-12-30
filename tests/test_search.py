@@ -574,6 +574,7 @@ class RecordingBlockTests(unittest.TestCase):
             self.assertEqual(home.select_one('nav a[href="/media/gallery"]').get_text(strip=True), translate(lang, 'media.gallery'))
             self.assertEqual(home.select_one('nav a[href="/media"]').get_text(strip=True), translate(lang, 'media.library'))
             self.assertEqual(len(home.select('.source-flow > div')), 3)
+            self.assertEqual([a['href'] for a in home.select('.home-next a')], ['/sources/import'])
             self.assertFalse(get('/sources').select_one('#source-empty').has_attr('hidden'))
             sources = get('/sources/import')
             self.assertEqual(len(sources.select('.source-flow > div')), 3)
@@ -592,7 +593,7 @@ class RecordingBlockTests(unittest.TestCase):
             home = get('/')
             self.assertFalse(home.select('.home-notice'))
             self.assertIn(translate(lang, 'research.heading_count'), home.get_text(' ', strip=True))
-            self.assertEqual(len(home.select('.home-dictionary-types > div')), 3)
+            self.assertEqual(len(home.select('.home-next')), 1)
             initial = get('/search/sessions')
             self.assertTrue(initial.select_one('.search-initial'))
             self.assertEqual(initial.select_one('nav a[aria-current]')['href'], '/sessions')
@@ -647,6 +648,7 @@ class RecordingBlockTests(unittest.TestCase):
             home = get('/')
             self.assertIn(translate(lang, 'home.disabled_title'), home.get_text(' ', strip=True))
             self.assertNotIn(translate(lang, 'home.empty_title'), home.get_text(' ', strip=True))
+            self.assertEqual([a['href'] for a in home.select('.home-next a')], ['/sources'])
             for path in ('/sessions', '/recordings', '/personnel', '/reviews'):
                 self.assertIn(translate(lang,'research.no_search_sources'), get(path).get_text(' ', strip=True))
 

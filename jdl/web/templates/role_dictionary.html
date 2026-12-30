@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{% if modifier %}{{ t(title_key) }} · {% endif %}{{ t('nav.dictionaries') }} · jazz-discography-lab{% endblock %}
 {% import 'search_forms.html' as forms with context %}
 {% block content %}
 <div class="support-page dictionary-page">

@@ -298,13 +298,22 @@ class HomeTests(EditionCase):
             self.assertEqual(links, {
                 "/sources": "1", "/sources/albums": "1", "/sessions?page=1": "2", "/recordings?page=1": "5",
                 "/personnel?page=1": links["/personnel?page=1"], "/albums": "2", "/media/gallery": "1", "/media": "1"})
-            headings = [h.get_text(strip=True) for h in home.select("main h2")]
-            for key in ("nav.group_sessions", "nav.group_albums", "nav.group_manage"):
-                self.assertIn(translate(lang, key), headings)
-            # Every menu entry except the home page itself has a card.
-            cards = {a["href"] for a in home.select(".home-search-grid a")}
-            self.assertEqual(cards, {a["href"] for a in home.select("nav a")} - {"/", "/shutdown"})
+            # With media registered, the next step introduces the other ways in.
+            step = home.select_one(".home-next")
+            self.assertEqual(step.h2.get_text(strip=True), translate(lang, "home.further_title"))
+            self.assertEqual([a["href"] for a in step.select("a")],
+                             ["/personnel", "/albums", "/sessions", "/dictionaries/roles"])
         self.assertIsNotNone(self.soup("/sources/albums").select_one("#album-sources"))
+
+    def test_the_home_page_leads_to_a_first_media_registration(self):
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            steps = self.soup("/").select(".home-next")
+            self.assertEqual(len(steps), 1)
+            self.assertEqual(steps[0].h2.get_text(strip=True), translate(lang, "home.listen_title"))
+            self.assertEqual([a["href"] for a in steps[0].select("a")], ["/recordings"])
+            # The step names the button exactly as the recording page shows it.
+            self.assertIn(translate(lang, "media.register_source"), steps[0].get_text())
 
     def test_the_home_page_survives_unreadable_libraries(self):
         self.media.path.parent.mkdir()
@@ -314,6 +323,8 @@ class HomeTests(EditionCase):
             home = self.soup("/")
         self.assertEqual(home.select_one('.home-map a[href="/albums"] strong').get_text(),
                          translate("en", "home.map_unavailable"))
+        # Unknown is not "none registered".
+        self.assertEqual(home.select_one(".home-next h2").get_text(strip=True), translate("en", "home.further_title"))
 
 
 if __name__ == "__main__":

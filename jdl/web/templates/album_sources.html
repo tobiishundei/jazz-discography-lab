@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{{ t('album.sources') }} · {{ t('nav.sources') }} · jazz-discography-lab{% endblock %}
 {% from 'index_checks.html' import album_index, session_index with context %}
 {% from 'source_tabs.html' import source_list_head, source_tabs with context %}
 {% block content %}

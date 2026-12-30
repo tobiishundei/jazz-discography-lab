@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% block title %}{{ t(title_key) }} — {{ t('dictionary.import') }} · jazz-discography-lab{% endblock %}
 {% block content %}
 <div class="support-page"><p class="back-nav">{% if modifier %}<a href="{{ url_for('web.modifier_dictionary_view') }}">← {{ t('dictionary.modifier_role_title') }}</a> · <a href="{{ url_for('web.person_modifier_dictionary_view') }}">{{ t('dictionary.modifier_person_title') }}</a>{% else %}<a href="{{ url_for(view_endpoint) }}">← {{ t(title_key) }}</a>{% endif %}</p><h1>{{ ui_icon('book') }} {{ t(title_key) }} — {{ t('dictionary.import') }}</h1>
 {% if modifier %}<section class="panel dictionary-notice"><h3>{{ ui_icon('info') }} {{ t('dictionary.io_scope_title') }}</h3><p>{{ t('dictionary.io_scope_notice') }}</p><p>{{ t('dictionary.replace_scope_notice') }}</p><details><summary>{{ t('dictionary.format_details') }}</summary><p>{{ t('dictionary.scope_notice') }}</p></details></section>{% endif %}
