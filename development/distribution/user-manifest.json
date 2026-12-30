@@ -448,6 +448,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/media_research/recording_notes.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/media_research/playback.py",
       "category": "runtime"
     },
@@ -465,6 +469,10 @@
     },
     {
       "path": "jdl/media_research/schema_v1.sql",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/media_research/schema_v3.sql",
       "category": "runtime"
     },
     {
@@ -748,7 +756,23 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/web/recording_note_views.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/web/navigation.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/note_carry.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/note_compare_views.py",
+      "category": "runtime"
+    },
+    {
+      "path": "jdl/web/note_statements.py",
       "category": "runtime"
     },
     {
@@ -908,6 +932,30 @@
       "category": "resource"
     },
     {
+      "path": "jdl/web/templates/recording_note.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/recording_note_add.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/recording_note_delete.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/recording_note_edit.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/recording_note_judgement.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/recording_notes.html",
+      "category": "resource"
+    },
+    {
       "path": "jdl/web/templates/media_library.html",
       "category": "resource"
     },
@@ -925,6 +973,22 @@
     },
     {
       "path": "jdl/web/templates/metadata_edit.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/note_compare.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/note_compare_choose.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/note_compare_review.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/note_merge.html",
       "category": "resource"
     },
     {

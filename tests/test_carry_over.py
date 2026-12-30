@@ -297,7 +297,7 @@ class HomeTests(EditionCase):
             links = {a["href"]: a.strong.get_text() for a in home.select(".home-map a")}
             self.assertEqual(links, {
                 "/sources": "1", "/sources/albums": "1", "/sessions?page=1": "2", "/recordings?page=1": "5",
-                "/personnel?page=1": links["/personnel?page=1"], "/albums": "2", "/media/gallery": "1", "/media/gallery?view=list": "1"})
+                "/personnel?page=1": links["/personnel?page=1"], "/albums": "2", "/recording-notes": "0", "/media/gallery": "1", "/media/gallery?view=list": "1"})
             # With media registered, the next step introduces the other ways in.
             step = home.select_one(".home-next")
             self.assertEqual(step.h2.get_text(strip=True), translate(lang, "home.further_title"))

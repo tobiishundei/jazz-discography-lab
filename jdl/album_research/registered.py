@@ -14,12 +14,13 @@ def session_sources(database):
         rows = db.execute(
             "SELECT s.source_document_id, COALESCE(m.display_name, s.name), d.common_json_document_id, "
             "d.payload_sha256, COALESCE(m.is_enabled, 1), n.content_sha256, "
-            "COALESCE(m.display_source_url, s.source_url) FROM source_documents s "
+            "COALESCE(m.display_source_url, s.source_url), d.source_snapshot_id FROM source_documents s "
             "JOIN common_json_documents d ON d.common_json_document_id=s.active_common_json_document_id "
             "JOIN source_snapshots n ON n.source_snapshot_id=d.source_snapshot_id "
             "LEFT JOIN source_management m ON m.source_document_id=s.source_document_id").fetchall()
     return {row[0]: dict(source_document_id=row[0], name=row[1], artifact=row[2], payload_sha256=row[3],
-                         is_enabled=bool(row[4]), content_sha256=row[5], url=row[6])
+                         is_enabled=bool(row[4]), content_sha256=row[5], url=row[6],
+                         source_snapshot_id=row[7])
             for row in sorted(rows, key=lambda row: row[1].casefold())}
 
 

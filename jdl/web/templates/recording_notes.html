@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% import 'search_forms.html' as forms with context %}
+{% block title %}{{ t('recording_note.title') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<h1>{{ ui_icon('notebook') }} {{ t('recording_note.title') }}</h1>
+<p class="muted">{{ t('recording_note.intro') }}</p>
+<div class="media-quick-actions"><a class="button" href="{{ url_for('web.pending', section='recordings') }}">{{ ui_icon('recording') }} {{ t('recording_note.from_recording') }}</a><a class="button" href="{{ url_for('web.album_search') }}">{{ ui_icon('album') }} {{ t('recording_note.from_album') }}</a><a class="button" href="{{ url_for('web.recording_note_new') }}">{{ ui_icon('notebook') }} {{ t('recording_note.new') }}</a>{% if registered %}<form method="post" action="{{ url_for('web.recording_note_export') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ ui_icon('original') }} {{ t('recording_note.export_all') }}</button></form>{% endif %}</div>
+{% if waiting %}<section class="panel result" role="status"><p>{{ t('media.carry_notes_waiting', count=waiting) }}</p><a class="button button-primary" href="{{ url_for('web.carry_over', _anchor='notes') }}">{{ t('media.carry_open') }}</a></section>{% endif %}
+<form method="get" id="list-form" class="panel search-form"><div class="search-grid search-fields"><label class="media-name-field">{{ t('recording_note.search') }}<input name="q" value="{{ q }}" maxlength="200"></label>{{ forms.select_field('show', t('recording_note.show'), shows, show) }}</div>
+<div class="search-actions">{{ forms.actions(request.path) }}</div></form>
+<div class="results-heading"><h2>{{ t('recording_note.list') }} ({{ total }})</h2>{{ ui_range(page, page_size, rows|length, total) }}{{ forms.list_order(sorts, sort, descending, page_size) }}</div>
+{% if rows %}<div class="research-scroll"><table class="research-table"><thead><tr><th>{{ t('recording_note.name') }}</th><th>{{ t('media.artist') }}</th><th>{{ t('research.matrix') }}</th><th>{{ t('research.date') }}</th><th class="numeric">{{ t('recording_note.sources') }}</th><th class="numeric">{{ t('recording_note.audio_count') }}</th><th>{{ t('recording_note.sort.updated') }}</th></tr></thead><tbody>
+{% for row in rows %}<tr><td><a href="{{ url_for('web.recording_note', note_id=row.note_id) }}">{{ row.title }}</a></td><td>{{ row.artist or '—' }}</td><td>{{ row.matrices|join(' / ') or '—' }}</td><td>{{ row.dates|join(' / ') or '—' }}</td><td class="numeric">{{ row.sources }}</td><td class="numeric">{{ row.audio }}</td><td>{{ row.updated }}</td></tr>
+{% endfor %}</tbody></table></div>{% else %}{{ ui_empty('research.empty' if registered else 'recording_note.none', 'notebook') }}{% endif %}
+{{ ui_pager(page, pages, total, page_url) }}
+{% endblock %}

@@ -368,20 +368,26 @@ class MediaRepository:
                             disc_number=None, track_number=None, media=None, **reference):
         """A failed reference or locator rolls back the newly created edition and track."""
         with transaction(self.path, write=True) as db:
-            if new_edition is not None:
-                if edition_id is not None:
-                    raise MediaResearchError("Choose an existing or a new edition")
-                fields = dict(title=new_edition, artist=None, label=None,
-                              catalog_number=None, medium=None, release_year=None, notes=None)
-                edition_id = self._insert("editions", _values("editions", fields), db)
-            track = self._insert("edition_tracks", _values("edition_tracks", dict(
-                title=title, edition_id=edition_id, disc_number=disc_number,
-                track_number=track_number, notes=None)), db)
-            link = self._link_recording(db, track, **reference)
-            if media is not None:
-                self._insert("media_sources", _values("media_sources", dict(
-                    track_id=track, kind=media[0], locator=media[1], notes=None)), db)
-            return track, link
+            track = self._new_track(db, title=title, edition_id=edition_id, new_edition=new_edition,
+                                    disc_number=disc_number, track_number=track_number, media=media)
+            return track, self._link_recording(db, track, **reference)
+
+    def _new_track(self, db, *, title, edition_id=None, new_edition=None, disc_number=None,
+                   track_number=None, media=None):
+        """A track with its first source, on an existing, a new or no edition."""
+        if new_edition is not None:
+            if edition_id is not None:
+                raise MediaResearchError("Choose an existing or a new edition")
+            fields = dict(title=new_edition, artist=None, label=None,
+                          catalog_number=None, medium=None, release_year=None, notes=None)
+            edition_id = self._insert("editions", _values("editions", fields), db)
+        track = self._insert("edition_tracks", _values("edition_tracks", dict(
+            title=title, edition_id=edition_id, disc_number=disc_number,
+            track_number=track_number, notes=None)), db)
+        if media is not None:
+            self._insert("media_sources", _values("media_sources", dict(
+                track_id=track, kind=media[0], locator=media[1], notes=None)), db)
+        return track
 
     def assign_track_edition(self, track_id, *, edition_id=None, new_edition=None):
         """Assign only an unassigned track; preserve media, links and their confirmation.

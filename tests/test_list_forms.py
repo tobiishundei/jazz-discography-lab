@@ -43,7 +43,8 @@ class ButtonStyleTests(unittest.TestCase):
 
     def test_only_a_final_deletion_is_filled_with_the_warning_colour(self):
         used = [p.name for p in (self.WEB / "templates").glob("*.html") if "button-delete" in p.read_text(encoding="utf-8")]
-        self.assertEqual(sorted(used), ["album_delete.html", "delete_confirm.html", "media_edition_delete.html"])
+        self.assertEqual(sorted(used), ["album_delete.html", "delete_confirm.html", "media_edition_delete.html",
+                                        "recording_note_delete.html"])
 
 
 class ListFormTests(unittest.TestCase):
@@ -67,7 +68,7 @@ class ListFormTests(unittest.TestCase):
             folded = [a["href"] for a in more.select("a")]
             self.assertEqual(folded, ["/sessions", "/reviews", "/dictionaries/roles"])
             self.assertEqual([a["href"] for a in nav.select("a") if a["href"] not in folded and a["href"] != "/shutdown"],
-                             ["/", "/recordings", "/personnel", "/albums", "/media/gallery", "/sources"])
+                             ["/", "/recordings", "/personnel", "/albums", "/recording-notes", "/media/gallery", "/sources"])
 
     def test_menu_marks_exactly_one_current_entry(self):
         self.add_link()
@@ -116,7 +117,7 @@ class ListFormTests(unittest.TestCase):
         self.add_link()
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
-            for path in ("/sessions", "/recordings", "/personnel", "/media/gallery", "/reviews",
+            for path in ("/sessions", "/recordings", "/personnel", "/media/gallery", "/recording-notes", "/reviews",
                          "/dictionaries/roles"):
                 with self.subTest(lang=lang, path=path):
                     page = self.page(path, page=1)

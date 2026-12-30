@@ -1,0 +1,2 @@
+{# `s` holds the stored judgement, if there is one. #}
+<label>{{ t('media.confirmation') }}<select name="confirmation">{% for value in ['needs_review', 'confirmed'] %}<option value="{{ value }}"{% if s and s.confirmation == value %} selected{% endif %}>{{ t('media.' ~ value) }}</option>{% endfor %}</select></label><label>{{ t('recording_note.basis') }}<textarea name="basis" rows="2" maxlength="4096">{{ s.basis or '' if s else '' }}</textarea></label>

@@ -62,9 +62,11 @@ nav a {padding: 10px 14px; border-radius: 6px; color: var(--text); text-decorati
 nav .ui-icon {width: 16px; height: 16px}
 nav a[aria-current=location] {background: var(--bg); color: var(--accent)}
 .nav-divider {border: 0; border-top: 1px solid var(--line); margin: 12px 6px}
+.nav-heading {margin: 0 6px 4px; font-size: .875rem; color: var(--muted)}
 #nav-more > summary {margin: 0 6px 4px; padding: 6px 0; font-size: .875rem; color: var(--muted); cursor: pointer}
 @media (max-width: 650px) {
   .nav-divider {flex-basis: 100%; width: 100%; margin: 4px 0}
+  .nav-heading {flex-basis: 100%}
   #nav-more {flex-basis: 100%}
   #nav-more[open] {display: flex; flex-wrap: wrap}
   #nav-more > summary {flex-basis: 100%}
@@ -476,3 +478,8 @@ html[lang="en"] .research-table th {overflow-wrap: normal; white-space: normal}
 .arrange-table tr.arrange-dragged {opacity: .5}
 .arrange-table tr.arrange-before td {box-shadow: inset 0 3px var(--accent)}
 .arrange-table tr.arrange-after td {box-shadow: inset 0 -3px var(--accent)}
+
+/* Recording notes */
+.recording-note-body {width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.7}
+.recording-note-conclusion {margin: 0 0 14px}
+.recording-note-compared td, .recording-note-compared th {vertical-align: top}

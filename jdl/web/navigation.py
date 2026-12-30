@@ -25,9 +25,10 @@ LISTS = {
     'albums': ('web.album_search', {},
                ('source', 'title', 'number', 'year', 'track_title', 'personnel_names', 'review', 'match') + _PAGING,
                'album.back_search'),
+    'recording-notes': ('web.recording_notes', {}, ('q', 'show') + _PAGING, 'recording_note.back'),
 }
 DETAILS = frozenset(('web.detail_page', 'web.media_edition', 'web.media_track', 'web.album_detail',
-                     'web.album_edition'))
+                     'web.album_edition', 'web.recording_note'))
 MAX_ORIGIN = 4000
 
 
@@ -38,7 +39,7 @@ def _listing():
         section = view.get('section')
         return section if section in ('sessions', 'recordings', 'personnel') else None
     return {'web.review_view': 'reviews', 'web.media_gallery': 'gallery',
-            'web.media_library': 'library',
+            'web.media_library': 'library', 'web.recording_notes': 'recording-notes',
             'web.album_search': 'albums' if request.args else None}.get(request.endpoint)
 
 

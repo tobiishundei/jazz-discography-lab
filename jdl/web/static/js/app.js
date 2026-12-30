@@ -110,6 +110,22 @@ for (const picker of document.querySelectorAll('.source-picker')) {
 })();
 
 
+// Text a person wrote is not lost by leaving the page without a question.
+for (const form of document.querySelectorAll('form[data-keep-text]')) {
+    let unsaved = form.dataset.keepText === 'unsaved';
+    form.addEventListener('input', () => { unsaved = true; });
+    form.addEventListener('submit', event => { if (!event.defaultPrevented) unsaved = false; });
+    window.addEventListener('beforeunload', event => { if (unsaved) event.preventDefault(); });
+}
+
+// Every candidate is taken only when asked for; each choice can still be changed.
+for (const form of document.querySelectorAll('[data-note-compare]')) {
+    const button = form.querySelector('[data-choose-candidates]');
+    const candidates = [...form.querySelectorAll('select[data-candidate]')];
+    button.hidden = !candidates.length;
+    button.addEventListener('click', () => candidates.forEach(select => { select.value = select.dataset.candidate; }));
+}
+
 // Localized presentation of native file controls; the real input remains operable.
 for (const wrapper of document.querySelectorAll('.localized-file')) {
     const input = wrapper.querySelector('input[type=file]');

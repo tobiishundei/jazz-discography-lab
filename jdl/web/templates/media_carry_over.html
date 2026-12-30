@@ -5,7 +5,7 @@
 <p class="back-nav"><a href="{{ url_for('web.media_library') }}">← {{ t('media.library') }}</a></p>
 <h1>{{ ui_icon('list-music') }} {{ t('media.carry_title') }}</h1>
 <p class="muted">{{ t('media.carry_intro') }}</p>
-{% if not plan.total %}<section class="panel result"><p>{{ t('media.carry_empty') }}</p></section>{% else %}
+{% if not plan.total and not notes['items'] %}<section class="panel result"><p>{{ t('media.carry_empty') }}</p></section>{% elif plan.total %}
 <form method="post" action="{{ url_for('web.carry_over') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
 {% for source in plan.sources %}<section class="panel result"><h2>{{ source.name }}</h2>
 {% for group in groups if source.counts[group] %}{% set choosable = group in ('same', 'changed') %}
@@ -15,4 +15,13 @@
 </tbody></table></div>{% endfor %}</section>{% endfor %}
 {% if plan.sources|selectattr('counts.same')|list or plan.sources|selectattr('counts.changed')|list %}<section class="panel result"><p>{{ t('media.carry_effect') }}</p><button class="button-primary" type="submit">{{ t('media.carry_submit') }}</button></section>{% endif %}
 </form>{% endif %}
+{% if notes['items'] %}<section class="panel result" id="notes"><h2>{{ ui_icon('notebook') }} {{ t('recording_note.title') }}</h2><p class="muted">{{ t('media.carry_notes_intro') }}</p>
+<form method="post" action="{{ url_for('web.carry_over') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="notes"><input type="hidden" name="fingerprint" value="{{ notes.fingerprint }}">
+{% for group in note_groups if notes.counts[group] %}{% set choosable = group in choosable_notes %}
+<h3>{{ t('media.carry_notes_' ~ group) }} ({{ notes.counts[group] }})</h3><p class="muted">{{ t('media.carry_notes_' ~ group ~ '_note') }}</p>
+<div class="research-scroll"><table class="research-table carry-table"><thead><tr>{% if choosable %}<th class="album-choice" aria-label="{{ t('media.carry_choose') }}"></th>{% endif %}<th>{{ t('recording_note.title') }}</th><th>{{ t('media.carry_notes_before') }}</th>{% if group not in ['several', 'none'] %}<th>{{ t('media.carry_notes_after') }}</th>{% endif %}<th>{{ t('media.confirmation') }}</th></tr></thead><tbody>
+{% for i in notes['items'] if i.group == group %}<tr>{% if choosable %}<td class="album-choice"><input type="checkbox" name="member" value="{{ i.member_id }}" aria-label="{{ t('media.carry_choose') }}: {{ i.note_title }}"{% if group == 'same' %} checked{% endif %}></td>{% endif %}<td><a href="{{ url_for('web.recording_note', note_id=i.note_id) }}">{{ i.note_title }}</a>{% if i.elsewhere %}<small><a href="{{ url_for('web.recording_note', note_id=i.elsewhere.note_id) }}">{{ t('media.carry_notes_other', title=i.elsewhere.title) }}</a></small><small><a href="{{ url_for('web.note_merge', note_id=i.note_id, other=i.elsewhere.note_id) }}">{{ t('note_merge.title') }}</a></small>{% endif %}</td><td><strong>{{ i.evidence.title or t('research.missing_title') }}</strong><small>{{ [i.evidence.source_name, i.evidence.matrix, i.evidence.dates|map(attribute='raw')|select|join(' / ')]|select|join(' · ') }}</small><small>{{ i.evidence.releases or i.evidence.releases_raw or '' }}</small></td>{% if group not in ['several', 'none'] %}<td><strong>{{ i.now.title or t('research.missing_title') }}</strong><small>{{ [i.now.source_name, i.now.matrix, i.now.session]|select|join(' · ') }}</small><small>{{ i.now.releases or '' }}</small></td>{% endif %}<td>{{ t('media.' ~ i.confirmation) }}{% if group in ['changed', 'checked'] and i.confirmation == 'confirmed' %} → {{ t('media.needs_review') }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% endfor %}
+{% if notes.waiting %}<p>{{ t('media.carry_notes_effect') }}</p><button class="button-primary" type="submit">{{ t('media.carry_notes_submit') }}</button>{% endif %}
+</form></section>{% endif %}
 {% endblock %}

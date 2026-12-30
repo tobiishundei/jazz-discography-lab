@@ -123,6 +123,7 @@ _ICON_PATHS.update({
     'save': '<path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-8h8v8"/>',
     'check': '<path d="m5 12 4 4 10-10"/>',
     'delete': '<path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+    'notebook': '<path d="M6 3h13v18H6zM3 7h5M3 12h5M3 17h5M11 8h5M11 12h5"/>',
     'backup': '<path d="M12 2 4 5v7c0 5 4 8 8 10 4-2 8-5 8-10V5zM8 12l3 3 5-6"/>',
     'refresh': '<path d="M20 4v6h-6M4 20v-6h6M4.5 9a8 8 0 0 1 15 1M19.5 15a8 8 0 0 1-15-1"/>',
 })

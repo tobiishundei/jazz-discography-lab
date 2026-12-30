@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('note_merge.title') }} · jazz-discography-lab{% endblock %}
+{% macro option(row) %}<option value="{{ row.note_id }}">{{ [row.title, row.artist, row.matrices|join(' / '), row.dates|join(' / ')]|select|join(' · ') }}</option>{% endmacro %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
+<script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
+<p class="back-nav"><a href="{{ url_for('web.recording_note', note_id=note.note_id) }}">← {{ note.title }}</a></p>
+<h1>{{ ui_icon('notebook') }} {{ t('note_merge.title') }}</h1>
+{% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
+{% if not other %}<p class="muted">{{ t('note_merge.choose_note', title=note.title) }}</p>
+<section class="panel result">{% if mine %}<form method="get" action="{{ url_for('web.note_merge', note_id=note.note_id) }}"><div class="search-grid media-form-grid"><label>{{ t('note_merge.other') }}<select name="other" required><option value="">{{ t('recording_note.choose') }}</option>{% for alike, label in [(true, 'recording_note.alike'), (false, 'recording_note.others')] %}{% set rows = mine|selectattr('alike', 'equalto', alike)|list %}{% if rows %}<optgroup label="{{ t(label) }}">{% for row in rows %}{{ option(row) }}{% endfor %}</optgroup>{% endif %}{% endfor %}</select></label></div><p><button class="button-primary" type="submit">{{ t('note_merge.review') }}</button></p></form>{% else %}<p>{{ t('note_merge.only_one') }}</p>{% endif %}</section>
+{% else %}<p>{{ t('note_merge.intro') }}</p>
+<div class="research-scroll"><table class="research-table recording-note-compared"><thead><tr><th></th><th>{{ t('note_merge.kept') }}</th><th>{{ t('note_merge.joined') }}</th></tr></thead><tbody>
+<tr><th>{{ t('recording_note.name') }}</th>{% for n in [note, other] %}<td><a href="{{ url_for('web.recording_note', note_id=n.note_id) }}">{{ n.title }}</a></td>{% endfor %}</tr>
+<tr><th>{{ t('media.artist') }}</th>{% for n in [note, other] %}<td>{{ n.artist or '—' }}</td>{% endfor %}</tr>
+<tr><th>{{ t('recording_note.recordings') }}</th>{% for n in [note, other] %}<td>{% for m in n.members %}<div>{{ [m.evidence.source_name, m.evidence.title, m.evidence.matrix]|select|join(' · ') }}</div>{% else %}—{% endfor %}</td>{% endfor %}</tr>
+<tr><th>{{ t('recording_note.conclusions') }}</th>{% for n in [note, other] %}<td>{% for c in n.conclusions %}<div>{{ c.item }}: {{ c.value }}</div>{% else %}—{% endfor %}</td>{% endfor %}</tr>
+<tr><th>{{ t('recording_note.body') }}</th>{% for n in [note, other] %}<td class="media-notes">{{ n.body or '—' }}</td>{% endfor %}</tr>
+<tr><th>{{ t('recording_note.tied_tracks') }}</th>{% for n in [note, other] %}<td>{{ n.tracks|length }}</td>{% endfor %}</tr></tbody></table></div>
+<p><a href="{{ url_for('web.note_merge', note_id=other.note_id, other=note.note_id) }}">{{ t('note_merge.swap') }}</a></p>
+<section class="panel result"><p>{{ t('note_merge.effect') }}</p><p>{{ t('note_merge.backup') }}</p><p>{{ t('management.label_destination') }}<code>{{ backup_root }}</code></p>
+<p><strong>{{ t('management.this_operation_cannot_be_undone_through_normal_ui_operations') }}</strong></p>
+<form method="post" action="{{ url_for('web.note_merge', note_id=note.note_id) }}" data-busy="{{ t('note_merge.busy') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="other" value="{{ other.note_id }}"><input type="hidden" name="fingerprint" value="{{ note.fingerprint }}"><input type="hidden" name="other_fingerprint" value="{{ other.fingerprint }}">
+<p><label class="choice"><input type="checkbox" name="confirm" value="1" required> {{ t('note_merge.confirm') }}</label></p>
+<div class="form-actions"><button type="submit" class="button-primary">{{ t('note_merge.submit') }}</button> <a class="button" href="{{ url_for('web.recording_note', note_id=note.note_id) }}">{{ t('management.cancel') }}</a></div>{% include 'management_busy.html' %}</form></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from 'media_forms.html' import origin_field with context %}
+{% set heading = t('recording_note.edit' if note_id else 'recording_note.new') %}
+{% block title %}{{ heading }} · jazz-discography-lab{% endblock %}
+{% macro conclusion(n, c) %}<fieldset class="recording-note-conclusion"><legend>{{ t('recording_note.conclusion_number', number=n) }}</legend><div class="search-grid media-form-grid">
+<label>{{ t('recording_note.item') }}<input name="item_{{ n }}" value="{{ c.item or '' }}" maxlength="{{ max_item }}" list="recording-note-items"></label>
+<label>{{ t('media.confirmation') }}<select name="confirmation_{{ n }}">{% for value in ['needs_review', 'confirmed'] %}<option value="{{ value }}"{% if c.confirmation == value %} selected{% endif %}>{{ t('media.' ~ value) }}</option>{% endfor %}</select></label>
+<label>{{ t('recording_note.value') }}<textarea name="value_{{ n }}" rows="2" maxlength="4096">{{ c.value or '' }}</textarea></label>
+<label>{{ t('recording_note.basis') }}<textarea name="basis_{{ n }}" rows="2" maxlength="4096">{{ c.basis or '' }}</textarea></label></div></fieldset>{% endmacro %}
+{% block content %}
+<p class="back-nav">{% if note_id %}<a href="{{ url_for('web.recording_note', note_id=note_id) }}">← {{ t('recording_note.back_one') }}</a>{% else %}<a href="{{ url_for('web.recording_notes') }}">← {{ t('recording_note.back') }}</a>{% endif %}</p>
+<h1>{{ ui_icon('notebook') }} {{ heading }}</h1>
+{% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
+{% if stored %}<details class="panel result" open><summary>{{ t('recording_note.stored_now') }}</summary><p><strong>{{ stored.title }}</strong> {{ stored.artist or '' }}</p>{% for c in stored.conclusions %}<p class="media-notes">{{ c.item }}: {{ c.value }}{% if c.basis %} — {{ c.basis }}{% endif %}</p>{% endfor %}<div class="media-notes">{{ stored.body }}</div></details>{% endif %}
+<form method="post" enctype="multipart/form-data" autocomplete="off" data-keep-text{% if problem %}="unsaved"{% endif %}>
+<input type="hidden" name="csrf" value="{{ csrf }}">{{ origin_field() }}<input type="hidden" name="written" value="{{ written }}">
+<section class="panel result"><div class="search-grid media-form-grid"><label>{{ t('recording_note.name') }}<input name="title" value="{{ note.title }}" maxlength="4096" required></label><label>{{ t('media.artist') }}<input name="artist" value="{{ note.artist or '' }}" maxlength="4096"></label></div></section>
+<section class="panel result"><h2>{{ t('recording_note.conclusions') }}</h2><p class="muted">{{ t('recording_note.conclusions_help') }}</p>
+<datalist id="recording-note-items">{% for item in items %}<option value="{{ item }}"></option>{% endfor %}</datalist>
+{% for c in note.conclusions %}{{ conclusion(loop.index, c) }}{% endfor %}{% for n in range(spare) %}{{ conclusion(note.conclusions|length + n + 1, {}) }}{% endfor %}</section>
+<section class="panel result"><h2><label for="recording-note-body">{{ t('recording_note.body') }}</label></h2><p class="muted">{{ t('recording_note.body_help', limit='{:,}'.format(max_body)) }}</p>
+<textarea id="recording-note-body" class="recording-note-body" name="body" rows="18">
+{{ note.body }}</textarea></section>
+<div class="form-actions"><button class="button-primary" type="submit">{{ t('media.save') }}</button> <a class="button" href="{{ url_for('web.recording_note', note_id=note_id) if note_id else url_for('web.recording_notes') }}">{{ t('management.cancel') }}</a></div></form>
+{% endblock %}

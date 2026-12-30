@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('note_compare.title') }} · jazz-discography-lab{% endblock %}
+{% macro brief(e) %}<strong>{{ e.title or t('research.missing_title') }}</strong><small>{{ [e.matrix, e.dates|map(attribute='raw')|select|join(' / ')]|select|join(' · ') }}</small><details><summary>{{ t('research.personnel') }}</summary>{% for p in e.personnel %}<div>{{ p.text_raw or t('research.missing') }}{% if p.review %} <small>{{ t('media.needs_review') }}</small>{% endif %}</div>{% else %}{{ t('research.missing') }}{% endfor %}</details>{% endmacro %}
+{% macro noted(note) %}<small>{{ t('recording_note.title') }}: <a href="{{ url_for('web.recording_note', note_id=note.note_id) }}">{{ note.title }}</a></small>{% endmacro %}
+{% block content %}
+<p class="back-nav"><a href="{{ url_for('web.note_compare', analysis=address.analysis, anchor=address.anchor) }}">← {{ t('note_compare.back') }}</a></p>
+<h1>{{ ui_icon('notebook') }} {{ t('note_compare.title') }}</h1>
+{% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
+<p class="muted">{{ t('note_compare.intro') }}</p>
+<form method="post" action="{{ url_for('web.note_compare') }}" data-note-compare><input type="hidden" name="csrf" value="{{ csrf }}">{% for name, value in address.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<input type="hidden" name="shown" value="{{ shown }}">
+<p><button type="button" data-choose-candidates hidden>{{ t('note_compare.choose_all') }}</button></p>
+<div class="research-scroll"><table class="research-table carry-table"><thead><tr><th><a href="{{ heading.url }}">{{ heading.title }}</a><small>{{ heading.source_name }}</small></th><th><a href="{{ other.url }}">{{ other.title or t('research.missing') }}</a><small>{{ other.source_name }}</small></th><th>{{ t('note_compare.pair') }}</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ brief(row.evidence) }}{% if row.note %}{{ noted(row.note) }}{% endif %}</td><td>{% if row.other %}{{ brief(row.other.evidence) }}{% if row.other_note %}{{ noted(row.other_note) }}{% endif %}{% else %}—{% endif %}</td><td>
+{% if row.state in ['same', 'together'] %}<strong>{{ t('note_compare.state.' ~ row.state) }}</strong><small>{{ t('note_compare.state.' ~ row.state ~ '_note') }}</small>
+{% else %}{% if row.reason %}<strong>{{ t('note_compare.reason.' ~ row.reason) }}</strong>{% endif %}{% if row.state == 'separate' %}<small>{{ t('note_compare.separate') }} <a href="{{ url_for('web.note_merge', note_id=row.note.note_id, other=row.other_note.note_id) }}">{{ t('note_merge.title') }}</a></small>{% endif %}
+<select name="pair_{{ row.index }}" aria-label="{{ t('note_compare.pair') }}: {{ row.evidence.title or t('research.missing_title') }}"{% if row.reason and row.state != 'separate' %} data-candidate="{{ row.candidate }}"{% endif %}><option value="">{{ t('note_compare.not_paired') }}</option>{% for other_row in right %}{% set number = loop.index0 %}{% if number not in hidden %}<option value="{{ number }}"{% if chosen.get(row.index) == number %} selected{% endif %}>{{ [other_row.evidence.title or t('research.missing_title'), other_row.evidence.matrix]|select|join(' · ') }}</option>{% endif %}{% endfor %}</select>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+{% if rows|rejectattr('state', 'in', ['same', 'together'])|list %}<p><button class="button-primary" type="submit">{{ t('note_compare.review') }}</button></p>{% endif %}</form>
+{% endblock %}

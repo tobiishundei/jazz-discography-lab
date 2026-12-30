@@ -10,15 +10,17 @@ import threading
 from jdl.paths import validate_local_path
 
 APPLICATION_ID = 0x4A444D31
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 # Older versions are kept only so that existing databases and backups can be upgraded.
 SCHEMA_V1_PATH = Path(__file__).with_name("schema_v1.sql")
 SCHEMA_V2_PATH = Path(__file__).with_name("schema_v2.sql")
-SCHEMA_PATHS = {1: SCHEMA_V1_PATH, 2: SCHEMA_V2_PATH, SCHEMA_VERSION: SCHEMA_PATH}
+SCHEMA_V3_PATH = Path(__file__).with_name("schema_v3.sql")
+SCHEMA_PATHS = {1: SCHEMA_V1_PATH, 2: SCHEMA_V2_PATH, 3: SCHEMA_V3_PATH, SCHEMA_VERSION: SCHEMA_PATH}
 _UPGRADE_LOCK = threading.Lock()
 TABLES = ("recording_references", "editions", "edition_tracks", "media_sources",
-          "recording_media_links", "artwork_assets", "artworks", "edition_album_origins")
+          "recording_media_links", "artwork_assets", "artworks", "edition_album_origins",
+          "recording_notes", "recording_note_conclusions", "recording_note_members", "recording_note_tracks")
 
 
 class MediaResearchError(RuntimeError):
@@ -132,7 +134,7 @@ def _contents(db, columns):
 
 
 def upgrade_media(path, *, keep_original=True):
-    """Upgrade a version 1 or 2 database by copying it into a new, verified file.
+    """Upgrade an older database by copying it into a new, verified file.
 
     The original bytes are never rewritten: they stay in backups/ (unless the
     caller passes a temporary copy) and the new file replaces the old name only

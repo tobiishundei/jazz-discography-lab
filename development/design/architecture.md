@@ -70,7 +70,7 @@ JDLの現行実装と、今後の変更で維持する設計上の契約を説�
 
 ### 独立した音源研究ストレージ（v0.2.0）
 
-`jdl/media_research/schema.sql` はapplication ID `0x4A444D31`、物理スキーマ3、STRICTの独立SQLite DBを定義する。資料DB・共通JSONスキーマは不変。発売盤（editions）、収録トラック（edition_tracks）、音源参照（media_sources）、録音登録時の証拠（recording_references）、利用者の関連付け（recording_media_links）、管理画像実体（artwork_assets）と登録メタデータ（artworks）、発売盤の元になったアルバムの記載（edition_album_origins）を分ける。旧DDL（`schema_v1.sql`、`schema_v2.sql`）は既存DBと旧バックアップの変換だけに使う。通常のDB名の場合はライブラリの `media-research/media.sqlite3`、その他のDB名は `media-research/by-database/<DB名>/` で分離する。
+`jdl/media_research/schema.sql` はapplication ID `0x4A444D31`、物理スキーマ4、STRICTの独立SQLite DBを定義する。資料DB・共通JSONスキーマは不変。発売盤（editions）、収録トラック（edition_tracks）、音源参照（media_sources）、録音登録時の証拠（recording_references）、利用者の関連付け（recording_media_links）、管理画像実体（artwork_assets）と登録メタデータ（artworks）、発売盤の元になったアルバムの記載（edition_album_origins）を分ける。録音ノートは、文章（recording_notes）、結論（recording_note_conclusions）、同じと判断した記述とその控え（recording_note_members）、ノートに登録した収録トラック（recording_note_tracks）に分ける。記述は、録音（recording）か、照合で録音が決まっていないアルバムの曲（album_track）で、資料・取得内容・解析結果・位置の組で一意に示し、1件のノートにだけ入る。別の解析結果への引き継ぎは、以前の記述を残して今の記述を加える。候補の表示と引き継ぎの判定は `jdl/web/note_compare_views.py` と `jdl/web/note_carry.py` が行い、利用者が選んだものだけを保存する。旧DDL（`schema_v1.sql`〜`schema_v3.sql`）は既存DBと旧バックアップの変換だけに使う。通常のDB名の場合はライブラリの `media-research/media.sqlite3`、その他のDB名は `media-research/by-database/<DB名>/` で分離する。
 
 録音参照は source_document_id、source_snapshot_id、payload_sha256、recording_id の組を固定し、利用者の確認状態と資料側の現在状態を分離する。既存解析の切替・資料無効化・削除・復旧でもリンクを自動削除・再関連付けしない。ギャラリー投影は既存検索の一致録音を対象とし、版を照合した上で発売盤単位に集約する。検索の元結果の意味を変更しない。
 

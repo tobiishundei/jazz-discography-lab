@@ -14,7 +14,8 @@ from .repository import ChangedEditionError, _dicts, _row
 
 _OWNED = "track_id IN (SELECT track_id FROM edition_tracks WHERE edition_id=?)"
 # In the order of deletion: nothing is removed before the rows that refer to it.
-_PARTS = (("media_sources", _OWNED), ("recording_media_links", _OWNED), ("edition_tracks", "edition_id=?"),
+_PARTS = (("media_sources", _OWNED), ("recording_media_links", _OWNED),
+          ("recording_note_tracks", _OWNED), ("edition_tracks", "edition_id=?"),
           ("artworks", "edition_id=?"), ("edition_album_origins", "edition_id=?"))
 
 

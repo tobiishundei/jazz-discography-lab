@@ -1,17 +1,20 @@
 """Deleting an edition with everything registered under it. All data is invented."""
+from contextlib import closing
 from io import BytesIO
+import sqlite3
 from unittest import mock
 
 from PIL import Image
 
 from test_album_editions import EditionCase
 
-from jdl.media_research import ArtworkRepository, EditionDeletion, MediaResearchError, restore_media_bundle
+from jdl.media_research import ArtworkRepository, EditionDeletion, MediaResearchError, RecordingNotes, restore_media_bundle
 from jdl.media_research import edition_deletion
 from jdl.media_research.repository import ChangedEditionError
 from jdl.web.i18n import translate
 
-PARTS = ("edition_tracks", "media_sources", "recording_media_links", "artworks", "edition_album_origins")
+PARTS = ("edition_tracks", "media_sources", "recording_media_links", "artworks", "edition_album_origins",
+         "recording_note_tracks")
 
 
 class DeletionCase(EditionCase):
@@ -28,6 +31,7 @@ class DeletionCase(EditionCase):
         self.song.write_bytes(b"music")
         self.media.create_media(self.media.list_tracks()[0]["track_id"], "local_file", str(self.song))
         self.art.register(self.picture, edition_id=1, primary=True)
+        RecordingNotes(self.media).add_track(RecordingNotes(self.media).create("Mine"), 1, basis=None, confirmation="confirmed")
         self.other = self.media.create_edition("Other")
         self.other_track = self.media.create_track("Kept", edition_id=self.other)
         self.loose = self.media.create_track("Loose")
@@ -36,10 +40,16 @@ class DeletionCase(EditionCase):
     def backups(self):
         return list((self.media.path.parent / "backups").glob("media-before-delete-*.zip"))
 
+    def rows(self):
+        with closing(sqlite3.connect(self.media.path)) as db:
+            ties = [dict(track_id=row[0]) for row in db.execute("SELECT track_id FROM recording_note_tracks")]
+        return super().rows() | {"recording_note_tracks": ties}
+
     def expected(self):
         rows = self.rows()
         tracks = {row["track_id"] for row in rows["edition_tracks"] if row["edition_id"] == 1}
-        return {name: sum(row["track_id"] in tracks if name in ("media_sources", "recording_media_links")
+        return {name: sum(row["track_id"] in tracks if name in ("media_sources", "recording_media_links",
+                                                                 "recording_note_tracks")
                           else row["edition_id"] == 1 for row in rows[name]) for name in PARTS}
 
 
@@ -55,7 +65,7 @@ class DeletionTests(DeletionCase):
         self.assertEqual([row["edition_id"] for row in rows["editions"]], [self.other])
         self.assertEqual([row["track_id"] for row in rows["edition_tracks"]], [self.other_track, self.loose])
         self.assertEqual([row["locator"] for row in rows["media_sources"]], ["Shelf"])
-        for name in ("recording_media_links", "artworks", "edition_album_origins"):
+        for name in ("recording_media_links", "artworks", "edition_album_origins", "recording_note_tracks"):
             self.assertEqual(rows[name], [], name)
         self.assertEqual(self.media.list_references(), references)
         self.assertTrue(references)

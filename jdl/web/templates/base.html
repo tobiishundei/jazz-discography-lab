@@ -31,7 +31,10 @@
 {% set active_path = active_menu() %}
 {% macro menu_link(path, label, icon) %}<a href="{{ path }}" {% if path == active_path %}aria-current="{{ 'page' if request.path == path else 'location' }}"{% endif %}>{{ ui_icon(icon) }}<span>{{ t(label) }}</span></a>
 {% endmacro %}
-{% for entry in [('/', 'nav.home', 'home'), ('/recordings', 'nav.recordings', 'recording'), ('/personnel', 'nav.musicians', 'person'), ('/albums', 'nav.albums', 'album'), ('/media/gallery', 'media.gallery', 'release'), ('/sources', 'nav.sources', 'database')] %}{{ menu_link(*entry) }}{% endfor %}
+{% for entry in [('/', 'nav.home', 'home'), ('/recordings', 'nav.recordings', 'recording'), ('/personnel', 'nav.musicians', 'person'), ('/albums', 'nav.albums', 'album')] %}{{ menu_link(*entry) }}{% endfor %}
+<hr class="nav-divider"><p class="nav-heading">{{ t('nav.own_research') }}</p>
+{% for entry in [('/recording-notes', 'recording_note.title', 'notebook'), ('/media/gallery', 'media.gallery', 'release')] %}{{ menu_link(*entry) }}{% endfor %}
+<hr class="nav-divider">{{ menu_link('/sources', 'nav.sources', 'database') }}
 {% set more = [('/sessions', 'nav.sessions', 'session'), ('/reviews', 'review.title', 'info'), ('/dictionaries/roles', 'nav.dictionaries', 'book')] %}
 <hr class="nav-divider"><details id="nav-more"{% if active_path in more|map('first') %} open{% endif %}><summary>{{ t('nav.more') }}</summary>
 {% for entry in more %}{{ menu_link(*entry) }}{% endfor %}</details>

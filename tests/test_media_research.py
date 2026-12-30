@@ -147,11 +147,11 @@ class MediaResearchTests(unittest.TestCase):
         self.assertEqual(self.repo.path, self.root/"media-research"/"media.sqlite3")
         with closing(connect_media(self.repo.path)) as db:
             self.assertEqual(db.execute("PRAGMA application_id").fetchone(), (0x4A444D31,))
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (3,))
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (4,))
             self.assertEqual(db.execute("PRAGMA foreign_keys").fetchone(), (1,))
             tables = [row for row in db.execute("PRAGMA table_list")
                       if row[0] == "main" and not row[1].startswith("sqlite_")]
-            self.assertEqual(len(tables), 8)
+            self.assertEqual(len(tables), 12)
             self.assertTrue(all(row[5] == 1 for row in tables))
 
     def test_custom_paths_isolated(self):
@@ -575,7 +575,7 @@ class MediaUpgradeTests(unittest.TestCase):
         def rows():
             with closing(sqlite3.connect(self.path)) as db:
                 return {t: db.execute(f"SELECT * FROM {t} ORDER BY 1").fetchall() for t in database.TABLES
-                        if t != "edition_album_origins"}
+                        if f"CREATE TABLE {t} " in database.SCHEMA_V2_PATH.read_text(encoding="utf-8")}
         before = rows()
         repository = MediaRepository(self.paths)
         self.assertEqual(rows(), before)

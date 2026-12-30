@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'media_forms.html' import origin_field with context %}
+{% block title %}{{ t('recording_note.delete_title') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
+<script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
+<p class="back-nav"><a href="{{ url_for('web.recording_note', note_id=note.note_id) }}">← {{ note.title }}</a></p>
+<h1>{{ ui_icon('delete') }} {{ t('recording_note.delete_title') }}</h1>
+{% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
+<section class="panel result"><h2>{{ note.title }}</h2>{% if note.artist %}<p class="muted">{{ note.artist }}</p>{% endif %}
+<p>{{ t('recording_note.delete_parts') }}</p>
+<div class="research-scroll"><table class="research-table"><tbody>{% for label, count in [('recording_note.conclusions', note.conclusions|length), ('recording_note.body_length', note.body|length), ('recording_note.kept_recordings', note.members|length), ('recording_note.tied_tracks', note.tracks|length)] %}<tr><th>{{ t(label) }}</th><td class="numeric">{{ '{:,}'.format(count) }}</td></tr>{% endfor %}</tbody></table></div>
+<p>{{ t('recording_note.delete_kept') }}</p>
+<p>{{ t('media.edition_delete_backup') }}</p><p>{{ t('management.label_destination') }}<code>{{ backup_root }}</code></p>
+<p><strong>{{ t('management.this_operation_cannot_be_undone_through_normal_ui_operations') }}</strong></p>
+<form method="post" action="{{ url_for('web.recording_note_delete', note_id=note.note_id) }}" data-busy="{{ t('management.creating_backup_and_deleting') }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">{{ origin_field() }}<input type="hidden" name="fingerprint" value="{{ note.fingerprint }}">
+<p><label class="choice"><input type="checkbox" name="confirm" value="1" required> {{ t('management.i_have_reviewed_the_deletion_target_and_the_consequences_of_this_operation') }}</label></p>
+<div class="form-actions"><button type="submit" class="button-delete">{{ ui_icon('delete') }} {{ t('recording_note.delete_submit') }}</button> <a class="button" href="{{ url_for('web.recording_note', note_id=note.note_id) }}">{{ t('management.cancel') }}</a></div>
+{% include 'management_busy.html' %}</form></section>
+{% endblock %}

@@ -148,3 +148,20 @@ bp.add_url_rule('/albums/edition/action', view_func=edition_action, methods=['PO
 bp.add_url_rule('/albums/export', view_func=album_export, methods=['POST'])
 bp.add_url_rule('/albums/manage', view_func=album_manage, methods=['POST'])
 bp.add_url_rule('/albums/delete', view_func=album_delete, methods=['GET'])
+
+from .recording_note_views import (recording_note, recording_note_action, recording_note_add, recording_note_delete,
+                                   recording_note_edit, recording_note_export, recording_note_new,
+                                   recording_note_track, recording_notes)
+bp.add_url_rule('/recording-notes', view_func=recording_notes, methods=['GET'])
+bp.add_url_rule('/recording-notes/new', view_func=recording_note_new, methods=['GET', 'POST'])
+bp.add_url_rule('/recording-notes/add', view_func=recording_note_add, methods=['GET', 'POST'])
+bp.add_url_rule('/recording-notes/action', view_func=recording_note_action, methods=['POST'])
+bp.add_url_rule('/recording-notes/track', view_func=recording_note_track, methods=['POST'])
+bp.add_url_rule('/recording-notes/export', view_func=recording_note_export, methods=['POST'])
+bp.add_url_rule('/recording-notes/<int:note_id>', view_func=recording_note, methods=['GET'])
+bp.add_url_rule('/recording-notes/<int:note_id>/edit', view_func=recording_note_edit, methods=['GET', 'POST'])
+bp.add_url_rule('/recording-notes/<int:note_id>/delete', view_func=recording_note_delete, methods=['GET', 'POST'])
+
+from .note_compare_views import note_compare, note_merge
+bp.add_url_rule('/recording-notes/compare', view_func=note_compare, methods=['GET', 'POST'])
+bp.add_url_rule('/recording-notes/<int:note_id>/merge', view_func=note_merge, methods=['GET', 'POST'])

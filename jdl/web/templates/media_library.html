@@ -7,6 +7,7 @@
 <div class="media-quick-actions"><a class="button button-primary" href="{{ url_for('web.pending',section='recordings') }}">{{ ui_icon('list-music') }} {{ t('media.register_from_recording') }}</a></div>
 {% if not initialized %}<section class="panel result"><h2>{{ t('media.initialize') }}</h2><p>{{ t('media.initialize_note') }}</p><form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('initialize') }}<button class="button-primary" type="submit">{{ t('media.initialize') }}</button></form></section>{% else %}
 {% if waiting_links %}<section class="panel result" role="status"><p>{{ t('media.carry_waiting', count=waiting_links) }}</p><a class="button button-primary" href="{{ url_for('web.carry_over') }}">{{ t('media.carry_open') }}</a></section>{% endif %}
+{% if waiting_notes %}<section class="panel result" role="status"><p>{{ t('media.carry_notes_waiting', count=waiting_notes) }}</p><a class="button{{ '' if waiting_links else ' button-primary' }}" href="{{ url_for('web.carry_over', _anchor='notes') }}">{{ t('media.carry_open') }}</a></section>{% endif %}
 {% if tracks or artworks %}<details class="panel result media-unassigned" open><summary>{{ t('media.unsorted',tracks=tracks|length,artworks=artworks|length) }}</summary><div class="media-unsorted-body">
 {% if tracks %}<h3>{{ t('media.unassigned_tracks') }} ({{ tracks|length }})</h3>
 <p class="muted">{{ t('media.assign_from_library_note') }}</p>

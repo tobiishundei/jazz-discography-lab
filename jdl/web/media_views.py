@@ -10,8 +10,9 @@ from flask import abort, current_app, redirect, render_template, request, url_fo
 
 from jdl import search
 from jdl.media_research import (AlbumOrigins, EditionDeletion, MediaRepository, ArtworkRepository, MediaResearchError,
-    StaleRecordingError, create_media_bundle, capture_recording, reference_state)
+    RecordingNotes, StaleRecordingError, create_media_bundle, capture_recording, reference_state)
 from jdl.media_research.artwork import MAX_IMAGE_BYTES
+from jdl.media_research.recording_notes import place_key, recording_place
 from jdl.media_research.references import capture_recordings
 from jdl.media_research.playback import (OPENABLE_KINDS, MediaOpenError,
     launch_source, playing_track, source_fingerprint, titles_differ)
@@ -88,6 +89,34 @@ def _track_values():
                 disc_number=_s("disc_number"), track_number=_i("track_number"), notes=_s("notes"))
 
 
+def _located(repository, row):
+    """(state, artifact id) of a stored exact recording; the id only while it is in use."""
+    state = reference_state(repository.core_path, row)
+    if state != "active":
+        return state, None
+    try:
+        with closing(connect_database(repository.core_path)) as core:
+            hit = core.execute("""SELECT d.common_json_document_id FROM common_json_documents d
+                JOIN source_documents s ON s.source_document_id=d.source_document_id
+                LEFT JOIN source_management m ON m.source_document_id=s.source_document_id
+                WHERE d.source_document_id=? AND d.source_snapshot_id=? AND d.payload_sha256=?
+                  AND d.common_json_document_id=s.active_common_json_document_id AND COALESCE(m.is_enabled,1)=1""",
+                (row["source_document_id"], row["source_snapshot_id"], row["payload_sha256"])).fetchone()
+    except ERRORS:
+        return "core_unavailable", None
+    return ("active", hit[0]) if hit else ("historical", None)
+
+
+def member_state(repository, member):
+    """Whether a recording on a note is still in use, and its page."""
+    state, artifact = _located(repository, dict(
+        source_document_id=member["source_key"], source_snapshot_id=member["snapshot"],
+        payload_sha256=member["version"], recording_id=member["locator"]))
+    return dict(state=state, url=artifact and url_for(
+        "web.detail_page", section="recordings", source_id=member["source_key"], artifact=artifact,
+        record_id=member["locator"]))
+
+
 def _referenced_links(repository, snapshot, track_id=None):
     refs = {row["reference_id"]:row for row in snapshot["recording_references"]}
     result = []
@@ -98,22 +127,7 @@ def _referenced_links(repository, snapshot, track_id=None):
         rid = link["reference_id"]
         if rid not in cache:
             row = refs[rid]
-            state=reference_state(repository.core_path,row)
-            artifact=None
-            if state=="active":
-                try:
-                    with closing(connect_database(repository.core_path)) as core:
-                        hit=core.execute("""SELECT d.common_json_document_id FROM common_json_documents d
-                            JOIN source_documents s ON s.source_document_id=d.source_document_id
-                            LEFT JOIN source_management m ON m.source_document_id=s.source_document_id
-                            WHERE d.source_document_id=? AND d.source_snapshot_id=? AND d.payload_sha256=?
-                              AND d.common_json_document_id=s.active_common_json_document_id AND COALESCE(m.is_enabled,1)=1""",
-                            (row["source_document_id"],row["source_snapshot_id"],row["payload_sha256"])).fetchone()
-                        artifact=hit[0] if hit else None
-                    if hit is None:
-                        state="historical"
-                except ERRORS:
-                    state="core_unavailable"
+            state, artifact = _located(repository, row)
             cache[rid] = dict(row, state=state,artifact_id=artifact,
                               evidence=json.loads(row["evidence_json"]))
         result.append(dict(link, reference=cache[rid]))
@@ -174,7 +188,13 @@ def recording_panel(item):
                 links.append(dict(link, track=track, edition=editions.get(track["edition_id"]),
                     sources=_open_sources(data["media_sources"], track["track_id"])))
         linked_ids = {link["track_id"] for link in links}
+        notes = RecordingNotes(repository)
+        shared = [dict(track=tracks[track_id], edition=editions.get(tracks[track_id]["edition_id"]), review=review,
+                       sources=_open_sources(data["media_sources"], track_id))
+                  for track_id, review in sorted(notes.shared_tracks().of_recording(identity(ref)).items())
+                  if track_id not in linked_ids]
         return dict(ref=ref, links=links, unavailable=False, csrf=csrf_token(),
+            note=notes.for_place(recording_place(ref)), shared=shared,
             unlinked_tracks=[track for track in _track_summaries(data) if track["track_id"] not in linked_ids],
             editions=data["editions"], initialized=repository.path.exists())
     except ERRORS:
@@ -204,13 +224,40 @@ def _current_identities(repository, records):
     return found
 
 
+def _note_button(shared, place, sources):
+    """The open button that a statement gets through its recording note, or None."""
+    found = [(source["kind"] != "spotify_uri", review, track_id, source["media_id"], source)
+             for track_id, review in shared.of_recording(place).items()
+             for source in sources.get(track_id, ()) if source["openable"]]
+    if not found:
+        return None
+    _, review, _, _, source = min(found, key=lambda row: row[:4])
+    return dict(source=source, link_id=None, needs_review=review, csrf=csrf_token())
+
+
+def noted_statements(places):
+    """[(note or None, open button or None)] for exact statements; None when they cannot be read."""
+    try:
+        repository = repo()
+        notes = RecordingNotes(repository)
+        noted, shared, sources = notes.noted_places(), notes.shared_tracks(), {}
+        for source in _open_sources(media_snapshot(repository)["media_sources"]):
+            sources.setdefault(source["track_id"], []).append(source)
+        return [(noted.get(place_key(place)), _note_button(shared, place_key(place), sources)) for place in places]
+    except ERRORS:
+        current_app.logger.warning("Media library unavailable", exc_info=True)
+        return None
+
+
 def recording_buttons(records):
     """One open button per listed recording, for current and exactly matching links only."""
     try:
         repository = repo()
         data = media_snapshot(repository)
-        if not data["recording_media_links"]:
+        if not data["media_sources"]:
             return {}
+        shared = RecordingNotes(repository).shared_tracks()
+        noted = {(place[0], place[3]) for place in shared.notes}
         references = {row["reference_id"]: row for row in data["recording_references"]}
         links = {}
         for link in data["recording_media_links"]:
@@ -218,7 +265,7 @@ def recording_buttons(records):
             links.setdefault((reference["source_document_id"], reference["recording_id"]), []).append(
                 (identity(reference), link))
         buttons = {}
-        wanted = {record for record in records if (record[0], record[2]) in links}
+        wanted = {record for record in records if (record[0], record[2]) in links or (record[0], record[2]) in noted}
         current_of = _current_identities(repository, wanted)
         sources = {}
         for source in _open_sources(data["media_sources"]):
@@ -229,13 +276,18 @@ def recording_buttons(records):
                 continue
             found = [(source["kind"] != "spotify_uri", link["confirmation"] != "confirmed",
                       link["link_id"], source["media_id"], source, link)
-                     for key, link in links[source_id, record_id] if key == current
+                     for key, link in links.get((source_id, record_id), ()) if key == current
                      for source in sources.get(link["track_id"], ())
                      if source["openable"]]
             if found:
                 source, link = min(found, key=lambda row: row[:4])[4:]
                 buttons[(source_id, artifact, record_id)] = dict(source=source, link_id=link["link_id"],
                     needs_review=link["confirmation"] != "confirmed", csrf=csrf_token())
+                continue
+            # What was registered for this recording itself comes first; the note is next.
+            button = _note_button(shared, current, sources)
+            if button:
+                buttons[(source_id, artifact, record_id)] = button
         return buttons
     except ERRORS:
         # The research tables must stay usable when the media library cannot be read.
@@ -293,13 +345,18 @@ def media_library():
         r = repo()
         data = media_snapshot(r)
         tracks, artworks = _unsorted(data)
-        from .carry_over_views import waiting_links  # That module builds on this one.
-        return _render("media_library.html", initialized=r.path.exists(), waiting_links=waiting_links(),
+        from .carry_over_views import waiting_links, waiting_notes  # That module builds on this one.
+        return _render("media_library.html", initialized=r.path.exists(), waiting_links=waiting_links(), waiting_notes=waiting_notes(),
             tracks=[dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
                     for x in _track_summaries(data) if x["edition_id"] is None],
             artworks=artworks, unsorted=len(tracks)+len(artworks), all_editions=data["editions"])
     except ERRORS as exc:
         return _error(exc)
+
+
+def _notes_of(repository, track_ids):
+    """Each note that these tracks were registered for, once."""
+    return list({row["note_id"]: row for row in RecordingNotes(repository).for_tracks(track_ids)}.values())
 
 
 def media_edition(edition_id):
@@ -312,6 +369,7 @@ def media_edition(edition_id):
         origins = [dict(row, evidence=json.loads(row["evidence_json"])) for row in data["edition_album_origins"]
                    if row["edition_id"] == edition_id]
         return _render("media_edition.html", edition=edition, origins=edition_origins(origins) if origins else [],
+            notes=_notes_of(r, [x["track_id"] for x in summaries if x["edition_id"]==edition_id]),
             can_cancel=bool(origins) and AlbumOrigins(r).can_cancel(edition_id),
             tracks=sorted((dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
                            for x in summaries if x["edition_id"]==edition_id),
@@ -539,7 +597,7 @@ def media_track(track_id):
                     and link["reference"]["source_document_id"] in current)
         return _render("media_track.html", track=track, all_editions=data["editions"],
             edition=next((e for e in data["editions"] if e["edition_id"]==track["edition_id"]),None),
-            sources=_open_sources(data["media_sources"], track_id),
+            sources=_open_sources(data["media_sources"], track_id), notes=_notes_of(r, [track_id]),
             links=[x for x in links if not replaced(x)], earlier_links=[x for x in links if replaced(x)])
     except ERRORS as exc:
         return _error(exc)

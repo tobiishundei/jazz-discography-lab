@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('note_compare.title') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<p class="back-nav"><a href="{{ heading.url }}">← {{ heading.title }}</a></p>
+<h1>{{ ui_icon('notebook') }} {{ t('note_compare.title') }}</h1>
+<p>{{ heading.title }} <span class="muted">{{ heading.source_name }}</span></p>
+<p class="muted">{{ t('note_compare.choose_note') }}</p>
+<form method="get" class="panel search-form"><input type="hidden" name="analysis" value="{{ address.analysis }}"><input type="hidden" name="anchor" value="{{ address.anchor }}"><div class="search-grid"><label class="media-name-field">{{ t('note_compare.search') }}<input name="q" value="{{ q }}" maxlength="200"></label></div><p><button type="submit">{{ ui_icon('search') }} {{ t('note_compare.search_submit') }}</button></p></form>
+{% for name, icon, rows in lists %}<section class="panel result" id="{{ name }}"><h2>{{ ui_icon(icon) }} {{ t('note_compare.' ~ name) }} ({{ rows|length if rows|length <= shown else shown ~ '+' }})</h2><p class="muted">{{ t('note_compare.found' if q else 'note_compare.' ~ name ~ '_note') }}</p>
+{% if rows %}<div class="research-scroll"><table class="research-table"><thead><tr><th>{{ t('note_compare.other') }}</th><th>{{ t('album.identifier_raw' if name == 'albums' else 'album.date_place_raw') }}</th><th>{{ t('research.source') }}</th></tr></thead><tbody>{% for row in rows[:shown] %}<tr><td><a href="{{ url_for('web.note_compare', analysis=address.analysis, anchor=address.anchor, **row.address) }}">{{ row.title or t('research.missing') }}</a></td><td>{{ row.detail or '—' }}</td><td>{{ row.source_name }}</td></tr>{% endfor %}</tbody></table></div>{% if rows|length > shown %}<p class="muted">{{ t('note_compare.more', count=shown) }}</p>{% endif %}{% else %}<p class="muted">{{ t('note_compare.nothing') }}</p>{% endif %}</section>{% endfor %}
+{% endblock %}

@@ -30,7 +30,7 @@
 <div class="home-map-box">{% for label,count,section,icon in [(t("nav.recordings"),overview.recordings,'recordings','recording'),(t("home.names"),overview.personnel,'personnel','person'),(t("nav.sessions"),overview.sessions,'sessions','session')] %}{{ map_link(url_for('web.pending',section=section,page=1), icon, label, count, t("research.heading_count") if section == 'sessions') }}{% endfor %}</div>
 <div class="home-map-box">{{ map_link(url_for('web.album_search'), 'album', t("nav.albums"), library.albums) }}</div></div>
 <div class="home-map-column"><h3>{{ t("home.map_own") }}</h3><small>{{ t("home.map_own_note") }}</small>
-<div class="home-map-box home-map-tall">{{ map_link(url_for('web.media_gallery'), 'release', t("media.edition"), library.editions) }}{{ map_link(url_for('web.media_gallery', view='list'), 'list-music', t("media.sources"), library.media_sources) }}</div></div>
+<div class="home-map-box home-map-tall">{{ map_link(url_for('web.recording_notes'), 'notebook', t("recording_note.title"), library.recording_notes) }}{{ map_link(url_for('web.media_gallery'), 'release', t("media.edition"), library.editions) }}{{ map_link(url_for('web.media_gallery', view='list'), 'list-music', t("media.sources"), library.media_sources) }}</div></div>
 </div>
 <p class="muted">{{ t("home.map_links") }}</p><p class="muted">{{ t("home.counts_note") }}</p></section>
 <h2>{{ t("home.guide") }}</h2>

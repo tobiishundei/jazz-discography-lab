@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('note_compare.review_title') }} · jazz-discography-lab{% endblock %}
+{% macro brief(e) %}<strong>{{ e.title or t('research.missing_title') }}</strong><small>{{ [e.matrix, e.dates|map(attribute='raw')|select|join(' / ')]|select|join(' · ') }}</small><details><summary>{{ t('research.personnel') }}</summary>{% for p in e.personnel %}<div>{{ p.text_raw or t('research.missing') }}{% if p.review %} <small>{{ t('media.needs_review') }}</small>{% endif %}</div>{% else %}{{ t('research.missing') }}{% endfor %}</details>{% endmacro %}
+{% macro noted(note) %}<small>{{ t('recording_note.title') }}: <a href="{{ url_for('web.recording_note', note_id=note.note_id) }}">{{ note.title }}</a></small>{% endmacro %}
+{% block content %}
+<p class="back-nav"><a href="{{ url_for('web.note_compare', **address) }}">← {{ t('note_compare.title') }}</a></p>
+<h1>{{ ui_icon('notebook') }} {{ t('note_compare.review_title') }}</h1>
+{% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
+<p>{{ t('note_compare.count', count=count) }}</p>
+<div class="research-scroll"><table class="research-table carry-table"><thead><tr><th>{{ heading.title }}<small>{{ heading.source_name }}</small></th><th>{{ other.title or t('research.missing') }}<small>{{ other.source_name }}</small></th><th>{{ t('note_compare.result') }}</th></tr></thead><tbody>
+{% for row in plan %}<tr><td>{{ brief(row.first.evidence) }}</td><td>{{ brief(row.second.evidence) }}</td><td><strong>{{ t('note_compare.action.' ~ row.action) }}</strong>{% if row.action == 'separate' %}{{ noted(row.notes[0]) }}{{ noted(row.notes[1]) }}<small><a href="{{ url_for('web.note_merge', note_id=row.notes[0].note_id, other=row.notes[1].note_id) }}">{{ t('note_merge.title') }}</a></small>{% elif row.note %}{{ noted(row.note) }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if count %}<form method="post" action="{{ url_for('web.note_compare') }}" class="panel result"><input type="hidden" name="csrf" value="{{ csrf }}">{% for name, value in address.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<input type="hidden" name="shown" value="{{ shown }}"><input type="hidden" name="stage" value="save"><input type="hidden" name="fingerprint" value="{{ fingerprint }}">{% for i, j in chosen %}<input type="hidden" name="pair_{{ i }}" value="{{ j }}">{% endfor %}
+<p class="muted">{{ t('note_compare.judgement_note') }}</p><div class="search-grid media-form-grid">{% include 'recording_note_judgement.html' %}</div>
+<p><button class="button-primary" type="submit">{{ t('note_compare.save') }}</button> <a class="button" href="{{ url_for('web.note_compare', **address) }}">{{ t('management.cancel') }}</a></p></form>{% endif %}
+{% endblock %}

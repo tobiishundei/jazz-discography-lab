@@ -9,7 +9,7 @@
 {% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
 <section class="panel result"><h2>{{ edition.title }}</h2><p class="muted">{{ [edition.artist, edition.label, edition.catalog_number, edition.medium, edition.release_year]|select|join(' · ') }}</p>
 <p>{{ t('media.edition_delete_parts') }}</p>
-<div class="research-scroll"><table class="research-table"><tbody>{% for table in ['edition_tracks','media_sources','recording_media_links','artworks','edition_album_origins'] %}<tr><th>{{ t('media.edition_delete_' ~ table) }}</th><td class="numeric">{{ '{:,}'.format(counts[table]) }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="research-scroll"><table class="research-table"><tbody>{% for table in ['edition_tracks','media_sources','recording_media_links','recording_note_tracks','artworks','edition_album_origins'] %}<tr><th>{{ t('media.edition_delete_' ~ table) }}</th><td class="numeric">{{ '{:,}'.format(counts[table]) }}</td></tr>{% endfor %}</tbody></table></div>
 <p>{{ t('media.edition_delete_kept') }}</p>
 <p>{{ t('media.edition_delete_backup') }}</p><p>{{ t('management.label_destination') }}<code>{{ backup_root }}</code></p>
 <p><strong>{{ t('management.this_operation_cannot_be_undone_through_normal_ui_operations') }}</strong></p>

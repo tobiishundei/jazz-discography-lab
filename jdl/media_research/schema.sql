@@ -94,5 +94,56 @@ CREATE TABLE edition_album_origins (
     UNIQUE(edition_id,source_url,anchor)
 ) STRICT;
 CREATE INDEX origins_by_album ON edition_album_origins(source_url,anchor);
+CREATE TABLE recording_notes (
+    note_id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL CHECK (length(trim(title))>0),
+    artist TEXT,
+    body TEXT NOT NULL CHECK (length(body)<=50000),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+) STRICT;
+CREATE TABLE recording_note_conclusions (
+    conclusion_id INTEGER PRIMARY KEY,
+    note_id INTEGER NOT NULL REFERENCES recording_notes(note_id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (position>0),
+    item TEXT NOT NULL CHECK (length(trim(item))>0),
+    value TEXT NOT NULL CHECK (length(trim(value))>0),
+    basis TEXT,
+    confirmation TEXT NOT NULL CHECK (confirmation IN ('confirmed','needs_review')),
+    UNIQUE(note_id,position)
+) STRICT;
+CREATE TABLE recording_note_members (
+    member_id INTEGER PRIMARY KEY,
+    note_id INTEGER NOT NULL REFERENCES recording_notes(note_id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('recording','album_track')),
+    source_key TEXT NOT NULL CHECK (length(source_key)>0),
+    snapshot TEXT NOT NULL CHECK (length(snapshot)>0),
+    version TEXT NOT NULL CHECK (length(version)>0),
+    locator TEXT NOT NULL CHECK (length(locator)>0),
+    evidence_json TEXT NOT NULL CHECK (json_valid(evidence_json) AND json_type(evidence_json)='object'),
+    basis TEXT,
+    confirmation TEXT NOT NULL CHECK (confirmation IN ('confirmed','needs_review')),
+    confirmed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(kind,source_key,snapshot,version,locator),
+    CHECK ((confirmation='confirmed' AND confirmed_at IS NOT NULL) OR
+           (confirmation='needs_review' AND confirmed_at IS NULL))
+) STRICT;
+CREATE INDEX recording_note_members_by_note ON recording_note_members(note_id);
+CREATE TABLE recording_note_tracks (
+    link_id INTEGER PRIMARY KEY,
+    note_id INTEGER NOT NULL REFERENCES recording_notes(note_id) ON DELETE CASCADE,
+    track_id INTEGER NOT NULL REFERENCES edition_tracks(track_id) ON DELETE CASCADE,
+    basis TEXT,
+    confirmation TEXT NOT NULL CHECK (confirmation IN ('confirmed','needs_review')),
+    confirmed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(note_id,track_id),
+    CHECK ((confirmation='confirmed' AND confirmed_at IS NOT NULL) OR
+           (confirmation='needs_review' AND confirmed_at IS NULL))
+) STRICT;
+CREATE INDEX recording_note_tracks_by_track ON recording_note_tracks(track_id);
 PRAGMA application_id = 0x4A444D31;
-PRAGMA user_version = 3;
+PRAGMA user_version = 4;

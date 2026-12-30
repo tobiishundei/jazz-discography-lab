@@ -226,6 +226,7 @@ def activate_view():
         activate_document(db(), request.form.get('source_id', ''), int(request.form.get('document_id', '')))
     except (ValueError, ManagementError):
         return message(t('management.could_not_switch_the_specified_source_or_dataset'), 400)
-    from .carry_over_views import waiting_links  # That module builds on this one.
+    from .carry_over_views import waiting_links, waiting_notes  # That module builds on this one.
     return _operation_result('management_result.html', message=t('management.active_dataset_changed'),
-                             waiting_links=waiting_links(request.form['source_id']))
+                             waiting_links=waiting_links(request.form['source_id']),
+                             waiting_notes=waiting_notes(request.form['source_id']))

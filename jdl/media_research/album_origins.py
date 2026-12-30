@@ -108,6 +108,8 @@ class AlbumOrigins:
                    or any(row["updated_at"] != row["created_at"] or row["created_at"] > origin["created_at"]
                           for row in (edition, *tracks))
                    or db.execute("SELECT 1 FROM artworks WHERE edition_id=?", (edition_id,)).fetchone()
+                   or db.execute("SELECT 1 FROM recording_note_tracks JOIN edition_tracks USING (track_id) "
+                                 "WHERE edition_id=?", (edition_id,)).fetchone()
                    or db.execute("SELECT 1 FROM media_sources JOIN edition_tracks USING (track_id) "
                                  "WHERE edition_id=?", (edition_id,)).fetchone()
                    or db.execute("SELECT 1 FROM recording_media_links l JOIN edition_tracks t USING (track_id) "

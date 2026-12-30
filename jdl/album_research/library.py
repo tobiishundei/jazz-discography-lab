@@ -165,7 +165,8 @@ class AlbumLibrary:
             return []
         with transaction(self.path) as db:
             sources = _rows(db, "SELECT * FROM album_sources")
-            analyses = _rows(db, "SELECT a.analysis_id, a.album_source_id, a.content_sha256, a.content_size_bytes, "
+            analyses = _rows(db, "SELECT a.analysis_id, a.album_source_id, a.content_sha256, a.result_sha256, "
+                                 "a.content_size_bytes, "
                                  "a.source_filename, a.software_version, a.registered_at, "
                                  "json_extract(a.page_payload, '$.index') AS album_index, "
                                  "json_extract(a.page_payload, '$.session_index') AS session_index, "

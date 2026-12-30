@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from 'media_forms.html' import origin_field with context %}
+{% block title %}{{ t('recording_note.add_title') }} · jazz-discography-lab{% endblock %}
+{% macro shared(mode) %}<input type="hidden" name="csrf" value="{{ csrf }}">{{ origin_field() }}<input type="hidden" name="mode" value="{{ mode }}">{% for name, value in stated.fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}{% endmacro %}
+{% macro option(row) %}<option value="{{ row.note_id }}">{{ [row.title, row.artist, row.matrices|join(' / '), row.dates|join(' / ')]|select|join(' · ') }}</option>{% endmacro %}
+{% block content %}
+{% set title = evidence.title or t('research.missing_title') %}
+<p class="back-nav"><a href="{{ stated.url }}">← {{ title }}</a></p>
+<h1>{{ ui_icon('notebook') }} {{ t('recording_note.add_title') }}</h1>
+<p>{{ [title, evidence.matrix, evidence.dates|map(attribute='date')|select|unique|join(' / ')]|select|join(' · ') }} <span class="muted">{{ evidence.source_name }}</span></p>
+{% if noted %}<section class="panel result"><p>{{ t('recording_note.already_noted') }}</p><p><a href="{{ url_for('web.recording_note', note_id=noted.note_id) }}">{{ noted.title }}</a></p></section>
+{% else %}<p class="muted">{{ t('recording_note.add_note') }}</p>
+{% if mine %}<section class="panel result"><h2>{{ t('recording_note.add_existing') }}</h2><form method="post" action="{{ url_for('web.recording_note_add') }}">{{ shared('existing') }}<div class="search-grid media-form-grid"><label>{{ t('recording_note.title') }}<select name="note_id" required><option value="">{{ t('recording_note.choose') }}</option>{% for alike, label in [(true, 'recording_note.alike'), (false, 'recording_note.others')] %}{% set rows = mine|selectattr('alike', 'equalto', alike)|list %}{% if rows %}<optgroup label="{{ t(label) }}">{% for row in rows %}{{ option(row) }}{% endfor %}</optgroup>{% endif %}{% endfor %}</select></label>{% include 'recording_note_judgement.html' %}</div><p><button type="submit">{{ t('recording_note.add_submit') }}</button></p></form></section>{% endif %}
+<section class="panel result"><h2>{{ t('recording_note.add_new') }}</h2><form method="post" action="{{ url_for('web.recording_note_add') }}">{{ shared('new') }}<div class="search-grid media-form-grid"><label>{{ t('recording_note.name') }}<input name="title" value="{{ evidence.title or '' }}" maxlength="4096" required></label><label>{{ t('media.artist') }}<input name="artist" value="{{ artist or '' }}" maxlength="4096"></label>{% include 'recording_note_judgement.html' %}</div><p><button class="button-primary" type="submit">{{ t('recording_note.create') }}</button></p></form></section>{% endif %}
+{% endblock %}
