@@ -15,14 +15,14 @@ from jdl.media_research.artwork import MAX_IMAGE_BYTES
 from jdl.media_research.references import capture_recordings
 from jdl.media_research.playback import (OPENABLE_KINDS, MediaOpenError,
     launch_source, playing_track, source_fingerprint, titles_differ)
-from jdl.media_research.repository import (MAX_BULK_URLS, ChangedEditionError, spotify_track_uris,
-    suggested_numbers, track_order)
+from jdl.media_research.repository import (MAX_BULK_URLS, ChangedEditionError, matching_numbers, numbered_places,
+    parse_disc, spotify_track_uris, suggested_numbers, track_order)
 from jdl.media_research.gallery import media_snapshot, matched_recordings, project_gallery, identity
 from jdl.paths import validate_local_path
 from jdl.storage import connect_database, StorageError
 from .management_views import csrf_token, require_csrf
 from .i18n import t
-from .navigation import return_link
+from .navigation import return_link, return_origin
 
 ERRORS = (MediaResearchError, StorageError, OSError, ValueError)
 
@@ -361,26 +361,137 @@ def media_bulk_sources(edition_id):
             return page(t("media.bulk_no_tracks") if not tracks else t("media.bulk_no_urls") if not uris
                         else t("media.bulk_too_many", count=MAX_BULK_URLS))
         if step == "check":
+            matched = matching_numbers(tracks, uris)
             numbers = suggested_numbers(tracks, len(uris))
             filled = bool(numbers)
-            for track in tracks:  # A track that has a Spotify source is left out unless a number is entered.
+            for track in tracks:  # Another Spotify source leaves the track out unless a number is entered.
                 if any(m["kind"] == "spotify_uri" for m in track["sources"]):
                     numbers.pop(track["track_id"], None)
-            return page(status=200, uris=uris, numbers=numbers, filled=filled)
+            numbers = {key: n for key, n in numbers.items() if n not in matched.values()} | matched
+            return page(status=200, uris=uris, numbers=numbers, filled=filled, matched=bool(matched),
+                        arrange=all(track["track_number"] is None for track in tracks))
         numbers, problem = _bulk_numbers(tracks, len(uris))
+        arrange, compared = _bool("arrange"), _bool("compared")
+        if not problem and not compared:
+            problem = t("media.bulk_unconfirmed")
         if request.form.get("fingerprint") != fingerprint:
             problem = t("media.bulk_changed")
         if problem:
-            return page(problem, uris=uris, numbers=numbers)
+            return page(problem, uris=uris, numbers=numbers, arrange=arrange)
         chosen = {key: uris[int(value) - 1] for key, value in numbers.items() if value}
         try:
             added = r.add_spotify_sources(edition_id, chosen, fingerprint)
         except ChangedEditionError:
             tracks, fingerprint = r.edition_sources(edition_id)
-            return page(t("media.bulk_changed"), uris=uris, numbers=numbers)
+            return page(t("media.bulk_changed"), uris=uris, numbers=numbers, arrange=arrange)
         flash(t("media.bulk_done", added=added)
               + (" " + t("media.bulk_skipped", count=len(chosen) - added) if len(chosen) > added else ""))
+        if arrange:  # Only the order is handed over; it is not stored until the next page is saved.
+            order = sorted(chosen, key=lambda key: int(numbers[key]))
+            target = url_for("web.media_edition_tracks", edition_id=edition_id, order=".".join(map(str, order)),
+                             origin=return_origin())
         return redirect(target, 303)
+    except ERRORS as exc:
+        return _error(exc)
+
+
+def _place(disc, number):
+    return f"{disc or '—'}-{number}"
+
+
+def _stored_rows(tracks, order):
+    """The rows as stored, or in a provisional order that replaces the stored discs and numbers."""
+    if order:
+        rank = {key: n for n, key in enumerate(order)}
+        return [dict(track, start="", number="", removed=False, missing=track["track_id"] not in rank)
+                for track in sorted(tracks, key=lambda x: rank.get(x["track_id"], len(rank)))]
+    rows, before, last = [], None, 0
+    for track in tracks:
+        disc, number = track["disc_side"] or track["disc_number"], track["track_number"]
+        start = disc if disc is not None and disc != before else None
+        if start is not None:
+            before, last = disc, 0
+        # Only a number that does not simply follow is shown as a given one.
+        rows.append(dict(track, start=start or "", number=number if number not in (None, last + 1) else "",
+                         removed=False, missing=False))
+        last = number or last + 1
+    return rows
+
+
+def _entered_rows(tracks, order):
+    """The submitted rows in their submitted order, and the first problem with them if any."""
+    known = {track["track_id"]: track for track in tracks}
+    # A form is sent in page order, so the title fields give the order of the rows.
+    keys = [int(match[1]) for key in request.form if (match := re.fullmatch(r"title_([1-9][0-9]{0,18})", key))]
+    rows, entries, problem = [], [], None
+    for key in [key for key in keys if key in known] + [key for key in known if key not in keys]:
+        track = known[key]
+        title = request.form.get(f"title_{key}", track["title"]).strip()
+        if title == track["title"].strip():
+            title = track["title"]
+        row = dict(track, title=title, start=request.form.get(f"start_{key}", "").strip()[:20],
+                   number=request.form.get(f"number_{key}", "").strip()[:20],
+                   removed=_bool(f"delete_{key}"), missing=bool(order) and key not in order)
+        rows.append(row)
+        start = None
+        try:
+            start = parse_disc(row["start"])
+        except MediaResearchError:
+            problem = problem or t("media.arrange_bad_start", title=track["title"])
+        good = re.fullmatch(r"[1-9][0-9]{0,8}", row["number"])
+        if row["number"] and not good:
+            problem = problem or t("media.arrange_bad_number", title=track["title"])
+        if not title or len(title) > 4096:
+            problem = problem or t("media.arrange_bad_title", title=track["title"])
+        entries.append((key, start, int(row["number"]) if good else None, row["removed"]))
+    places = numbered_places(entries)
+    seen = [(disc or 1, number) for disc, number in places.values()]
+    repeated = list(dict.fromkeys(_place(*place) for place in places.values()
+                                  if seen.count((place[0] or 1, place[1])) > 1))
+    if repeated:
+        problem = problem or t("media.arrange_repeated", numbers=", ".join(repeated))
+    if any(row["removed"] for row in rows) and not _bool("confirm"):
+        problem = problem or t("media.arrange_unconfirmed")
+    return rows, places, set(keys) == set(known), problem
+
+
+def media_edition_tracks(edition_id):
+    """Order, number, rename and delete the tracks of one edition; everything is saved together."""
+    posted = request.method == "POST"
+    if posted:
+        _post()
+        if request.args or request.files:
+            abort(400)
+    given = (request.form if posted else request.args).get("order", "")
+    if given and re.fullmatch(r"[1-9][0-9]{0,18}(\.[1-9][0-9]{0,18})*", given) is None:
+        abort(400)
+    order = list(dict.fromkeys(int(key) for key in given.split("."))) if given else []
+    try:
+        r = repo()
+        edition = _find(media_snapshot(r)["editions"], "edition_id", edition_id)
+        tracks, fingerprint = r.edition_tracks(edition_id)
+
+        def page(rows, problem=None, status=200):
+            return _render("media_edition_tracks.html", edition=edition, rows=rows, problem=problem, order=given,
+                           fingerprint=fingerprint, can_cancel=AlbumOrigins(r).can_cancel(edition_id)), status
+        if not posted:
+            return page(_stored_rows(tracks, order))
+        rows, places, complete, problem = _entered_rows(tracks, order)
+        if request.form.get("fingerprint") != fingerprint or not complete:
+            problem = t("media.arrange_changed")
+        if problem:
+            return page(rows, problem, 400)
+        changes = {row["track_id"]: dict(title=row["title"], disc_number=places[row["track_id"]][0],
+                                         track_number=places[row["track_id"]][1])
+                   for row in rows if not row["removed"]}
+        try:
+            updated, deleted = r.save_edition_tracks(
+                edition_id, changes, [row["track_id"] for row in rows if row["removed"]], fingerprint)
+        except ChangedEditionError:
+            tracks, fingerprint = r.edition_tracks(edition_id)
+            return page(_entered_rows(tracks, order)[0], t("media.arrange_changed"), 400)
+        flash(t("media.arrange_done", count=updated) + (" " + t("media.arrange_deleted", count=deleted) if deleted else ""))
+        return redirect(url_for("web.media_edition", edition_id=edition_id, _anchor="edition-tracks"), 303)
     except ERRORS as exc:
         return _error(exc)
 

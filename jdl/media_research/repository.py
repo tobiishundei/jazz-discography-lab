@@ -109,6 +109,35 @@ def suggested_numbers(tracks, count):
     return {t["track_id"]: n for n, t in enumerate(sorted(tracks, key=track_order), 1)}
 
 
+def matching_numbers(tracks, uris):
+    """List positions of tracks that already have exactly one of the pasted URIs; doubtful ones are left out."""
+    found = {}
+    for track in tracks:
+        places = [n for n, uri in enumerate(uris, 1)
+                  if any(m["kind"] == "spotify_uri" and m["locator"] == uri for m in track["sources"])]
+        if len(places) == 1:
+            found[track["track_id"]] = places[0]
+    used = list(found.values())
+    return {key: number for key, number in found.items() if used.count(number) == 1}
+
+
+def numbered_places(entries):
+    """{key: (disc or side, track number)} for (key, start, number, removed) in list order.
+
+    A start applies until the next one, and a new disc or side begins at 1. A given
+    number is kept and the following tracks continue from it. Removed tracks are not
+    counted, but a start on one still applies to the tracks below it.
+    """
+    disc, last, places = None, 0, {}
+    for key, start, number, removed in entries:
+        if start is not None and start != disc:
+            disc, last = start, 0
+        if not removed:
+            last = number or last + 1
+            places[key] = (disc, last)
+    return places
+
+
 class ChangedEditionError(MediaResearchError):
     """The tracks or sources changed after the confirmation page was shown."""
 
@@ -259,6 +288,51 @@ class MediaRepository:
                     self._insert("media_sources", values, db)
                     added += 1
             return added
+
+    @staticmethod
+    def _edition_tracks(db, edition_id):
+        _row(db, "editions", "edition_id", edition_id)
+        tracks = _dicts(db.execute(
+            "SELECT * FROM edition_tracks WHERE edition_id=? ORDER BY track_id", (edition_id,)))
+        fingerprint = hashlib.sha256(json.dumps(tracks, sort_keys=True).encode("ascii")).hexdigest()
+        in_use = {row[0] for row in db.execute(
+            "SELECT t.track_id FROM edition_tracks t WHERE t.edition_id=? AND "
+            "(EXISTS (SELECT 1 FROM media_sources m WHERE m.track_id=t.track_id) OR "
+            "EXISTS (SELECT 1 FROM recording_media_links l WHERE l.track_id=t.track_id))", (edition_id,))}
+        return tracks, in_use, fingerprint
+
+    def edition_tracks(self, edition_id):
+        """The tracks of an edition in order, whether each is in use, and a fingerprint of the tracks."""
+        with transaction(self.path) as db:
+            tracks, in_use, fingerprint = self._edition_tracks(db, edition_id)
+        return [dict(t, in_use=t["track_id"] in in_use) for t in sorted(tracks, key=track_order)], fingerprint
+
+    def save_edition_tracks(self, edition_id, changes, deleted, fingerprint):
+        """Save {track_id: title, disc_number, track_number} and deletions as a whole.
+
+        Every track of the confirmed state must be named once. Unchanged tracks are
+        not written. A track with a source or a recording link is never deleted.
+        Returns how many tracks were changed and deleted.
+        """
+        deleted = set(deleted)
+        with transaction(self.path, write=True) as db:
+            tracks, in_use, current = self._edition_tracks(db, edition_id)
+            if (current != fingerprint or deleted & in_use or deleted & set(changes)
+                    or deleted | set(changes) != {t["track_id"] for t in tracks}):
+                raise ChangedEditionError("The edition changed; check it again")
+            updated = 0
+            for track in tracks:
+                key = track["track_id"]
+                if key in deleted:
+                    db.execute("DELETE FROM edition_tracks WHERE track_id=?", (key,))
+                    continue
+                values = _values("edition_tracks", {
+                    name: changes[key][name] for name in ("title", "disc_number", "track_number")})
+                if any(track[name] != value for name, value in values.items()):
+                    db.execute("UPDATE edition_tracks SET " + ",".join(f"{name}=?" for name in values)
+                               + ", updated_at=? WHERE track_id=?", (*values.values(), _now(), key))
+                    updated += 1
+            return updated, len(deleted)
 
     def _link_recording(self, db, track_id, *, source_document_id, artifact_id,
                         payload_sha256, recording_id, confirmation, evidence=None, notes=None):

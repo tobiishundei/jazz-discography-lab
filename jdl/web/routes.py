@@ -117,11 +117,12 @@ bp.add_url_rule('/dictionaries/modifiers/person', endpoint='person_modifier_dict
 
 from .media_views import (media_library, media_edition, media_track, media_gallery,
                           media_link, media_action, media_image, media_open, media_playing,
-                          media_bulk_sources)
+                          media_bulk_sources, media_edition_tracks)
 bp.add_url_rule('/media', view_func=media_library, methods=['GET'])
 bp.add_url_rule('/media/gallery', view_func=media_gallery, methods=['GET'])
 bp.add_url_rule('/media/edition/<int:edition_id>', view_func=media_edition, methods=['GET'])
 bp.add_url_rule('/media/edition/<int:edition_id>/sources', view_func=media_bulk_sources, methods=['GET', 'POST'])
+bp.add_url_rule('/media/edition/<int:edition_id>/tracks', view_func=media_edition_tracks, methods=['GET', 'POST'])
 bp.add_url_rule('/media/track/<int:track_id>', view_func=media_track, methods=['GET'])
 bp.add_url_rule('/media/link', view_func=media_link, methods=['GET','POST'])
 bp.add_url_rule('/media/open', view_func=media_open, methods=['POST'])

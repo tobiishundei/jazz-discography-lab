@@ -269,3 +269,185 @@ for (const form of document.querySelectorAll('[data-album-export]')) {
     boxes.forEach(b => b.addEventListener('change', refresh));
     refresh();
 }
+
+// Drag table rows by their handle; move(row, target, after) changes the order.
+function dragRows(body, move) {
+    let dragged = null;
+    const unmark = () => [...body.rows].forEach(row => row.classList.remove('arrange-before', 'arrange-after'));
+    const below = (event, row) => {
+        const box = row.getBoundingClientRect();
+        return event.clientY > box.top + box.height / 2;
+    };
+    body.addEventListener('dragstart', event => {
+        if (!event.target.matches?.('.arrange-handle')) return;
+        dragged = event.target.closest('tr');
+        dragged.classList.add('arrange-dragged');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', '');
+        event.dataTransfer.setDragImage(dragged, 0, 0);
+    });
+    body.addEventListener('dragover', event => {
+        const row = event.target.closest('tr');
+        if (!dragged || !row) return;
+        event.preventDefault();
+        unmark();
+        if (row !== dragged) row.classList.add(below(event, row) ? 'arrange-after' : 'arrange-before');
+    });
+    body.addEventListener('drop', event => {
+        const row = event.target.closest('tr');
+        if (!dragged || !row) return;
+        event.preventDefault();
+        if (row !== dragged) move(dragged, row, below(event, row));
+    });
+    body.addEventListener('dragend', () => {
+        dragged?.classList.remove('arrange-dragged');
+        dragged = null;
+        unmark();
+    });
+}
+
+// Reorder the tracks of an edition and show the numbers they will get. The server numbers them again on saving.
+for (const form of document.querySelectorAll('form[data-arrange]')) {
+    const body = form.querySelector('tbody');
+    const rows = () => [...body.rows];
+    const start = row => row.querySelector('[data-start]');
+    const label = row => start(row).value.normalize('NFKC').trim().toUpperCase();
+    // A side is a run of rows; its letter always stays on whichever row comes first.
+    const read = () => {
+        const sides = [];
+        for (const row of rows()) {
+            if (!sides.length || label(row)) sides.push({start: start(row).value, rows: []});
+            sides.at(-1).rows.push(row);
+        }
+        return sides;
+    };
+    const refresh = () => {
+        let disc = '', last = 0;
+        const all = rows();
+        all.forEach((row, index) => {
+            const next = label(row), number = row.querySelector('[data-number]');
+            const first = Boolean(next) && next !== disc;
+            if (first) { disc = next; last = 0; }
+            row.classList.toggle('arrange-first', first);
+            const removed = Boolean(row.querySelector('[data-delete]')?.checked);
+            if (!removed) last = Number(number.value) || last + 1;
+            row.querySelector('.arrange-place').textContent = removed ? '—' : `${disc || '—'}-${last}`;
+            row.querySelector('[data-move=up]').disabled = index === 0;
+            row.querySelector('[data-move=down]').disabled = index === all.length - 1;
+        });
+    };
+    const write = sides => {
+        for (const side of sides) side.rows.forEach((row, index) => {
+            start(row).value = index ? '' : side.start;
+            body.append(row);
+        });
+        refresh();
+        form.dispatchEvent(new Event('change', {bubbles: true}));
+    };
+    const step = (row, up) => {
+        const sides = read(), at = sides.findIndex(side => side.rows.includes(row));
+        const list = sides[at].rows, index = list.indexOf(row), target = index + (up ? -1 : 1);
+        if (target >= 0 && target < list.length) [list[index], list[target]] = [list[target], list[index]];
+        else {
+            const other = sides[at + (up ? -1 : 1)];
+            if (!other) return;
+            list.splice(index, 1);
+            if (up) other.rows.push(row); else other.rows.unshift(row);
+        }
+        write(sides);
+    };
+    const drop = (row, target, after) => {
+        const sides = read();
+        for (const side of sides) if (side.rows.includes(row)) side.rows.splice(side.rows.indexOf(row), 1);
+        const list = sides.find(side => side.rows.includes(target)).rows;
+        list.splice(list.indexOf(target) + (after ? 1 : 0), 0, row);
+        write(sides);
+    };
+    body.addEventListener('click', event => {
+        const button = event.target.closest('[data-move]');
+        if (!button) return;
+        const row = button.closest('tr');
+        step(row, button.dataset.move === 'up');
+        (button.disabled ? row.querySelector('[data-move]:not(:disabled)') : button)?.focus();
+    });
+    dragRows(body, drop);
+    for (const cell of form.querySelectorAll('[data-arrange-move], [data-arrange-place]')) cell.hidden = false;
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', refresh);
+    window.addEventListener('pageshow', refresh);
+    refresh();
+}
+
+// Place the tracks beside the fixed Spotify positions. The number fields stay the submitted values.
+for (const form of document.querySelectorAll('form[data-place-tracks]')) {
+    const body = form.querySelector('tbody');
+    const uris = form.elements.urls.value.split(' ');
+    const make = name => form.querySelector(`template[data-${name}]`).content.firstElementChild.cloneNode(true);
+    const number = row => row.querySelector('input[type=number]');
+    const divider = make('divider');
+    const places = [], rest = [];
+    const write = () => {
+        while (places.length < uris.length) places.push(make('blank'));
+        body.replaceChildren(...places, divider, ...rest);
+        [...places, ...rest].forEach((row, index, all) => {
+            const place = row.querySelector('.arrange-place'), uri = uris[index];
+            if (number(row)) number(row).value = uri ? index + 1 : '';
+            place.replaceChildren(uri ? `${index + 1} ` : '—');
+            if (uri) {
+                const link = document.createElement('a'), id = uri.split(':').pop();
+                link.href = 'https://open.spotify.com/track/' + id;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = `…/${id.slice(0, 6)}…`;
+                place.append(link);
+            }
+            row.querySelector('[data-move=up]').disabled = index === 0;
+            row.querySelector('[data-move=down]').disabled = index === all.length - 1 && !uri;
+        });
+        for (const element of form.querySelectorAll('[data-place-plain]')) element.hidden = true;
+        for (const element of form.querySelectorAll('[data-place-moved]')) element.hidden = false;
+    };
+    const take = row => {
+        const list = places.includes(row) ? places : rest;
+        list.splice(list.indexOf(row), 1);
+    };
+    const put = (row, list, index) => {
+        list.splice(index, 0, row);
+        // One track too many: the last other one leaves the positions.
+        if (places.length > uris.length) rest.unshift(...places.splice(places.at(-1) === row ? -2 : -1, 1));
+        rest.splice(0, rest.length, ...rest.filter(number));
+        write();
+        form.dispatchEvent(new Event('change', {bubbles: true}));
+    };
+    const step = (row, up) => {
+        const inPlaces = places.includes(row), list = inPlaces ? places : rest, index = list.indexOf(row);
+        const last = index === list.length - 1;
+        take(row);
+        if (up && !inPlaces && index === 0) put(row, places, places.length);
+        else if (!up && inPlaces && last) put(row, rest, 0);
+        else put(row, list, index + (up ? -1 : 1));
+    };
+    const waiting = [];
+    for (const row of [...body.rows]) {
+        const at = Number(number(row).value);
+        if (Number.isInteger(at) && at >= 1 && at <= uris.length && !places[at - 1]) places[at - 1] = row;
+        else if ('provisional' in form.dataset && !('hasSpotify' in row.dataset)) waiting.push(row);
+        else rest.push(row);
+    }
+    for (let index = 0; index < uris.length; index++) places[index] ||= waiting.shift() || make('blank');
+    rest.unshift(...waiting);
+    body.addEventListener('click', event => {
+        const button = event.target.closest('[data-move]');
+        if (!button) return;
+        const row = button.closest('tr');
+        step(row, button.dataset.move === 'up');
+        (button.disabled ? row.querySelector('[data-move]:not(:disabled)') : button)?.focus();
+    });
+    dragRows(body, (row, target, after) => {
+        take(row);
+        if (target === divider) return after ? put(row, rest, 0) : put(row, places, places.length);
+        const list = places.includes(target) ? places : rest;
+        put(row, list, list.indexOf(target) + (after ? 1 : 0));
+    });
+    write();
+}

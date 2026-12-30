@@ -64,8 +64,10 @@ class BulkSourceTests(unittest.TestCase):
 
     def register(self, page, *numbers, **changes):
         form = page.select_one("main form")
-        data = {i["name"]: i.get("value", "") for i in form.select("input")}
-        data |= {f"track_{key}": str(number) for key, number in zip(self.tracks, numbers)} | changes
+        data = {i["name"]: i.get("value", "") for i in form.select("input")
+                if i["type"] != "checkbox" or i.has_attr("checked")}  # As a browser sends it.
+        data |= {f"track_{key}": str(number) for key, number in zip(self.tracks, numbers)}
+        data |= {"compared": "1"} | changes
         return self.client.post(form["action"], data=data, base_url=self.BASE)
 
     def entered(self, page):
@@ -87,7 +89,8 @@ class BulkSourceTests(unittest.TestCase):
         self.assertEqual(self.sources(), [])  # Checking registers nothing.
         self.assert_refused(self.register(page), "media.bulk_none")
         response = self.register(page, 3, "", 1)
-        self.assertEqual((response.status_code, response.location), (303, f"/media/edition/{self.edition}#edition-tracks"))
+        self.assertEqual((response.status_code, response.location), (
+            303, f"/media/edition/{self.edition}/tracks?order={self.tracks[2]}.{self.tracks[0]}"))  # Not numbered yet.
         self.assertEqual(self.sources(), [(self.tracks[0], "spotify_uri", uri("c")), (self.tracks[2], "spotify_uri", uri("a"))])
         self.assertIn(translate("en", "media.bulk_done", added=2), self.get(f"/media/edition/{self.edition}").get_data(True))
 
@@ -124,6 +127,22 @@ class BulkSourceTests(unittest.TestCase):
             self.assertEqual(self.entered(again)[:2], [wrong, "2"])
         self.assertEqual(self.sources(), [])
         self.assertEqual(self.register(again, 1, 2, 3).status_code, 303)  # The page can still be corrected.
+
+    def test_order_must_be_compared_before_registration(self):
+        page = self.check("a", "b", "c")
+        self.assertTrue(page.select_one("[name=compared]").has_attr("required"))
+        data = {i["name"]: i.get("value", "") for i in page.select("main form input") if i["type"] != "checkbox"}
+        again = self.assert_refused(self.client.post(self.path, data=data | {f"track_{self.tracks[0]}": "2"},
+                                                     base_url=self.BASE), "media.bulk_unconfirmed")
+        self.assertEqual((self.entered(again), self.sources()), (["2", "", ""], []))
+
+    def test_page_tells_the_script_what_is_provisional(self):
+        self.repo.create_media(self.tracks[1], "spotify_uri", uri("z"))
+        page = self.check("a", "b", "c")
+        self.assertTrue(page.select_one("form[data-place-tracks]").has_attr("data-provisional"))
+        self.assertEqual([tr.has_attr("data-has-spotify") for tr in page.select("tbody tr")][:3], [False, True, False])
+        again = self.assert_refused(self.register(page, 9), "media.bulk_range", count=3)
+        self.assertFalse(again.select_one("form[data-place-tracks]").has_attr("data-provisional"))
 
     def test_changed_edition_is_checked_again(self):
         page = self.check("a", "b", "c")

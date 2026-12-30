@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from 'media_forms.html' import origin_field with context %}
+{% block title %}{{ t('media.arrange_title') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<p class="back-nav"><a href="{{ url_for('web.media_edition', edition_id=edition.edition_id, _anchor='edition-tracks') }}">← {{ edition.title }}</a></p>
+<h1>{{ ui_icon('list-music') }} {{ t('media.arrange_title') }}</h1>
+<p class="muted">{{ [edition.title, edition.artist, edition.label, edition.catalog_number]|select|join(' · ') }}</p>
+{% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
+{% if rows %}<form method="post" action="{{ url_for('web.media_edition_tracks', edition_id=edition.edition_id) }}" autocomplete="off" data-arrange>
+<input type="hidden" name="csrf" value="{{ csrf }}">{{ origin_field() }}<input type="hidden" name="fingerprint" value="{{ fingerprint }}"><input type="hidden" name="order" value="{{ order }}">
+<section class="panel result">{% if order %}<p><strong>{{ t('media.arrange_from_spotify') }}</strong> {{ t('media.arrange_compare') }}</p>{% endif %}
+<p>{{ t('media.arrange_help') }}</p><p class="muted">{{ t('media.arrange_number_note') }}</p>
+<div class="research-scroll"><table class="research-table arrange-table"><thead><tr><th data-arrange-move hidden>{{ t('media.arrange_move') }}</th><th>{{ t('media.arrange_start') }}</th><th data-arrange-place hidden>{{ t('media.arrange_place') }}</th><th>{{ t('media.title') }}</th><th>{{ t('media.arrange_number') }}</th><th>{{ t('media.delete') }}</th></tr></thead><tbody>
+{% for tr in rows %}<tr><td class="arrange-move" data-arrange-move hidden><span class="arrange-handle" draggable="true" title="{{ t('media.arrange_drag') }}" aria-hidden="true">⠿</span><button class="button-small" type="button" data-move="up" aria-label="{{ t('media.arrange_up') }}: {{ tr.title }}">↑</button><button class="button-small" type="button" data-move="down" aria-label="{{ t('media.arrange_down') }}: {{ tr.title }}">↓</button></td>
+<td><input type="text" name="start_{{ tr.track_id }}" value="{{ tr.start }}" maxlength="9" data-start aria-label="{{ t('media.arrange_start') }}: {{ tr.title }}"></td>
+<td class="arrange-place" data-arrange-place hidden></td>
+<td><input type="text" name="title_{{ tr.track_id }}" value="{{ tr.title }}" maxlength="4096" required aria-label="{{ t('media.title') }}">{% if tr.missing %} <span class="media-tag">{{ t('media.arrange_missing') }}</span>{% endif %}{% if tr.notes %}<small class="muted">{{ tr.notes }}</small>{% endif %}</td>
+<td><input type="number" name="number_{{ tr.track_id }}" value="{{ tr.number }}" min="1" max="999999999" step="1" placeholder="{{ t('media.arrange_auto') }}" data-number aria-label="{{ t('media.arrange_number') }}: {{ tr.title }}"></td>
+<td>{% if tr.in_use %}<small class="muted">{{ t('media.arrange_in_use') }}</small>{% else %}<label class="choice"><input type="checkbox" name="delete_{{ tr.track_id }}" value="1" data-delete{% if tr.removed %} checked{% endif %} aria-label="{{ t('media.delete') }}: {{ tr.title }}"> {{ t('media.delete') }}</label>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+{% if rows|selectattr('in_use')|list %}<p class="muted">{{ t('media.arrange_in_use_note') }}</p>{% endif %}<p class="muted">{{ t('media.arrange_effect') }}</p>{% if can_cancel %}<p class="muted">{{ t('media.arrange_cancel_note') }}</p>{% endif %}
+{% if rows|rejectattr('in_use')|list %}<p><label class="choice"><input type="checkbox" name="confirm" value="1"> {{ t('media.arrange_confirm') }}</label></p>{% endif %}
+<button class="button-primary" type="submit">{{ t('media.arrange_save') }}</button></section>
+</form>{% else %}<p class="panel result muted">{{ t('media.no_tracks') }}</p>{% endif %}
+{% endblock %}

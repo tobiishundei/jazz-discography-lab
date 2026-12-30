@@ -2,19 +2,25 @@
 {% from 'media_forms.html' import origin_field,source_summary with context %}
 {% block title %}{{ t('media.bulk_title') }} · jazz-discography-lab{% endblock %}
 {% block content %}
+{% macro move_cell(title) %}<td class="arrange-move" data-place-moved hidden><span class="arrange-handle" draggable="true" title="{{ t('media.arrange_drag') }}" aria-hidden="true">⠿</span><button class="button-small" type="button" data-move="up" aria-label="{{ t('media.arrange_up') }}: {{ title }}">↑</button><button class="button-small" type="button" data-move="down" aria-label="{{ t('media.arrange_down') }}: {{ title }}">↓</button></td>{% endmacro %}
 <p class="back-nav"><a href="{{ url_for('web.media_edition', edition_id=edition.edition_id, _anchor='edition-tracks') }}">← {{ edition.title }}</a></p>
 <h1>{{ ui_icon('list-music') }} {{ t('media.bulk_title') }}</h1>
 <p class="muted">{{ [edition.title, edition.artist, edition.label, edition.catalog_number]|select|join(' · ') }}</p>
 {% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
-<form method="post" action="{{ url_for('web.media_bulk_sources', edition_id=edition.edition_id) }}">
+<form method="post" action="{{ url_for('web.media_bulk_sources', edition_id=edition.edition_id) }}" autocomplete="off"{% if uris %} data-place-tracks{% if filled is defined %} data-provisional{% endif %}{% endif %}>
 <input type="hidden" name="csrf" value="{{ csrf }}">{{ origin_field() }}
 {% if uris %}<input type="hidden" name="step" value="register"><input type="hidden" name="fingerprint" value="{{ fingerprint }}"><input type="hidden" name="urls" value="{{ uris|join(' ') }}">
 <section class="panel result"><p><strong>{{ t('media.bulk_counts', urls=uris|length, tracks=tracks|length) }}</strong>{% if ignored %} {{ t('media.bulk_ignored', count=ignored) }}{% endif %}</p>
-{% if filled is defined %}<p>{{ t('media.bulk_filled' if filled else 'media.bulk_enter') }}</p>{% endif %}<p class="muted">{{ t('media.bulk_number_note') }}</p>
-<div class="research-scroll"><table class="research-table bulk-table"><thead><tr><th>{{ t('media.bulk_number') }}</th><th>{{ t('media.track') }}</th><th>{{ t('media.sources') }}</th></tr></thead><tbody>
-{% for tr in tracks %}<tr><td><input type="number" name="track_{{ tr.track_id }}" value="{{ numbers.get(tr.track_id, '') }}" min="1" max="{{ uris|length }}" step="1" aria-label="{{ t('media.bulk_number') }}: {{ tr.title }}"></td><td><strong>{{ tr.title }}</strong>{% if tr.track_number %} <small class="muted">{{ tr.disc_side or tr.disc_number or '—' }}-{{ tr.track_number }}</small>{% endif %}</td><td>{{ source_summary(tr.sources) }}</td></tr>
+<div data-place-plain>{% if filled is defined %}{% if matched %}<p>{{ t('media.bulk_matched') }}</p>{% endif %}{% if filled or not matched %}<p>{{ t('media.bulk_filled' if filled else 'media.bulk_enter') }}</p>{% endif %}{% endif %}<p class="muted">{{ t('media.bulk_number_note') }}</p></div>
+<div data-place-moved hidden><p>{{ t('media.bulk_move_help') }}</p>{% if filled is defined %}<p><strong>{{ t('media.bulk_provisional') }}</strong></p>{% endif %}<p class="muted">{{ t('media.bulk_move_note') }}</p></div>
+<div class="research-scroll"><table class="research-table bulk-table arrange-table"><thead><tr><th>{{ t('media.bulk_number') }}</th><th data-place-moved hidden>{{ t('media.arrange_move') }}</th><th>{{ t('media.track') }}</th><th>{{ t('media.sources') }}</th></tr></thead><tbody>
+{% for tr in tracks %}<tr{% if tr.sources|selectattr('kind','equalto','spotify_uri')|list %} data-has-spotify{% endif %}><td><span class="arrange-place" data-place-moved hidden></span><input type="number" name="track_{{ tr.track_id }}" value="{{ numbers.get(tr.track_id, '') }}" min="1" max="{{ uris|length }}" step="1" data-place-plain aria-label="{{ t('media.bulk_number') }}: {{ tr.title }}"></td>{{ move_cell(tr.title) }}<td><strong>{{ tr.title }}</strong>{% if tr.track_number %} <small class="muted">{{ tr.disc_side or tr.disc_number or '—' }}-{{ tr.track_number }}</small>{% endif %}{% if tr.notes %}<small class="muted">{{ tr.notes }}</small>{% endif %}</td><td>{{ source_summary(tr.sources) }}</td></tr>
 {% endfor %}</tbody></table></div>
+<template data-blank><tr class="arrange-blank"><td><span class="arrange-place"></span></td>{{ move_cell(t('media.bulk_blank')) }}<td colspan="2" class="muted">{{ t('media.bulk_blank') }}</td></tr></template>
+<template data-divider><tr class="arrange-divider"><th colspan="4" scope="rowgroup">{{ t('media.bulk_divider') }}</th></tr></template>
 <p class="muted">{{ t('media.bulk_effect') }}</p>{% if can_cancel %}<p class="muted">{{ t('media.bulk_cancel_note') }}</p>{% endif %}
+<label class="choice"><input type="checkbox" name="arrange" value="1"{% if arrange %} checked{% endif %}> {{ t('media.bulk_arrange') }}</label><p class="muted">{{ t('media.bulk_arrange_note') }}</p>
+<label class="choice"><input type="checkbox" name="compared" value="1" required> {{ t('media.bulk_compared') }}</label>
 <button class="button-primary" type="submit">{{ t('media.bulk_register') }}</button></section>
 {% else %}<input type="hidden" name="step" value="check"><section class="panel result media-bulk"><label>{{ t('media.bulk_paste') }}<textarea name="urls" rows="6" required>{{ text }}</textarea></label><p class="muted">{{ t('media.bulk_paste_note') }}</p><button class="button-primary" type="submit">{{ t('media.bulk_check') }}</button></section>{% endif %}
 </form>

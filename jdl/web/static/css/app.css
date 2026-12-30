@@ -459,4 +459,20 @@ html[lang="en"] .research-table th {overflow-wrap: normal; white-space: normal}
 .media-bulk label {display: flex; flex-direction: column; gap: 5px}
 .media-bulk textarea {width: 100%; box-sizing: border-box}
 .bulk-table input {width: 5.5em}
-.bulk-table td:nth-child(2) {min-width: 150px; overflow-wrap: anywhere}
+.bulk-table td:nth-child(3) {min-width: 150px; overflow-wrap: anywhere}
+.arrange-table .arrange-divider th {padding-top: 18px; border-bottom: 2px solid var(--accent)}
+.arrange-table .arrange-divider.arrange-before th {box-shadow: inset 0 3px var(--accent)}
+.arrange-table .arrange-divider.arrange-after th {box-shadow: inset 0 -3px var(--accent)}
+.arrange-table td {vertical-align: middle}
+.arrange-table td:last-child {min-width: 80px}
+.arrange-table input[data-start], .arrange-table input[data-number] {width: 5.5em}
+.arrange-table input[name^=title_] {width: 100%; min-width: 180px; box-sizing: border-box}
+.arrange-table td small {display: block}
+.arrange-table th[data-arrange-place] {white-space: nowrap}
+.arrange-move {white-space: nowrap}
+.arrange-handle {display: inline-block; padding: 4px 8px; color: var(--muted); cursor: grab; user-select: none}
+.arrange-place {white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums}
+.arrange-table tr.arrange-first td {border-top: 2px solid var(--accent)}
+.arrange-table tr.arrange-dragged {opacity: .5}
+.arrange-table tr.arrange-before td {box-shadow: inset 0 3px var(--accent)}
+.arrange-table tr.arrange-after td {box-shadow: inset 0 -3px var(--accent)}

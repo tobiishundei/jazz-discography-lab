@@ -220,6 +220,7 @@ ALLOWED = frozenset([
     'jdl/web/templates/media_bulk_sources.html',
     'jdl/web/templates/media_carry_over.html',
     'jdl/web/templates/media_edition.html',
+    'jdl/web/templates/media_edition_tracks.html',
     'jdl/web/templates/media_error.html',
     'jdl/web/templates/media_forms.html',
     'jdl/web/templates/media_gallery.html',
