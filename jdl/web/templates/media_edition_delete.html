@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'media_forms.html' import origin_field with context %}
+{% block title %}{{ t('media.edition_delete_title') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
+<script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
+<p class="back-nav"><a href="{{ url_for('web.media_edition', edition_id=edition.edition_id) }}">← {{ edition.title }}</a></p>
+<h1>{{ ui_icon('delete') }} {{ t('media.edition_delete_title') }}</h1>
+{% if problem %}<p class="panel result" role="alert"><strong>{{ problem }}</strong></p>{% endif %}
+<section class="panel result"><h2>{{ edition.title }}</h2><p class="muted">{{ [edition.artist, edition.label, edition.catalog_number, edition.medium, edition.release_year]|select|join(' · ') }}</p>
+<p>{{ t('media.edition_delete_parts') }}</p>
+<div class="research-scroll"><table class="research-table"><tbody>{% for table in ['edition_tracks','media_sources','recording_media_links','artworks','edition_album_origins'] %}<tr><th>{{ t('media.edition_delete_' ~ table) }}</th><td class="numeric">{{ '{:,}'.format(counts[table]) }}</td></tr>{% endfor %}</tbody></table></div>
+<p>{{ t('media.edition_delete_kept') }}</p>
+<p>{{ t('media.edition_delete_backup') }}</p><p>{{ t('management.label_destination') }}<code>{{ backup_root }}</code></p>
+<p><strong>{{ t('management.this_operation_cannot_be_undone_through_normal_ui_operations') }}</strong></p>
+<form method="post" action="{{ url_for('web.media_edition_delete', edition_id=edition.edition_id) }}" data-busy="{{ t('management.creating_backup_and_deleting') }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">{{ origin_field() }}<input type="hidden" name="fingerprint" value="{{ fingerprint }}">
+<p><label class="choice"><input type="checkbox" name="confirm" value="1" required> {{ t('management.i_have_reviewed_the_deletion_target_and_the_consequences_of_this_operation') }}</label></p>
+<div class="form-actions"><button type="submit" class="button-delete">{{ ui_icon('delete') }} {{ t('media.edition_delete_submit') }}</button> <a class="button" href="{{ url_for('web.media_edition', edition_id=edition.edition_id) }}">{{ t('management.cancel') }}</a></div>
+{% include 'management_busy.html' %}</form></section>
+{% endblock %}

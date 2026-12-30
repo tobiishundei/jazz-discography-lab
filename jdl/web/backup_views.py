@@ -16,7 +16,8 @@ from .management_views import db, csrf_token, require_csrf, message
 
 
 MEDIA_BACKUPS = (('media-manual-', 'management.manual'), ('media-before-restore-', 'management.before_restore'),
-                 ('media-before-carry-over-', 'management.before_carry_over'))
+                 ('media-before-carry-over-', 'management.before_carry_over'),
+                 ('media-before-delete-', 'management.before_deletion'))
 
 
 def backup_listing(path, suffix='.sqlite3'):

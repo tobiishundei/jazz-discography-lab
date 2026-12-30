@@ -43,7 +43,7 @@ class ButtonStyleTests(unittest.TestCase):
 
     def test_only_a_final_deletion_is_filled_with_the_warning_colour(self):
         used = [p.name for p in (self.WEB / "templates").glob("*.html") if "button-delete" in p.read_text(encoding="utf-8")]
-        self.assertEqual(sorted(used), ["album_delete.html", "delete_confirm.html"])
+        self.assertEqual(sorted(used), ["album_delete.html", "delete_confirm.html", "media_edition_delete.html"])
 
 
 class ListFormTests(unittest.TestCase):
@@ -255,10 +255,16 @@ class ListFormTests(unittest.TestCase):
             return response.location
         self.assertEqual(remove("delete_track", track_id=str(inside)), f"/media/edition/{edition}")
         self.assertEqual(remove("delete_track", track_id=str(loose)), "/media")
-        self.assertEqual(remove("delete_edition", edition_id=str(edition), origin="gallery?q=Rel&view=list&gallery_page=2"),
+        def remove_edition(key, **data):
+            path = f"/media/edition/{key}/delete"
+            fingerprint = self.page(path).select_one("[name=fingerprint]")["value"]
+            response = self.post(path, confirm="1", fingerprint=fingerprint, **data)
+            self.assertEqual(response.status_code, 303)
+            return response.location
+        self.assertEqual(remove_edition(edition, origin="gallery?q=Rel&view=list&gallery_page=2"),
                          "/media/gallery?q=Rel&view=list&gallery_page=2")
         self.page("/media/gallery", q="Rel", view="list", gallery_page=2)  # The page is gone; the nearest one is shown.
-        self.assertEqual(remove("delete_edition", edition_id=str(self.repo.create_edition("Other"))), "/media/gallery")
+        self.assertEqual(remove_edition(self.repo.create_edition("Other")), "/media/gallery")
 
     def test_search_order_does_not_disturb_the_gallery(self):
         self.add_link()

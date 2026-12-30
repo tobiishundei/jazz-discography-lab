@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from flask import abort, current_app, redirect, render_template, request, url_for, Response, flash
 
 from jdl import search
-from jdl.media_research import (AlbumOrigins, MediaRepository, ArtworkRepository, MediaResearchError,
+from jdl.media_research import (AlbumOrigins, EditionDeletion, MediaRepository, ArtworkRepository, MediaResearchError,
     StaleRecordingError, create_media_bundle, capture_recording, reference_state)
 from jdl.media_research.artwork import MAX_IMAGE_BYTES
 from jdl.media_research.references import capture_recordings
@@ -496,6 +496,37 @@ def media_edition_tracks(edition_id):
         return _error(exc)
 
 
+def media_edition_delete(edition_id):
+    """Show what goes with an edition, then delete it as a whole after a backup."""
+    posted = request.method == "POST"
+    if posted:
+        _post()
+        if request.args or request.files:
+            abort(400)
+    try:
+        r = repo()
+        edition = _find(media_snapshot(r)["editions"], "edition_id", edition_id)
+        deletion = EditionDeletion(r)
+
+        def page(problem=None, status=200):
+            counts, fingerprint = deletion.preview(edition_id)
+            return _render("media_edition_delete.html", edition=edition, counts=counts, fingerprint=fingerprint,
+                           backup_root=r.path.parent / "backups", problem=problem), status
+        if not posted:
+            return page()
+        if not _bool("confirm"):
+            return page(t("media.edition_delete_unconfirmed"), 400)
+        try:
+            saved = deletion.delete(edition_id, request.form.get("fingerprint"))
+        except ChangedEditionError:
+            return page(t("media.edition_delete_changed"), 400)
+        flash(t("media.edition_delete_done", title=edition["title"], path=str(saved)))
+        origin = return_link()
+        return redirect(origin["href"] if origin and origin["kind"] == "gallery" else url_for("web.media_gallery"), 303)
+    except ERRORS as exc:
+        return _error(exc)
+
+
 def media_track(track_id):
     try:
         r = repo()
@@ -717,7 +748,7 @@ def media_action():
         art=ArtworkRepository(r)
         action=_s("action",required=True)
         target=url_for("web.media_library")
-        if action in ("delete_edition","delete_track","delete_media","unlink","delete_artwork","purge_unused") and not _bool("confirm"):
+        if action in ("delete_track","delete_media","unlink","delete_artwork","purge_unused") and not _bool("confirm"):
             raise MediaResearchError("Explicit confirmation required")
         if action=="initialize":
             r.initialize()
@@ -737,10 +768,6 @@ def media_action():
             key=_i("edition_id",required=True)
             r.update_edition(key,**_edition_values())
             target=url_for("web.media_edition",edition_id=key)
-        elif action=="delete_edition":
-            r.delete_edition(_i("edition_id",required=True))
-            origin=return_link()
-            target=origin["href"] if origin and origin["kind"]=="gallery" else url_for("web.media_gallery")
         elif action=="create_track":
             key=r.create_track(**_track_values())
             target=url_for("web.media_track",track_id=key)

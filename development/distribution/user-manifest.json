@@ -440,6 +440,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/media_research/edition_deletion.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/media_research/gallery.py",
       "category": "runtime"
     },
@@ -881,6 +885,10 @@
     },
     {
       "path": "jdl/web/templates/media_edition.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/media_edition_delete.html",
       "category": "resource"
     },
     {
