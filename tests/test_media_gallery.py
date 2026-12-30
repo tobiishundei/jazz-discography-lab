@@ -225,26 +225,26 @@ class MediaWebTests(unittest.TestCase):
         self.assertIn('href="/media/gallery"',self.get("/").get_data(as_text=True))
         self.assertEqual(self.paths.database_path.read_bytes(),self.original)
 
-    def test_library_stays_compact_with_many_entries(self):
+    def test_release_list_and_registration_with_many_entries(self):
         self.add_link()
         for number in range(45):
             self.repo.create_edition(f"Release {number:02d}")
         def page(**args):
-            response=self.get("/media",query_string=args)
+            response=self.get("/media/gallery",query_string=dict(view="list",**args))
             self.assertEqual(response.status_code,200,response.get_data(as_text=True))
             return response.get_data(as_text=True)
         def listed(**args):
             return page(**args).split('class="panel result media-editions"',1)[1].split('</section>',1)[0]
         self.assertIn("Release 00",listed())
         self.assertNotIn("Release 30",listed())
-        self.assertIn("Release 30",listed(page=2))
-        self.assertIn("Synthetic edition",listed(page=99))
-        self.assertIn("Release 00",listed(page="invalid"))
-        self.assertIn("page=2",listed(q="release"))
-        html=page()
+        self.assertIn("Release 30",listed(gallery_page=2))
+        self.assertIn("Synthetic edition",listed(gallery_page=99))
+        self.assertIn("Release 00",listed(gallery_page="invalid"))
+        self.assertIn("gallery_page=2",page(q="release"))
+        html=self.get("/media").get_data(as_text=True)
         for name in ("media-register","media-maintenance"):
             self.assertIn(f'<details class="panel result {name}">',html)
-        for action in ("create_edition","create_track","register_artwork","create_backup","purge_unused"):
+        for action in ("create_edition","create_track","register_artwork","purge_unused"):
             self.assertIn(f'name="action" value="{action}"',html)
 
     def test_registration_shortcuts_bilingual_and_read_only(self):

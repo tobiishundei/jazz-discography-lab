@@ -28,6 +28,11 @@
 <form method="post" action="{{ url_for('web.album_manage') }}" data-busy="{{ t('management.creating_backup') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="backup"><button>{{ ui_icon('backup') }} {{ t('management.create_backup') }}</button>{% include 'management_busy.html' %}</form>
 <h3>{{ t('management.saved_backups') }}</h3>{{ saved_backups(album_library.backups) }}
 <p class="muted">{{ t('album.restore_note') }}</p><pre>uv run --locked --no-sync --offline -m jdl.album_research --help</pre></details>{% elif album_library.error %}<p class="panel" role="alert">{{ t('album.library_error.failed') }}</p>{% endif %}
+{% if media_backup.initialized %}<details id="media-backup" class="panel result"><summary>{{ ui_icon('backup') }} {{ t('media.backups') }}</summary>
+<p>{{ t('management.label_storage_location') }}<code>{{ media_backup.directory }}</code></p><p class="muted">{{ t('media.backup_note') }}</p>
+<form method="post" action="{{ url_for('web.media_action') }}" data-busy="{{ t('management.creating_backup') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="create_backup"><button>{{ ui_icon('backup') }} {{ t('management.create_backup') }}</button>{% include 'management_busy.html' %}</form>
+<h3>{{ t('management.saved_backups') }}</h3>{{ saved_backups(media_backup.saved) }}
+<p class="muted">{{ t('media.offline_restore') }}</p><pre>uv run --locked --no-sync --offline -m jdl.media_research --help</pre></details>{% elif media_backup.error %}<p class="panel" role="alert">{{ t('media.backups_unavailable') }}</p>{% endif %}
 <details class="panel result"><summary>{{ ui_icon('folder-open') }} {{ t('management.research_library_and_storage_locations') }}</summary>
 <p>{{ t('management.label_research_library') }}<code>{{ library_root }}</code></p>
 <p>{{ t('management.label_recommended_html_storage_location') }}<code>{{ html_root }}</code></p>

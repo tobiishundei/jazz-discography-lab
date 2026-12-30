@@ -243,6 +243,9 @@ def recording_buttons(records):
 
 
 EDITION_SORTS = ("title", "artist", "label", "release_year", "added")
+EDITION_SIZES = (24, 48, 96, 200)
+# Page sizes of the list that /media showed up to v0.7.0.
+FORMER_SIZES = {"25": 24, "50": 48, "100": 96, "200": 200}
 
 
 def _edition_order(prefix, sizes):
@@ -264,39 +267,37 @@ def _sorted_editions(rows, order):
             [e for e in rows if e[key] in (None, "")])
 
 
+def _former_list():
+    """The release list this address showed before it moved, with its conditions."""
+    args = request.args
+    kept = {"q": args.get("q", "").strip()[:200]}
+    if args.get("sort") in EDITION_SORTS:
+        kept["gallery_sort"] = args["sort"]
+    if args.get("direction") in ("asc", "desc"):
+        kept["gallery_direction"] = args["direction"]
+    if args.get("page_size") in FORMER_SIZES:
+        kept["gallery_page_size"] = FORMER_SIZES[args["page_size"]]
+    return url_for("web.media_gallery", view="list", **{k: v for k, v in kept.items() if v})
+
+
+def _unsorted(data):
+    """Tracks and images that belong to no release yet."""
+    return tuple([row for row in data[name] if row["edition_id"] is None] for name in ("edition_tracks", "artworks"))
+
+
 def media_library():
+    """Sorting and registration; the releases themselves are listed by media_gallery."""
+    if any(key in request.args for key in ("q", "sort", "direction", "page_size", "page")):
+        return redirect(_former_list(), 302)
     try:
         r = repo()
         data = media_snapshot(r)
-        q = request.args.get("q","").strip()[:200]
-        editions = [e for e in data["editions"] if not q or q.casefold() in " ".join(
-            str(e.get(k) or "") for k in ("title","artist","label","catalog_number")).casefold()]
-        order = _edition_order("", (25,50,100,200))
-        editions = _sorted_editions(editions, order)
-        size = order["page_size"]
-        backups = []
-        directory = r.path.parent/"backups"
-        validate_local_path(directory)
-        if directory.is_dir():
-            backups = sorted((p.name for p in directory.glob("media-*.zip")
-                              if not p.is_symlink() and p.is_file()), reverse=True)
-        total = len(editions)
-        pages = max(1, (total + size - 1) // size)
-        number = request.args.get("page", "1")
-        # A page that no longer exists (after a deletion, say) shows the nearest one.
-        page = min(max(int(number), 1), pages) if number.isdecimal() and len(number) < 10 else 1
-        def page_url(n):
-            kept = {k: v for k, v in request.args.items() if k in ("q","sort","direction","page_size") and v}
-            return url_for("web.media_library", **(kept | {"page": n}))
-        editions = editions[(page-1)*size:page*size]
+        tracks, artworks = _unsorted(data)
         from .carry_over_views import waiting_links  # That module builds on this one.
-        return _render("media_library.html", initialized=r.path.exists(), editions=editions,
-            waiting_links=waiting_links(),
-            total=total, page=page, pages=pages, page_url=page_url, order=order,
+        return _render("media_library.html", initialized=r.path.exists(), waiting_links=waiting_links(),
             tracks=[dict(x, sources=_open_sources(data["media_sources"], x["track_id"]))
                     for x in _track_summaries(data) if x["edition_id"] is None],
-            artworks=[x for x in data["artworks"] if x["edition_id"] is None],
-            backups=backups, backup_dir=directory, q=q, all_editions=data["editions"])
+            artworks=artworks, unsorted=len(tracks)+len(artworks), all_editions=data["editions"])
     except ERRORS as exc:
         return _error(exc)
 
@@ -476,6 +477,9 @@ def media_gallery():
         r = repo()
         data = media_snapshot(r)
         scope = request.args.get("scope","")
+        view = request.args.get("view","")
+        if view not in ("","list"):
+            abort(400)
         criteria = {}
         selected = request.args.getlist("source")
         from .metadata_views import display_sources
@@ -515,25 +519,29 @@ def media_gallery():
         needle = q.casefold()
         cards = [card for card in result["cards"] if not needle or needle in " ".join(
             str(card.get(key) or "") for key in ("title","artist","label","catalog_number")).casefold()]
-        order = _edition_order("gallery_", (24,48,96))
+        order = _edition_order("gallery_", EDITION_SIZES)
         cards, size = _sorted_editions(cards,order), order["page_size"]
         total = len(cards)
         pages = max(1,(total+size-1)//size)
-        page = int(request.args.get("gallery_page","1"))
-        if not 1<=page<=pages:
-            abort(400)
-        def page_url(n):
+        number = request.args.get("gallery_page","1")
+        # A page that no longer exists (after a deletion, say) shows the nearest one.
+        page = min(max(int(number),1),pages) if number.isdecimal() and len(number)<10 else 1
+        def address(**changes):
             args=request.args.to_dict(flat=False)
-            args["gallery_page"]=[str(n)]
-            return url_for("web.media_gallery")+"?"+urlencode(args,doseq=True)
+            args.update({key:[str(value)] for key,value in changes.items()})
+            args={key:kept for key,values in args.items() if (kept:=[value for value in values if value])}
+            return url_for("web.media_gallery")+("?"+urlencode(args,doseq=True) if args else "")
+        def page_url(n):
+            return address(gallery_page=n)
         back_args = request.args.to_dict(flat=False)
-        for key in ("scope","q","gallery_page","gallery_sort","gallery_direction","gallery_page_size"):
+        for key in ("scope","q","view","gallery_page","gallery_sort","gallery_direction","gallery_page_size"):
             back_args.pop(key,None)
         back_url = (url_for("web.search_page",section=scope)+"?"+urlencode(back_args,doseq=True)
                     if scope else None)
         return _render("media_gallery.html",result=result,cards=cards[(page-1)*size:page*size],order=order,
             total=total,page=page,pages=pages,page_url=page_url,initialized=r.path.exists(),
-            scope=scope,q=q,values=values,sources=sources,selected=selected,match=match,back_url=back_url)
+            scope=scope,q=q,view=view,views=[(key,address(view=key)) for key in ("","list")],
+            unsorted=sum(map(len,_unsorted(data))),values=values,sources=sources,selected=selected,match=match,back_url=back_url)
     except ERRORS as exc:
         return _error(exc)
 
@@ -630,6 +638,8 @@ def media_action():
             target=url_for("web.media_edition",edition_id=key)
         elif action=="delete_edition":
             r.delete_edition(_i("edition_id",required=True))
+            origin=return_link()
+            target=origin["href"] if origin and origin["kind"]=="gallery" else url_for("web.media_gallery")
         elif action=="create_track":
             key=r.create_track(**_track_values())
             target=url_for("web.media_track",track_id=key)
@@ -638,7 +648,11 @@ def media_action():
             r.update_track(key,**_track_values())
             target=url_for("web.media_track",track_id=key)
         elif action=="delete_track":
-            r.delete_track(_i("track_id",required=True))
+            key=_i("track_id",required=True)
+            eid=_find(media_snapshot(r)["edition_tracks"],"track_id",key)["edition_id"]
+            r.delete_track(key)
+            if eid is not None:
+                target=url_for("web.media_edition",edition_id=eid)
         elif action in ("create_media","update_media","delete_media","update_link","unlink"):
             # Obtain the return track from stored records, not an arbitrary redirect.
             data=media_snapshot(r)
@@ -682,6 +696,7 @@ def media_action():
                 target=url_for("web.media_edition",edition_id=edition_id)
         elif action=="create_backup":
             create_media_bundle(r.path)
+            target=url_for("web.backups_view",_anchor="media-backup")
         elif action=="purge_unused":
             result=art.purge_unused()
             flash(t("media.purge_result",removed=len(result["removed"]),skipped=len(result["skipped"])))

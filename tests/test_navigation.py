@@ -88,7 +88,9 @@ class ReturnLinkTests(unittest.TestCase):
             self.assertEqual(self.back(page)["href"], "/media/gallery?q=Synthetic&gallery_page=1")
         # Without an origin each page still offers a way back.
         self.assertEqual(self.back(self.page("/media/edition/1"))["href"], "/media/gallery")
-        self.assertEqual(self.back(self.page("/media/track/1"))["href"], "/media")
+        self.assertEqual(self.back(self.page("/media/track/1"))["href"], "/media/gallery")
+        loose = self.repo.create_track("Loose")
+        self.assertEqual(self.back(self.page(f"/media/track/{loose}"))["href"], "/media")
 
     def test_registration_editing_and_playback_keep_the_origin(self):
         origin = "recordings?title=a&page=2"
@@ -108,7 +110,7 @@ class ReturnLinkTests(unittest.TestCase):
             self.assertEqual(query(response.location)["origin"], [origin])
             fields.pop("link_id")
             response = self.post("/media/open", **(fields | {"back": "library", "origin": "library?q=x&page=2"}))
-            self.assertEqual(response.location, "/media?q=x&page=2")
+            self.assertEqual(response.location, "/media")
             response = self.post("/media/open", **(fields | {"origin": "https://example.invalid/"}))
             self.assertEqual(response.location, "/media/track/1")
         response = self.post("/media/action", action="update_track", track_id="1", title="Renamed", origin=origin)
@@ -171,6 +173,24 @@ class ReturnLinkTests(unittest.TestCase):
             backups = self.page("/sources/backups")
             self.assertEqual({f["action"] for f in backups.select("main form")}, {"/sources/backup/all", "/sources/backup"})
             self.assertTrue(backups.select_one("#copy-backup-path"))
+
+    def test_media_backups_are_kept_with_the_others(self):
+        self.assertFalse(self.page("/sources/backups").select("#media-backup"))  # Nothing to back up yet.
+        self.repo.initialize()
+        response = self.post("/media/action", action="create_backup")
+        self.assertEqual((response.status_code, response.location), (303, "/sources/backups#media-backup"))
+        directory = self.repo.path.parent / "backups"
+        saved, = directory.glob("media-manual-*.zip")
+        (directory / "media-before-carry-over-x.zip").write_bytes(b"x")
+        (directory / "media-link.zip").symlink_to(saved)
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            section = self.page("/sources/backups").select_one("#media-backup")
+            rows = {r.td.get_text(): r.select("td")[2].get_text() for r in section.select("tbody tr")}
+            self.assertEqual(rows, {saved.name: translate(lang, "management.manual"),
+                                    "media-before-carry-over-x.zip": translate(lang, "management.before_carry_over")})
+            self.assertEqual(section.form["action"], "/media/action")
+            self.assertFalse(self.page("/media").select("[value=create_backup]"))
 
     def test_reanalysis_opens_the_form_for_that_source(self):
         source = self.ref["source_id"]

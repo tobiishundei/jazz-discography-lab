@@ -32,7 +32,7 @@
 {% macro menu_link(path, label, icon) %}<a href="{{ path }}" {% if path == active_path %}aria-current="{{ 'page' if request.path == path else 'location' }}"{% endif %}>{{ ui_icon(icon) }}<span>{{ t(label) }}</span></a>
 {% endmacro %}
 {% for entry in [('/', 'nav.home', 'home'), ('/recordings', 'nav.recordings', 'recording'), ('/personnel', 'nav.musicians', 'person'), ('/albums', 'nav.albums', 'album'), ('/media/gallery', 'media.gallery', 'release'), ('/sources', 'nav.sources', 'database')] %}{{ menu_link(*entry) }}{% endfor %}
-{% set more = [('/sessions', 'nav.sessions', 'session'), ('/media', 'media.library', 'list-music'), ('/reviews', 'review.title', 'info'), ('/dictionaries/roles', 'nav.dictionaries', 'book')] %}
+{% set more = [('/sessions', 'nav.sessions', 'session'), ('/reviews', 'review.title', 'info'), ('/dictionaries/roles', 'nav.dictionaries', 'book')] %}
 <hr class="nav-divider"><details id="nav-more"{% if active_path in more|map('first') %} open{% endif %}><summary>{{ t('nav.more') }}</summary>
 {% for entry in more %}{{ menu_link(*entry) }}{% endfor %}</details>
 {% if shutdown_available %}<hr class="nav-divider"><a href="{{ url_for('shutdown_view') }}" target="_blank" rel="noopener">{{ ui_icon('power') }}<span>{{ t('shutdown.action') }}</span></a>{% endif %}

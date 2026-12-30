@@ -19,9 +19,9 @@ LISTS = {
     'reviews': ('web.review_view', {},
                 ('source', 'reason', 'q', 'disabled') + _PAGING, 'review.back'),
     'gallery': ('web.media_gallery', {},
-                _RESEARCH + _PAGING + ('scope', 'q') + tuple('gallery_' + key for key in _PAGING),
+                _RESEARCH + _PAGING + ('scope', 'q', 'view') + tuple('gallery_' + key for key in _PAGING),
                 'media.back_gallery'),
-    'library': ('web.media_library', {}, ('q',) + _PAGING, 'media.back_library'),
+    'library': ('web.media_library', {}, (), 'media.back_library'),
     'albums': ('web.album_search', {},
                ('source', 'title', 'number', 'year', 'track_title', 'personnel_names', 'review', 'match') + _PAGING,
                'album.back_search'),
@@ -84,12 +84,7 @@ def active_menu():
     """The menu entry the current page belongs to, by the address that entry opens."""
     path = request.path
     if path.startswith('/media'):
-        origin = _submitted()
-        kind = origin.partition('?')[0] if origin else None
-        gallery = (path == '/media/gallery' or
-                   path.startswith('/media/edition/') and kind != 'library' or
-                   path.startswith('/media/track/') and kind == 'gallery')
-        return '/media/gallery' if gallery else '/media'
+        return '/media/gallery'
     if path.startswith('/albums/') and path not in ('/albums/detail', '/albums/edition'):
         return '/sources'
     first = path.removeprefix('/search').split('/')[1]

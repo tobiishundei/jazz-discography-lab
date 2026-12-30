@@ -191,4 +191,4 @@ def edition_action():
     except ERRORS as exc:
         return _error(exc)
     flash(t("album.edition.cancelled"))
-    return redirect(url_for("web.media_library"), 303)
+    return redirect(url_for("web.media_gallery"), 303)

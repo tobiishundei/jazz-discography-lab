@@ -1,4 +1,4 @@
-"""One search layout for every list, and the separate gallery and library menu entries."""
+"""One search layout for every list, and one menu entry for releases and media."""
 import unittest
 
 import test_media_gallery as gallery_tests
@@ -31,19 +31,18 @@ class ListFormTests(unittest.TestCase):
             more = nav.select_one("details#nav-more")
             self.assertEqual(more.summary.get_text(strip=True), translate(lang, "nav.more"))
             folded = [a["href"] for a in more.select("a")]
-            self.assertEqual(folded, ["/sessions", "/media", "/reviews", "/dictionaries/roles"])
+            self.assertEqual(folded, ["/sessions", "/reviews", "/dictionaries/roles"])
             self.assertEqual([a["href"] for a in nav.select("a") if a["href"] not in folded and a["href"] != "/shutdown"],
                              ["/", "/recordings", "/personnel", "/albums", "/media/gallery", "/sources"])
-            self.assertEqual(nav.select_one('a[href="/media"]').get_text(strip=True), translate(lang, "media.library"))
 
     def test_menu_marks_exactly_one_current_entry(self):
         self.add_link()
         for path, args, expected in (
                 ("/", {}, "/"), ("/recordings", {}, "/recordings"), ("/search/sessions", {}, "/sessions"),
                 ("/recordings/detail", self.ref, "/recordings"), ("/reviews", {}, "/reviews"),
-                ("/media/gallery", {}, "/media/gallery"), ("/media", {}, "/media"),
-                ("/media/edition/1", {}, "/media/gallery"), ("/media/track/1", {}, "/media"),
-                ("/media/edition/1", {"origin": "library?q=S"}, "/media"),
+                ("/media/gallery", {}, "/media/gallery"), ("/media", {}, "/media/gallery"), ("/media/carry-over", {}, "/media/gallery"),
+                ("/media/edition/1", {}, "/media/gallery"), ("/media/track/1", {}, "/media/gallery"),
+                ("/media/edition/1", {"origin": "library?q=S"}, "/media/gallery"),
                 ("/media/track/1", {"origin": "gallery?q=S"}, "/media/gallery"),
                 ("/albums", {}, "/albums"),
                 ("/sources", {}, "/sources"), ("/sources/import", {}, "/sources"),
@@ -83,7 +82,7 @@ class ListFormTests(unittest.TestCase):
         self.add_link()
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
-            for path in ("/sessions", "/recordings", "/personnel", "/media/gallery", "/media", "/reviews",
+            for path in ("/sessions", "/recordings", "/personnel", "/media/gallery", "/reviews",
                          "/dictionaries/roles"):
                 with self.subTest(lang=lang, path=path):
                     page = self.page(path, page=1)
@@ -127,24 +126,24 @@ class ListFormTests(unittest.TestCase):
                   "release_year": ["Charlie", "Bravo", "alpha"], "added": ["Bravo", "alpha", "Charlie"]}
         reverse = {"title": ["Charlie", "Bravo", "alpha"], "artist": ["Bravo", "Charlie", "alpha"],
                    "release_year": ["Bravo", "Charlie", "alpha"], "added": ["Charlie", "alpha", "Bravo"]}
-        for path, prefix, selector in (("/media/gallery", "gallery_", ".media-gallery-card h3"),
-                                       ("/media", "", ".media-editions strong")):
+        path, prefix = "/media/gallery", "gallery_"
+        for view, selector in (("", ".media-gallery-card h3"), ("list", ".media-editions strong")):
             for direction, expected in (("asc", titles), ("desc", reverse)):
                 for sort in expected:
-                    with self.subTest(path=path, sort=sort, direction=direction):
-                        page = self.page(path, **{prefix + "sort": sort, prefix + "direction": direction})
+                    with self.subTest(view=view, sort=sort, direction=direction):
+                        page = self.page(path, view=view, **{prefix + "sort": sort, prefix + "direction": direction})
                         self.assertEqual([e.get_text() for e in page.select(selector)], expected[sort])
             for key, value in (("sort", "invalid"), ("direction", "up"), ("page_size", "7"), ("page_size", "x")):
-                self.page(path, 400, **{prefix + key: value})
+                self.page(path, 400, view=view, **{prefix + key: value})
+        self.page(path, 400, view="unknown")
 
     def test_page_links_and_return_links_keep_the_order(self):
         self.repo.initialize()
         for number in range(60):
             self.repo.create_edition(f"Release {number:02d}")
-        for path, prefix, selector in (("/media/gallery", "gallery_", ".media-gallery-card"),
-                                       ("/media", "", ".media-editions li a")):
-            size = "48" if prefix else "50"
-            args = {"q": "Release", prefix + "direction": "desc", prefix + "page_size": size}
+        path, prefix, size = "/media/gallery", "gallery_", "48"
+        for view, selector in (("", ".media-gallery-card"), ("list", ".media-editions li a")):
+            args = {"q": "Release", "view": view, prefix + "direction": "desc", prefix + "page_size": size}
             page = self.page(path, **args)
             self.assertEqual(len(page.select(selector)), int(size))
             following = BeautifulSoup(self.get(page.select_one("a[rel=next]")["href"]).data, "html.parser")
@@ -156,6 +155,76 @@ class ListFormTests(unittest.TestCase):
             self.assertIn(prefix + "direction=desc", back)
             again = BeautifulSoup(self.get(back).data, "html.parser")
             self.assertEqual([e.get_text() for e in again.select(selector)], [e.get_text() for e in entries])
+
+    def test_the_view_changes_nothing_but_the_layout(self):
+        self.add_link()
+        for number in range(30):
+            self.repo.create_edition(f"Release {number:02d}")
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            covers = self.page("/media/gallery", q="release", gallery_sort="added", gallery_page=2)
+            switch = covers.select(".view-switch a")
+            self.assertEqual([a.get_text() for a in switch], [translate(lang, "media.view_" + v) for v in ("covers", "list")])
+            self.assertEqual([a.get("aria-current") for a in switch], ["true", None])
+            listed = BeautifulSoup(self.get(switch[1]["href"]).data, "html.parser")
+            self.assertEqual([a.get_text() for a in listed.select(".media-editions strong")],
+                             [h.get_text() for h in covers.select(".media-gallery-card h3")])
+            self.assertEqual(len(listed.select(".media-editions strong")), 6)
+            form = listed.select_one("#list-form")
+            self.assertEqual(form.select_one("[name=view]")["value"], "list")
+            self.assertEqual(form.select_one(".secondary-action")["href"], "/media/gallery?view=list")
+            again = listed.select(".view-switch a")[0]["href"]
+            self.assertNotIn("view=", again)
+            self.assertIn("gallery_sort=added", again)
+        # The numbers of matching recordings are shown in both views.
+        for view in ("", "list"):
+            page = self.page("/media/gallery", scope="recordings", view=view)
+            self.assertEqual(len(page.select(".media-gallery-counts")), 1)
+            self.assertEqual(len(page.select(".media-card-tags .media-tag")), 1)
+
+    def test_both_tabs_belong_to_one_page(self):
+        self.repo.initialize()
+        self.repo.create_track("Loose track")
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            for path in ("/media/gallery", "/media"):
+                page = self.page(path)
+                self.assertEqual(page.h1.get_text(strip=True), translate(lang, "media.gallery"))
+                tabs = page.select(".dictionary-tabs a")
+                self.assertEqual([a["href"] for a in tabs], ["/media/gallery", "/media"])
+                self.assertEqual([a["href"] for a in tabs if a.get("aria-current") == "page"], [path])
+                self.assertEqual([c.get_text() for c in page.select(".dictionary-tabs .tab-count")], ["1"])
+                self.assertIn(translate(lang, "media.gallery"), page.title.get_text())
+        self.assertIn("Loose track", self.page("/media").select_one("details.media-unassigned[open]").get_text())
+
+    def test_the_former_release_list_opens_in_its_new_place(self):
+        for args, kept in (({"q": "x", "page": "3"}, {"q": "x"}), ({"page": "1"}, {}),
+                           ({"sort": "artist", "direction": "desc", "page_size": "50"},
+                            {"gallery_sort": "artist", "gallery_direction": "desc", "gallery_page_size": "48"}),
+                           ({"sort": "unknown", "direction": "up", "page_size": "7"}, {})):
+            with self.subTest(args=args):
+                response = self.get("/media", query_string=args)
+                self.assertEqual(response.status_code, 302)
+                address, _, query = response.location.partition("?")
+                self.assertEqual(address, "/media/gallery")
+                self.assertEqual(dict(part.split("=") for part in query.split("&")), {"view": "list"} | kept)
+                self.assertEqual(self.get(response.location).status_code, 200)
+        self.assertFalse(self.repo.path.exists())
+
+    def test_removing_an_entry_returns_to_where_it_was_listed(self):
+        self.repo.initialize()
+        edition = self.repo.create_edition("Release")
+        inside, loose = self.repo.create_track("A", edition_id=edition), self.repo.create_track("B")
+        def remove(action, **data):
+            response = self.post("/media/action", action=action, confirm="1", **data)
+            self.assertEqual(response.status_code, 303)
+            return response.location
+        self.assertEqual(remove("delete_track", track_id=str(inside)), f"/media/edition/{edition}")
+        self.assertEqual(remove("delete_track", track_id=str(loose)), "/media")
+        self.assertEqual(remove("delete_edition", edition_id=str(edition), origin="gallery?q=Rel&view=list&gallery_page=2"),
+                         "/media/gallery?q=Rel&view=list&gallery_page=2")
+        self.page("/media/gallery", q="Rel", view="list", gallery_page=2)  # The page is gone; the nearest one is shown.
+        self.assertEqual(remove("delete_edition", edition_id=str(self.repo.create_edition("Other"))), "/media/gallery")
 
     def test_search_order_does_not_disturb_the_gallery(self):
         self.add_link()
@@ -174,8 +243,7 @@ class ListFormTests(unittest.TestCase):
         for path, args in (("/reviews", {"source": "", "reason": "", "q": "", "sort": "reason", "page_size": "50"}),
                            ("/reviews", {"source": source, "disabled": "0", "page": "1"}),
                            ("/media/gallery", {"q": "Synthetic", "gallery_page": "1"}),
-                           ("/media/gallery", {"scope": "recordings", "sort": "date", "direction": "asc", "page": "2"}),
-                           ("/media", {"q": "Synthetic", "page": "1"})):
+                           ("/media/gallery", {"scope": "recordings", "sort": "date", "direction": "asc", "page": "2"})):
             self.page(path, **args)
         self.page("/reviews", 400, source="unknown")
         self.page("/reviews", 400, direction="up")

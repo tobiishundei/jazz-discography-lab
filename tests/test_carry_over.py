@@ -242,7 +242,7 @@ class CarryPageTests(CarryCase):
             notice = self.soup("/media").select_one(".panel[role=status]").get_text()
             self.assertIn(translate(lang, "media.carry_waiting", count=1), notice)
             page = self.soup("/media/carry-over")
-            self.assertEqual(page.select_one("nav a[aria-current]")["href"], "/media")
+            self.assertEqual(page.select_one("nav a[aria-current]")["href"], "/media/gallery")
             self.assertEqual([b["value"] for b in page.select("input[name=link][checked]")], ["1"])
         fingerprint = page.select_one("[name=fingerprint]")["value"]
         response = self.send("/media/carry-over", fingerprint=fingerprint)
@@ -297,7 +297,7 @@ class HomeTests(EditionCase):
             links = {a["href"]: a.strong.get_text() for a in home.select(".home-map a")}
             self.assertEqual(links, {
                 "/sources": "1", "/sources/albums": "1", "/sessions?page=1": "2", "/recordings?page=1": "5",
-                "/personnel?page=1": links["/personnel?page=1"], "/albums": "2", "/media/gallery": "1", "/media": "1"})
+                "/personnel?page=1": links["/personnel?page=1"], "/albums": "2", "/media/gallery": "1", "/media/gallery?view=list": "1"})
             # With media registered, the next step introduces the other ways in.
             step = home.select_one(".home-next")
             self.assertEqual(step.h2.get_text(strip=True), translate(lang, "home.further_title"))

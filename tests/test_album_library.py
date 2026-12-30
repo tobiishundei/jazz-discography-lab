@@ -102,6 +102,29 @@ class LibraryCase(unittest.TestCase):
             return fingerprint(db)
 
 
+class AlbumOnlyHomeTests(LibraryCase):
+    def test_home_knows_albums_without_any_session_source(self):
+        # The fixture has a session source; the page is shown as if it had none.
+        none = dict.fromkeys(("registered", "enabled", "disabled", "sessions", "recordings", "personnel"), 0)
+        patch = mock.patch("jdl.web.routes.home_overview", return_value=none)
+        patch.start()
+        self.addCleanup(patch.stop)
+        def step():
+            return BeautifulSoup(self.get("/").data, "html.parser").select_one(".home-next")
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            self.assertEqual(step().h2.get_text(strip=True), translate(lang, "home.empty_title"))
+        self.register()
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            self.assertEqual(step().h2.get_text(strip=True), translate(lang, "home.albums_title"))
+            self.assertEqual([a["href"] for a in step().select("a")], ["/albums", "/sources/import"])
+        with transaction(self.store.path, write=True) as db:
+            db.execute("UPDATE album_sources SET is_enabled=0")
+        self.assertEqual(step().h2.get_text(strip=True), translate("en", "home.disabled_title"))
+        self.assertEqual([a["href"] for a in step().select("a")], ["/sources/albums"])
+
+
 class AlbumLibraryTests(LibraryCase):
     def test_page_checks_and_links_are_stored_apart(self):
         self.assertFalse(self.store.exists())

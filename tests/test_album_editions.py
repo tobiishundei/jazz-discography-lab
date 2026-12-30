@@ -186,7 +186,7 @@ class UndoTests(EditionCase):
         self.assertIsNotNone(page.select_one("#edition-albums [name=action][value=cancel]"))
         self.assertEqual(self.send("/albums/edition/action", action="cancel", edition_id="2").status_code, 400)
         response = self.send("/albums/edition/action", action="cancel", edition_id="2", confirm="1")
-        self.assertEqual((response.status_code, response.location), (303, "/media"))
+        self.assertEqual((response.status_code, response.location), (303, "/media/gallery"))
         self.assertEqual(self.counts(), (1, 1, 0, 0))
         self.assertEqual(self.submit().status_code, 303)  # It can be registered again.
 

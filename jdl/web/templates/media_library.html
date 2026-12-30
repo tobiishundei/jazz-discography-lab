@@ -1,34 +1,24 @@
 {% extends 'base.html' %}
-{% from 'media_forms.html' import hidden,edition_fields,track_fields,destructive,track_summary,assign_shortcut,artwork_list,artwork_add,open_button with context %}
-{% import 'search_forms.html' as forms with context %}
-{% block title %}{{ t('media.library') }} · jazz-discography-lab{% endblock %}
+{% from 'media_forms.html' import hidden,edition_fields,track_fields,destructive,track_summary,assign_shortcut,artwork_list,artwork_add,open_button,media_tabs with context %}
+{% block title %}{{ t('media.library') }} · {{ t('media.gallery') }} · jazz-discography-lab{% endblock %}
 {% block content %}
-<h1>{{ ui_icon('list-music') }} {{ t('media.library') }}</h1>
+{{ media_tabs(unsorted) }}
 <p class="muted">{{ t('media.library_intro') }}</p>
 <div class="media-quick-actions"><a class="media-primary-link" href="{{ url_for('web.pending',section='recordings') }}">{{ ui_icon('list-music') }} {{ t('media.register_from_recording') }}</a></div>
 {% if not initialized %}<section class="panel result"><h2>{{ t('media.initialize') }}</h2><p>{{ t('media.initialize_note') }}</p><form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('initialize') }}<button class="media-primary" type="submit">{{ t('media.initialize') }}</button></form></section>{% else %}
 {% if waiting_links %}<section class="panel result" role="status"><p>{{ t('media.carry_waiting', count=waiting_links) }}</p><a class="media-primary-link" href="{{ url_for('web.carry_over') }}">{{ t('media.carry_open') }}</a></section>{% endif %}
-{% if tracks or artworks %}<details class="panel result media-unassigned"><summary>{{ t('media.unsorted',tracks=tracks|length,artworks=artworks|length) }}</summary><div class="media-unsorted-body">
+{% if tracks or artworks %}<details class="panel result media-unassigned" open><summary>{{ t('media.unsorted',tracks=tracks|length,artworks=artworks|length) }}</summary><div class="media-unsorted-body">
 {% if tracks %}<h3>{{ t('media.unassigned_tracks') }} ({{ tracks|length }})</h3>
 <p class="muted">{{ t('media.assign_from_library_note') }}</p>
 <ul class="media-list">{% for tr in tracks %}<li class="media-track-row">{{ track_summary(tr) }}<div class="media-track-actions">{% for m in tr.sources %}{% if m.openable %}{{ open_button(m,csrf,'library') }}{% endif %}{% endfor %}{{ assign_shortcut(tr) }}<a class="media-row-action" href="{{ url_for('web.media_track',track_id=tr.track_id,_anchor='add-source') }}">{{ t('media.add_another_source') }}</a></div></li>{% endfor %}</ul>{% endif %}
 {% if artworks %}<h3>{{ t('media.artworks') }} ({{ artworks|length }})</h3>{{ artwork_list(artworks,all_editions) }}{% endif %}
 </div></details>{% endif %}
-<form method="get" id="list-form" action="{{ url_for('web.media_library') }}" class="panel search-form">
-<div class="search-grid search-fields"><label class="media-name-field">{{ t('media.edition_filter') }}<input name="q" value="{{ q }}" maxlength="200"></label></div>
-<div class="search-actions">{{ forms.actions(url_for('web.media_library')) }}</div></form>
-<div class="results-heading"><h2>{{ t('media.editions') }} ({{ total }})</h2>{{ ui_range(page,order.page_size,editions|length,total) }}{{ forms.list_order([('title', t('media.edition_name')), ('artist', t('media.artist')), ('label', t('media.label')), ('release_year', t('media.release_year')), ('added', t('media.sort_added'))], order.sort, order.descending, order.page_size, order.sizes) }}</div>
-<section class="panel result media-editions">
-<ul class="media-list">{% for e in editions %}<li><a href="{{ url_for('web.media_edition',edition_id=e.edition_id) }}"><strong>{{ e.title }}</strong></a><small>{{ [e.artist,e.label,e.catalog_number,e.medium,e.release_year]|reject('none')|join(' · ') }}</small></li>{% else %}<li class="muted">{{ t('media.no_editions') }}</li>{% endfor %}</ul>
-{{ ui_pager(page,pages,total,page_url) }}
-</section>
 <details class="panel result media-register"><summary>{{ t('media.register_new') }}</summary>
 <details><summary>{{ t('media.add_edition') }}</summary><form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('create_edition') }}{{ edition_fields() }}<button class="media-primary" type="submit">{{ t('media.add_edition') }}</button></form></details>
 <details><summary>{{ t('media.add_track') }}</summary><form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('create_track') }}{{ track_fields(editions=all_editions) }}<button type="submit">{{ t('media.add_track') }}</button></form></details>
 {{ artwork_add(all_editions) }}
 </details>
 <details class="panel result media-maintenance"><summary>{{ t('media.maintenance') }}</summary>
-<section><h2>{{ ui_icon('backup') }} {{ t('media.backups') }}</h2><p class="muted">{{ t('media.backup_note') }}</p><form method="post" action="{{ url_for('web.media_action') }}">{{ hidden('create_backup') }}<button type="submit">{{ t('media.create_backup') }}</button></form><p class="muted media-path">{{ backup_dir }}</p><ul class="media-list">{% for name in backups %}<li>{{ name }}</li>{% else %}<li class="muted">{{ t('media.no_backups') }}</li>{% endfor %}</ul><p class="muted">{{ t('media.offline_restore') }}</p></section>
 <p><a href="{{ url_for('web.carry_over') }}">{{ t('media.carry_title') }}</a></p>
 <details><summary>{{ t('media.purge') }}</summary><p>{{ t('media.purge_note') }}</p>{{ destructive('purge_unused',none,none,'media.purge') }}</details>
 </details>

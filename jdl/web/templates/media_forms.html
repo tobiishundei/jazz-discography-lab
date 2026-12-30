@@ -65,3 +65,9 @@
 {% macro open_button(source,token,back=none,link_id=none) -%}
 {% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-open"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{{ origin_field() }}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}<button type="submit" class="media-open-button" title="{{ source.locator }}">▶ {{ t('media.open_kind_' ~ source.kind) }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
 {%- endmacro %}
+{% macro media_tabs(unsorted=0) -%}<h1>{{ ui_icon('release') }} {{ t('media.gallery') }}</h1>
+<div class="dictionary-tabs" aria-label="{{ t('media.gallery') }}">
+{% for endpoint, label, icon in [('web.media_gallery','media.tab_editions','album'),('web.media_library','media.library','list-music')] %}
+<a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ ui_icon(icon) }} <span>{{ t(label) }}</span>{% if unsorted and endpoint == 'web.media_library' %} <span class="tab-count" title="{{ t('media.unsorted_count', count=unsorted) }}" aria-label="{{ t('media.unsorted_count', count=unsorted) }}">{{ '{:,}'.format(unsorted) }}</span>{% endif %}</a>
+{% endfor %}
+</div>{%- endmacro %}

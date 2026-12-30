@@ -9,10 +9,11 @@ from .media_views import ERRORS, repo
 
 def library_counts():
     """None stands for a library that cannot be read; the home page is shown anyway."""
-    counts = dict(album_sources=None, albums=None, editions=None, media_sources=None)
+    counts = dict(album_registered=None, album_sources=None, albums=None, editions=None, media_sources=None)
     try:
-        enabled = [source for source in library().sources() if source["is_enabled"]]
-        counts.update(album_sources=len(enabled), albums=sum(source["active"]["albums"] for source in enabled))
+        registered = library().sources()
+        enabled = [source for source in registered if source["is_enabled"]]
+        counts.update(album_registered=len(registered), album_sources=len(enabled), albums=sum(source["active"]["albums"] for source in enabled))
     except (AlbumLibraryError, OSError, ValueError):
         current_app.logger.warning("Album library unavailable", exc_info=True)
     try:

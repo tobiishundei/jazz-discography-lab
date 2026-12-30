@@ -10,8 +10,13 @@ from jdl.storage import connect_database, ManagementError
 from jdl.storage.database import StorageError
 from jdl.storage.backup import create_backup
 from jdl import full_backup
+from jdl.paths import validate_local_path
 from jdl.storage.deletion import deletion_preview, delete_source
 from .management_views import db, csrf_token, require_csrf, message
+
+
+MEDIA_BACKUPS = (('media-manual-', 'management.manual'), ('media-before-restore-', 'management.before_restore'),
+                 ('media-before-carry-over-', 'management.before_carry_over'))
 
 
 def backup_listing(path, suffix='.sqlite3'):
@@ -31,6 +36,26 @@ def backup_listing(path, suffix='.sqlite3'):
         return directory, rows, None
     except OSError:
         return directory, [], t('management.could_not_list_backups')
+
+
+def media_backup_section():
+    """The backups of the media research database, or why they cannot be shown."""
+    from .media_views import ERRORS, repo
+    try:
+        path = repo().path
+        directory, rows = path.parent / 'backups', []
+        validate_local_path(directory)
+        for item in directory.glob('media-*.zip') if directory.is_dir() else ():
+            if item.is_symlink() or not item.is_file():
+                continue
+            stat = item.stat()
+            kind = next((t(key) for prefix, key in MEDIA_BACKUPS if item.name.startswith(prefix)), t('management.other'))
+            rows.append(dict(name=item.name, kind=kind, date=datetime.fromtimestamp(stat.st_mtime).strftime('%Y-%m-%d %H:%M:%S'), size=_mebibytes(stat.st_size), timestamp=stat.st_mtime))
+        rows.sort(key=lambda row: (row['timestamp'], row['name']), reverse=True)
+        return dict(initialized=path.exists(), directory=directory, saved=rows, error=False)
+    except ERRORS:
+        current_app.logger.warning('Media backups unavailable', exc_info=True)
+        return dict(initialized=False, saved=[], error=True)
 
 
 def backup_view():
@@ -63,7 +88,7 @@ def backups_view():
     paths = current_app.config['APP_PATHS']
     backup_root, backups, backup_error = backup_listing(db())
     return render_template('source_backups.html', full_backup=full_backup_section(), backup_root=backup_root,
-                           backups=backups, backup_error=backup_error, album_library=management_section(),
+                           backups=backups, backup_error=backup_error, album_library=management_section(), media_backup=media_backup_section(),
                            library_root=paths.library_root, html_root=paths.html_root,
                            database_path=Path(db()).resolve(), csrf=csrf_token())
 
