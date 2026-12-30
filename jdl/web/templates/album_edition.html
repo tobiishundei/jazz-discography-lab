@@ -18,7 +18,7 @@
 <details><summary>{{ t('album.edition.show_tracks') }}</summary><ol>{% for title, notes, recording, evidence in tracks %}<li>{{ title }}{% if not recording %} <small class="muted">{{ t('album.edition.not_linked') }}</small>{% endif %}</li>{% endfor %}</ol></details>
 {% else %}<p>{{ t('album.edition.related_note') }}</p>{% endif %}
 {% if repeated %}<p><label class="choice"><input type="checkbox" name="again" value="1" required> {{ t('album.edition.again') }}</label></p>{% endif %}
-<button class="media-primary">{{ t('album.edition.register') }}</button></form></section>
+<button class="button-primary">{{ t('album.edition.register') }}</button></form></section>
 {% if editions %}<section class="panel research-section"><h2>{{ t('album.edition.existing') }}</h2>
 <p class="muted">{{ t('album.edition.existing_note') }}</p>
 <form method="post" action="{{ url_for('web.album_edition') }}">{{ hidden_fields('existing') }}<div class="search-grid media-form-grid">{{ edition_select(editions, required=true) }}</div><button>{{ t('album.edition.link') }}</button></form></section>{% endif %}

@@ -242,7 +242,7 @@ class EditionPageTests(EditionCase):
             back = edition.select_one("#edition-albums a")
             self.assertEqual(back.get_text(), "Imaginary Album")
             self.assertIn("anchor=first", back["href"])
-            form = self.soup(album.select_one("#album-editions a.media-primary-link")["href"])
+            form = self.soup(album.select_one("#album-editions a.button-primary")["href"])
             self.assertEqual(form.select_one("nav a[aria-current]")["href"], "/albums")
             self.assertIn(translate(lang, "album.edition.tracks_line", tracks=4, linked=4), form.get_text())
             self.soup("/albums/edition?analysis=1&anchor=first&release=1")

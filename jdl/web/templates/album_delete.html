@@ -4,14 +4,14 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/management.css') }}">
 <script defer src="{{ url_for('static', filename='js/management.js') }}"></script>
 <h1>{{ ui_icon('delete') }} {{ t('album.delete_title') }}</h1>
-<section class="panel"><h2>{{ source.name }}</h2><p>{{ t('management.disabled_status') }}</p>
-<table class="research-table"><tbody><tr><th>{{ t('album.albums') }}</th><td class="numeric">{{ '{:,}'.format(source.active.albums) }}</td></tr><tr><th>{{ t('album.analyses') }}{{ t('management.all_history') }}</th><td class="numeric">{{ source.analyses|length }}</td></tr></tbody></table>
+<section class="panel result"><h2>{{ source.name }}</h2><p>{{ t('management.disabled_status') }}</p>
+<div class="research-scroll"><table class="research-table"><tbody><tr><th>{{ t('album.albums') }}</th><td class="numeric">{{ '{:,}'.format(source.active.albums) }}</td></tr><tr><th>{{ t('album.analyses') }}{{ t('management.all_history') }}</th><td class="numeric">{{ source.analyses|length }}</td></tr></tbody></table></div>
 <p>{{ t('album.delete_backup_note') }}</p><p>{{ t('management.label_destination') }}<code>{{ backup_root }}</code></p>
 <p>{{ t('album.delete_kept_note') }}</p><p><strong>{{ t('management.this_operation_cannot_be_undone_through_normal_ui_operations') }}</strong></p>
 <form method="post" action="{{ url_for('web.album_manage') }}" data-busy="{{ t('management.creating_backup_and_deleting') }}" data-filename="{{ source.name }}">
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="source" value="{{ source.album_source_id }}"><input type="hidden" name="revision" value="{{ source.revision }}">
 <label>{{ t('management.enter_the_exact_source_name_to_confirm') }}<input name="typed_name" data-exact-name="{{ source.name }}" required autocomplete="off" placeholder="{{ source.name }}"></label>
 <p><label><input type="checkbox" name="acknowledged" value="1" required> {{ t('management.i_have_reviewed_the_deletion_target_and_the_consequences_of_this_operation') }}</label></p>
-<button type="submit" class="destructive-action">{{ ui_icon('delete') }} {{ t('management.permanently_delete') }}</button> <a href="{{ url_for('web.album_sources_view') }}">{{ t('management.cancel') }}</a>
+<div class="form-actions"><button type="submit" class="button-delete">{{ ui_icon('delete') }} {{ t('management.permanently_delete') }}</button> <a class="button" href="{{ url_for('web.album_sources_view') }}">{{ t('management.cancel') }}</a></div>
 {% include 'management_busy.html' %}</form></section>
 {% endblock %}

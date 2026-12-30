@@ -83,7 +83,7 @@ class SourceImportTests(LibraryCase):
         text = page.get_text()
         for key in ("import.session_index_complete", "album.index_complete"):
             self.assertIn(translate("en", key), text)
-        self.assertEqual(len(page.select("main .session-submit")), 1)
+        self.assertEqual(len(page.select("main .button-primary")), 1)
         self.assertEqual(self.confirm(page).status_code, 303)
         self.assertEqual(self.states(), ("created", "created"))
         self.assertFalse(self.review().select("[name=token]"))

@@ -30,7 +30,7 @@
 </form>
 {% if result is none %}{% if sources %}<p class="muted search-initial">{{ t('research.search_initial') }}</p>{% endif %}{% else %}
 <div class="results-heading"><h2>{{ t('research.block_results', count=result.recording_block_count) if section == 'sessions' else t('research.results', count=result.total_count) }}</h2>{{ ui_range(result.page, result.page_size, result.items|length, result.total_count) }}{{ forms.list_order(sorts.items(), options.sort, options.descending, options.page_size) }}</div>
-{% if gallery_url %}<p class="media-search-action"><a class="secondary-action" href="{{ gallery_url }}">{{ ui_icon('release') }} {{ t('media.gallery_for_results') }}</a></p>{% endif %}
+{% if gallery_url %}<p class="media-search-action"><a class="button-text" href="{{ gallery_url }}">{{ ui_icon('release') }} {{ t('media.gallery_for_results') }}</a></p>{% endif %}
 {% if section == 'sessions' %}<p class="muted">{{ t('research.block_counts', headings=result.session_heading_count, blocks=result.recording_block_count, recordings=result.recording_count) }}</p>{% endif %}
 {% if result.unseparated_count %}<p class="muted session-unseparated">{{ ui_icon('info') }} {{ t('research.unseparated_count', count=result.unseparated_count) }}</p>{% endif %}
 {% if not result.items and sources %}{{ ui_empty('research.empty_page' if result.total_count else 'research.empty') }}{% endif %}

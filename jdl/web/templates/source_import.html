@@ -21,7 +21,7 @@
 <label for="import-pages">{{ t('import.files') }}</label>
 <span class="localized-file"><input id="import-pages" type="file" name="pages" accept=".html,.htm" multiple required aria-describedby="html-file-rules html-file-status"><span class="localized-file-display" hidden aria-hidden="true"><span class="localized-file-button">{{ t('management.choose_file') }}</span><span data-file-name>{{ t('management.no_file') }}</span></span></span>
 <p class="muted" id="html-file-rules">{{ t('import.file_rules') }}</p>
-<button type="button" id="clear-html" hidden>{{ t('management.clear_html_selection') }}</button>
+<button type="button" class="button-small" id="clear-html" hidden>{{ t('management.clear_html_selection') }}</button>
 <p id="html-file-summary" role="status" aria-live="polite" data-artist="{{ t('import.chosen_artist', name='{name}', count='{count}') }}" data-label="{{ t('import.chosen_label', name='{name}', count='{count}') }}"></p>
 <p id="html-file-status" role="alert" data-mixed="{{ t('import.mixed_owners', names='{names}') }}" data-pairs="{{ t('import.error.label_pairs') }}" data-unknown="{{ t('import.unknown_files') }}" data-repeated="{{ t('import.repeated_files') }}" data-large="{{ t('management.html_file_too_large') }}"></p>
 </div>
@@ -30,11 +30,11 @@
 {% endfor %}</tbody></table></div>
 <p class="muted">{{ t('import.missing_note') }}</p>
 <p class="muted">{{ t('management.parsing_quality_for_new_sources_is_not_guaranteed_updates_retain_existing_source_information') }}</p>
-<button class="session-submit">{{ ui_icon('analysis') }} {{ t('management.analyze_and_review') }}</button><p class="muted">{{ t('management.analyze_next_note') }}</p>{% include 'management_busy.html' %}</form></section>
+<button class="button-primary">{{ ui_icon('analysis') }} {{ t('management.analyze_and_review') }}</button><p class="muted">{{ t('management.analyze_next_note') }}</p>{% include 'management_busy.html' %}</form></section>
 <section class="panel html-location" aria-labelledby="html-location-heading">
 <h2 id="html-location-heading">{{ ui_icon('folder-open') }} {{ t('management.html_storage_heading') }}</h2>
 <p><code id="library-html-path">{{ html_root }}</code></p>
-<div class="source-actions"><button type="button" id="open-html-folder" data-url="{{ url_for('web.open_html_folder_view') }}" data-status="library-copy-status" data-csrf="{{ csrf }}" hidden>{{ ui_icon('folder-open') }} {{ t('management.open_html_folder') }}</button><button type="button" id="copy-library-path">{{ t('management.copy_path') }}</button></div>
+<div class="source-actions"><button type="button" class="button-small" id="open-html-folder" data-url="{{ url_for('web.open_html_folder_view') }}" data-status="library-copy-status" data-csrf="{{ csrf }}" hidden>{{ ui_icon('folder-open') }} {{ t('management.open_html_folder') }}</button><button type="button" class="button-small" id="copy-library-path">{{ t('management.copy_path') }}</button></div>
 <p class="muted">{{ t('management.html_files_can_also_be_imported_from_other_locations') }}</p>
 <p id="library-copy-status" class="folder-feedback" role="status" aria-live="polite"></p>
 </section>

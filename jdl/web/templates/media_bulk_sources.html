@@ -15,7 +15,7 @@
 {% for tr in tracks %}<tr><td><input type="number" name="track_{{ tr.track_id }}" value="{{ numbers.get(tr.track_id, '') }}" min="1" max="{{ uris|length }}" step="1" aria-label="{{ t('media.bulk_number') }}: {{ tr.title }}"></td><td><strong>{{ tr.title }}</strong>{% if tr.track_number %} <small class="muted">{{ tr.disc_side or tr.disc_number or '—' }}-{{ tr.track_number }}</small>{% endif %}</td><td>{{ source_summary(tr.sources) }}</td></tr>
 {% endfor %}</tbody></table></div>
 <p class="muted">{{ t('media.bulk_effect') }}</p>{% if can_cancel %}<p class="muted">{{ t('media.bulk_cancel_note') }}</p>{% endif %}
-<button class="media-primary" type="submit">{{ t('media.bulk_register') }}</button></section>
-{% else %}<input type="hidden" name="step" value="check"><section class="panel result media-bulk"><label>{{ t('media.bulk_paste') }}<textarea name="urls" rows="6" required>{{ text }}</textarea></label><p class="muted">{{ t('media.bulk_paste_note') }}</p><button class="media-primary" type="submit">{{ t('media.bulk_check') }}</button></section>{% endif %}
+<button class="button-primary" type="submit">{{ t('media.bulk_register') }}</button></section>
+{% else %}<input type="hidden" name="step" value="check"><section class="panel result media-bulk"><label>{{ t('media.bulk_paste') }}<textarea name="urls" rows="6" required>{{ text }}</textarea></label><p class="muted">{{ t('media.bulk_paste_note') }}</p><button class="button-primary" type="submit">{{ t('media.bulk_check') }}</button></section>{% endif %}
 </form>
 {% endblock %}

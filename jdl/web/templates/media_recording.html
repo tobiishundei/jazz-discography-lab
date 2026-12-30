@@ -3,7 +3,7 @@
 {% if not media_panel or media_panel.unavailable %}<p class="muted">{{ t('media.unavailable') }}</p>{% else %}
 <p class="muted">{{ t('media.user_judgment') }}</p>
 {% for link in media_panel.links %}<article class="media-entry"><h3><a href="{{ url_for('web.media_track',track_id=link.track.track_id) }}">{{ link.track.title }}</a> <span class="media-tag">{{ t('media.'~link.confirmation) }}</span></h3>{% if link.edition %}<p><a href="{{ url_for('web.media_edition',edition_id=link.edition.edition_id) }}">{{ link.edition.title }}</a></p>{% else %}<p class="muted">{{ t('media.unassigned') }}</p>{{ assign_shortcut(link.track) }}{% endif %}
-<a class="media-row-action" href="{{ url_for('web.media_track',track_id=link.track.track_id,_anchor='add-source') }}">{{ t('media.add_another_source') }}</a>
+<a class="button button-small" href="{{ url_for('web.media_track',track_id=link.track.track_id,_anchor='add-source') }}">{{ t('media.add_another_source') }}</a>
 {% for source in link.sources %}<p class="media-path"><small>{{ t('media.kind_'~source.kind) }}</small>{{ source.locator }}</p>{{ open_button(source,media_panel.csrf,link_id=link.link_id) }}{% endfor %}</article>{% else %}<p class="muted">{{ t('media.no_links') }}</p>{% endfor %}
 <details id="register-source" class="media-register-here"><summary>{{ ui_icon('list-music') }} {{ t('media.register_source') }}</summary>
 {% if media_panel.links %}<p class="muted">{{ t('media.already_linked_note') }}</p>{% endif %}

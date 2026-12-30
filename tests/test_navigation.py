@@ -83,7 +83,7 @@ class ReturnLinkTests(unittest.TestCase):
         gallery = self.page("/media/gallery", query_string={"q": "Synthetic", "gallery_page": "1"})
         edition = self.page(gallery.select_one(".media-gallery-card")["href"])
         track = self.page(edition.select_one(".media-compact-title a")["href"])
-        recording = self.page(track.select_one(".media-recording-link")["href"])
+        recording = self.page(track.select_one(".media-quick-actions a.button")["href"])
         for page in (edition, track, recording):
             self.assertEqual(self.back(page)["href"], "/media/gallery?q=Synthetic&gallery_page=1")
         # Without an origin each page still offers a way back.
@@ -163,7 +163,7 @@ class ReturnLinkTests(unittest.TestCase):
                     self.assertEqual([a["href"] for a in links], tabs)
                     self.assertEqual([a["href"] for a in links if a.get("aria-current") == "page"], [path])
                     # One filled button names the main action of the page.
-                    self.assertEqual(len(page.select("main .media-primary-link, main .media-primary, main .session-submit")), 1)
+                    self.assertEqual(len(page.select("main .button-primary")), 1)
                     self.assertFalse(page.select("#source-import, main details details[open]"))
             page = self.page("/sources")
             self.assertTrue(page.select_one("#source-rows"))

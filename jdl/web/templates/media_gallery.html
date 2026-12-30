@@ -5,7 +5,7 @@
 {% block content %}
 {{ media_tabs(unsorted) }}
 <p class="muted">{{ t('media.gallery_intro') }}</p>
-<div class="media-quick-actions"><a class="media-primary-link" href="{{ url_for('web.pending',section='recordings') }}">{{ ui_icon('list-music') }} {{ t('media.register_from_recording') }}</a></div>
+<div class="media-quick-actions"><a class="button button-primary" href="{{ url_for('web.pending',section='recordings') }}">{{ ui_icon('list-music') }} {{ t('media.register_from_recording') }}</a></div>
 <form method="get" id="list-form" action="{{ url_for('web.media_gallery') }}" class="panel search-form">{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
 <div class="search-grid search-fields"><label class="media-name-field">{{ t('media.edition_filter') }}<input name="q" value="{{ q }}" maxlength="200"></label></div>
 {% call forms.filters(t('media.gallery_recording_filters'), scope or match != 'partial', forms.selected_sources(sources, selected)) %}
@@ -13,7 +13,7 @@
 <fieldset><legend>{{ t('media.session_filters') }}</legend><div class="search-grid search-fields"><label>{{ t('research.block_recording_title') }}<input name="recording_title" value="{{ values.recording_title }}"></label><label>{{ t('research.section') }}<input name="section" value="{{ values.section }}"></label>{{ forms.review_field(values.review_required) }}</div></fieldset>
 {{ forms.source_picker(sources, selected) }}
 {% endcall %}
-<div class="search-actions">{{ forms.actions(url_for('web.media_gallery', view=view or none)) }}{% if back_url %}<a class="secondary-action" href="{{ back_url }}">← {{ t('media.back_search') }}</a>{% endif %}
+<div class="search-actions">{{ forms.actions(url_for('web.media_gallery', view=view or none)) }}{% if back_url %}<a class="button-text" href="{{ back_url }}">← {{ t('media.back_search') }}</a>{% endif %}
 <details class="search-help"><summary>{{ t('research.help_title') }}</summary><p>{{ t('home.guide_search_body') }}</p><ul><li>{{ t('media.gallery_name_note') }}</li><li>{{ t('media.search_title_note') }}</li><li>{{ t('date.search_note') }}</li><li>{{ t('media.gallery_count_note') }}</li></ul></details></div></form>
 {% if result.matched_count is not none %}<div class="media-gallery-counts"><div><strong>{{ result.matched_count }}</strong><span>{{ t('media.matched_recordings') }}</span></div><div><strong>{{ total }}</strong><span>{{ t('media.matched_editions') }}</span></div><div><strong>{{ result.unlinked_count }}</strong><span>{{ t('media.unlinked_count') }}</span></div><div><strong>{{ result.review_only_count }}</strong><span>{{ t('media.review_only_count') }}</span></div><div><strong>{{ result.unassigned_count }}</strong><span>{{ t('media.unassigned_count') }}</span></div></div>{% endif %}
 {% if not initialized %}<p class="panel">{{ t('media.no_library') }} <a href="{{ url_for('web.media_library') }}">{{ t('media.library') }}</a></p>{% endif %}

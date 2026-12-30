@@ -1,4 +1,6 @@
 """One search layout for every list, and one menu entry for releases and media."""
+from pathlib import Path
+import re
 import unittest
 
 import test_media_gallery as gallery_tests
@@ -10,6 +12,38 @@ except ModuleNotFoundError as exc:
     if exc.name in ("flask", "werkzeug", "jinja2", "bs4", "markupsafe"):
         raise unittest.SkipTest("Web dependencies unavailable in verification runtime")
     raise
+
+
+class ButtonStyleTests(unittest.TestCase):
+    """One set of button styles: a kind and a size, the same names in every template."""
+    WEB = Path(__file__).resolve().parents[1] / "jdl" / "web"
+
+    def test_templates_use_only_the_shared_button_styles(self):
+        kinds = {"button-primary", "button-danger", "button-delete", "button-text"}
+        known = kinds | {"button", "button-small", "source-detail-toggle"}
+        found = 0
+        for path in sorted((self.WEB / "templates").glob("*.html")):
+            text = re.sub(r"\{\{.*?\}\}|\{%.*?%\}", lambda m: "".join(" " + x for x in re.findall(r"button-[a-z]+", m[0])),
+                          path.read_text(encoding="utf-8"), flags=re.S)
+            for tag, attributes in re.findall(r"<(button|a)\b([^>]*)", text):
+                match = re.search(r'class="([^"]*)"', attributes)
+                names = set(match[1].split()) if match else set()
+                if tag == "a" and not any(name.startswith("button") for name in names):
+                    continue
+                found += 1
+                with self.subTest(template=path.name, names=names):
+                    self.assertLessEqual(names, known)
+                    self.assertLessEqual(len(names & kinds), 1)
+                    if tag == "a":
+                        self.assertEqual("button" in names, "button-text" not in names)
+        self.assertGreater(found, 80)
+        css = (self.WEB / "static" / "css" / "app.css").read_text(encoding="utf-8")
+        for name in known - {"source-detail-toggle"}:
+            self.assertRegex(css, rf"\.{name}(?![\w-])[^{{}}]*\{{")
+
+    def test_only_a_final_deletion_is_filled_with_the_warning_colour(self):
+        used = [p.name for p in (self.WEB / "templates").glob("*.html") if "button-delete" in p.read_text(encoding="utf-8")]
+        self.assertEqual(sorted(used), ["album_delete.html", "delete_confirm.html"])
 
 
 class ListFormTests(unittest.TestCase):
@@ -89,7 +123,7 @@ class ListFormTests(unittest.TestCase):
                     form = page.select_one("form#list-form.search-form")
                     self.assertEqual(form.select_one("button[type=submit]").get_text(strip=True),
                                      translate(lang, "research.search"))
-                    self.assertEqual(form.select_one(".search-actions .secondary-action").get_text(strip=True),
+                    self.assertEqual(form.select_one(".search-actions .button-text").get_text(strip=True),
                                      translate(lang, "research.reset"))
                     self.assertFalse(form.select("select[name$=sort], select[name$=page_size], details details"))
                     if not path.startswith("/dictionaries"):
@@ -172,7 +206,7 @@ class ListFormTests(unittest.TestCase):
             self.assertEqual(len(listed.select(".media-editions strong")), 6)
             form = listed.select_one("#list-form")
             self.assertEqual(form.select_one("[name=view]")["value"], "list")
-            self.assertEqual(form.select_one(".secondary-action")["href"], "/media/gallery?view=list")
+            self.assertEqual(form.select_one(".button-text")["href"], "/media/gallery?view=list")
             again = listed.select(".view-switch a")[0]["href"]
             self.assertNotIn("view=", again)
             self.assertIn("gallery_sort=added", again)

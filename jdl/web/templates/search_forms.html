@@ -3,7 +3,7 @@
 {% set all_text = all_text or t('research.selected_all', count=sources|length) %}<span class="selected-sources" aria-live="polite" data-selected-sources data-all="{{ all_text }}" data-one="{{ t('research.selected_one', name='__NAME__') }}" data-many="{{ t('research.selected_many', count='__COUNT__') }}">{% if not selected %}{{ all_text }}{% elif selected|length == 1 %}{% for s in sources if s.source_document_id in selected %}{{ t('research.selected_one', name=s.name) }}{% endfor %}{% else %}{{ t('research.selected_many', count=selected|length) }}{% endif %}</span>
 {%- endmacro %}
 {% macro source_picker(sources, selected) -%}
-{% if sources %}<fieldset class="source-picker"><legend>{{ t('research.select_sources') }}</legend><div class="source-choices">{% for s in sources %}<label class="choice"><input type="checkbox" name="source" value="{{ s.source_document_id }}" {% if s.source_document_id in selected %}checked{% endif %}><span data-source-name>{{ s.name }}</span>{% if not s.is_enabled %} <small class="muted">{{ t('management.disabled') }}</small>{% endif %}</label>{% endfor %}</div><button type="button" data-clear-sources>{{ t('research.clear') }}</button></fieldset>{% endif %}
+{% if sources %}<fieldset class="source-picker"><legend>{{ t('research.select_sources') }}</legend><div class="source-choices">{% for s in sources %}<label class="choice"><input type="checkbox" name="source" value="{{ s.source_document_id }}" {% if s.source_document_id in selected %}checked{% endif %}><span data-source-name>{{ s.name }}</span>{% if not s.is_enabled %} <small class="muted">{{ t('management.disabled') }}</small>{% endif %}</label>{% endfor %}</div><button type="button" class="button-small" data-clear-sources>{{ t('research.clear') }}</button></fieldset>{% endif %}
 {%- endmacro %}
 {% macro select_field(name, caption, choices, value) -%}
 <label>{{ caption }}<select name="{{ name }}">{% for key, text in choices %}<option value="{{ key }}" {% if key == value %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
@@ -18,7 +18,7 @@
 <details class="search-filters" {% if open %}open{% endif %}><summary>{{ caption }}{% if status %} {{ status }}{% endif %}</summary>{{ caller() }}</details>
 {%- endmacro %}
 {% macro actions(reset_url) -%}
-<button type="submit" class="session-submit">{{ ui_icon('search') }} {{ t('research.search') }}</button> <a class="secondary-action" href="{{ reset_url }}">{{ ui_icon('reset') }} {{ t('research.reset') }}</a>
+<button type="submit" class="button-primary">{{ ui_icon('search') }} {{ t('research.search') }}</button> <a class="button-text" href="{{ reset_url }}">{{ ui_icon('reset') }} {{ t('research.reset') }}</a>
 {%- endmacro %}
 {% macro list_order(sorts, sort, descending, page_size, sizes=[25,50,100,200], prefix='') -%}
 <div class="list-order">

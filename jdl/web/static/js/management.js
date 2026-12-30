@@ -4,7 +4,7 @@ const importForm = document.querySelector('#source-import');
 if (importForm) {
   const input = document.querySelector('#import-pages'), zone = document.querySelector('#html-drop-zone');
   const status = document.querySelector('#html-file-status'), summary = document.querySelector('#html-file-summary');
-  const clear = document.querySelector('#clear-html'), submit = importForm.querySelector('.session-submit');
+  const clear = document.querySelector('#clear-html'), submit = importForm.querySelector('.button-primary');
   const kinds = Array.from(importForm.querySelectorAll('tr[data-page]'), row => ({...row.dataset, cell: row.querySelector('[data-chosen]')}));
   let run = 0;
   const read = async file => {
