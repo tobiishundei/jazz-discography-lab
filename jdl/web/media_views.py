@@ -409,7 +409,7 @@ def media_open():
     required = {"csrf", "media_id", "fingerprint"}
     if (request.remote_addr != "127.0.0.1" or request.args or request.files
             or set(request.form) - {"link_id", "back", "origin"} != required
-            or request.form.get("back", "edition") not in ("edition", "library", "stay")):
+            or request.form.get("back", "stay") != "stay"):
         abort(400)
     try:
         r = repo()
@@ -434,20 +434,10 @@ def media_open():
         except MediaOpenError as exc:
             flash(t("media." + exc.reason))
         else:
-            # A table button leaves the person where they are.
+            # A button in a list leaves the person where they are, without loading the page again.
             if request.form.get("back") == "stay":
                 return "", 204
             flash(t("media.open_requested"))
-            # The return page comes from stored records, never from a submitted address.
-            if request.form.get("back") == "library":
-                origin = return_link()
-                destination = (origin["href"] if origin and origin["kind"] == "library"
-                               else url_for("web.media_library"))
-            elif "back" in request.form:
-                edition_id = _find(data["edition_tracks"], "track_id", track_id)["edition_id"]
-                if edition_id is not None:
-                    destination = url_for("web.media_edition", edition_id=edition_id,
-                                          _anchor=f"track-{track_id}")
         return redirect(destination, code=303)
     except ERRORS as exc:
         return _error(exc)

@@ -306,24 +306,29 @@ class PlaybackWebTests(unittest.TestCase):
                 self.assertEqual(self.client.post(path, base_url=self.BASE, data=data, **extra).status_code, 400, (path, data))
             asked.assert_not_called()
 
-    def test_edition_list_opens_and_returns_to_the_edition(self):
+    def test_track_lists_open_without_moving_the_page(self):
         self.prepare()
-        track_id = self.tid
         edition_id = self.repo.list_editions()[0]["edition_id"]
         self.client.set_cookie("jdl_language", "ja", domain="127.0.0.1")
         html = self.client.get(f"/media/edition/{edition_id}", base_url=self.BASE).get_data(as_text=True)
-        self.assertIn(f'id="track-{track_id}"', html)
-        self.assertIn('name="back" value="edition"', html)
+        self.assertEqual(html.count('action="/media/open"'), 1)
+        self.assertIn('name="back" value="stay"', html)
         with patch("jdl.web.media_views.launch_source") as launch:
-            response = self.post("/media/open", **self.fields, back="edition")
-            self.assertEqual(response.status_code, 303)
-            self.assertTrue(response.location.endswith(f"/media/edition/{edition_id}#track-{track_id}"))
+            response = self.post("/media/open", **self.fields, back="stay")
+            self.assertEqual((response.status_code, response.data, response.location), (204, b"", None))
             launch.assert_called_once()
             self.assertEqual(self.post("/media/open", **self.fields, back="https://example.invalid").status_code, 400)
             launch.assert_called_once()
-            response = self.post("/media/open", **self.fields, back="library")
-            self.assertEqual(response.status_code, 303)
-            self.assertTrue(response.location.endswith("/media"))
+        loose = self.repo.create_track("Loose")
+        self.repo.create_media(loose, "external_url", "https://example.invalid/loose")
+        html = self.client.get("/media", base_url=self.BASE).get_data(as_text=True)
+        self.assertEqual(html.count('action="/media/open"'), 1)
+        self.assertIn('name="back" value="stay"', html)
+        # A problem is still explained, on the page of the track.
+        response = self.post("/media/open", **(self.fields | {"fingerprint": "0" * 64}), back="stay")
+        self.assertEqual((response.status_code, response.location), (303, f"/media/track/{self.tid}"))
+        self.assertIn('role="status"', self.get(response.location).get_data(as_text=True))
+        self.launcher.assert_not_called()
 
     def test_track_and_recording_forms_and_redirects(self):
         self.prepare()

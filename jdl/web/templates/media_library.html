@@ -10,7 +10,7 @@
 {% if tracks or artworks %}<details class="panel result media-unassigned" open><summary>{{ t('media.unsorted',tracks=tracks|length,artworks=artworks|length) }}</summary><div class="media-unsorted-body">
 {% if tracks %}<h3>{{ t('media.unassigned_tracks') }} ({{ tracks|length }})</h3>
 <p class="muted">{{ t('media.assign_from_library_note') }}</p>
-<ul class="media-list">{% for tr in tracks %}<li class="media-track-row">{{ track_summary(tr) }}<div class="media-track-actions">{% for m in tr.sources %}{% if m.openable %}{{ open_button(m,csrf,'library') }}{% endif %}{% endfor %}{{ assign_shortcut(tr) }}<a class="button button-small" href="{{ url_for('web.media_track',track_id=tr.track_id,_anchor='add-source') }}">{{ t('media.add_another_source') }}</a></div></li>{% endfor %}</ul>{% endif %}
+<ul class="media-list">{% for tr in tracks %}<li class="media-track-row">{{ track_summary(tr) }}<div class="media-track-actions">{% for m in tr.sources %}{% if m.openable %}{{ open_button(m,csrf,'stay') }}{% endif %}{% endfor %}{{ assign_shortcut(tr) }}<a class="button button-small" href="{{ url_for('web.media_track',track_id=tr.track_id,_anchor='add-source') }}">{{ t('media.add_another_source') }}</a></div></li>{% endfor %}</ul>{% endif %}
 {% if artworks %}<h3>{{ t('media.artworks') }} ({{ artworks|length }})</h3>{{ artwork_list(artworks,all_editions) }}{% endif %}
 </div></details>{% endif %}
 <details class="panel result media-register"><summary>{{ t('media.register_new') }}</summary>
