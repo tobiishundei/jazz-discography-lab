@@ -33,14 +33,7 @@
 <div class="home-map-box home-map-tall">{{ map_link(url_for('web.recording_notes'), 'notebook', t("recording_note.title"), library.recording_notes) }}{{ map_link(url_for('web.media_gallery'), 'release', t("media.edition"), library.editions) }}{{ map_link(url_for('web.media_gallery', view='list'), 'list-music', t("media.sources"), library.media_sources) }}</div></div>
 </div>
 <p class="muted">{{ t("home.map_links") }}</p><p class="muted">{{ t("home.counts_note") }}</p></section>
-<h2>{{ t("home.guide") }}</h2>
-<section class="panel home-guide">
-<details><summary>{{ t("home.guide_import") }}</summary><p>{{ t("home.guide_import_body") }}</p></details>
-<details><summary>{{ t("home.guide_search") }}</summary><p>{{ t("home.guide_search_body") }}</p><ul><li>{{ t("home.example1") }}</li><li>{{ t("home.example2") }}</li><li>{{ t("home.example3") }}</li></ul><p>{{ t("home.example_note") }}</p></details>
-<details><summary>{{ t("home.guide_data") }}</summary><p>{{ t("home.guide_data_body") }}</p></details>
-<details><summary>{{ t("home.guide_dictionary") }}</summary><p>{{ t("home.guide_dictionary_body") }}</p></details>
-<details><summary>{{ t("home.guide_backup") }}</summary><p>{{ t("home.guide_backup_body") }}</p></details>
-</section>
+<p class="guide-after"><a class="button" href="{{ url_for('web.guide') }}">{{ ui_icon('help') }} {{ t("home.guide_link") }}</a></p>
 <p class="muted home-version">jazz-discography-lab v0.11.0 · Apache License 2.0</p>
 </div>
 {% endif %}

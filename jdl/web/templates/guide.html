@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('nav.guide') }} · jazz-discography-lab{% endblock %}
+{% block content %}
+<h1>{{ ui_icon('help') }} {{ t('nav.guide') }}</h1>
+<p class="muted">{{ t('guide.intro') }}</p>
+<h2>{{ t('guide.terms') }}</h2>
+<div class="research-scroll"><table class="research-table" id="guide-terms"><thead><tr><th>{{ t('guide.term') }}</th><th>{{ t('guide.meaning') }}</th><th>{{ t('guide.origin') }}</th></tr></thead><tbody>
+{% for caption, term, origin in terms %}<tr><td>{{ t(caption) }}</td><td>{{ t('guide.term_' ~ term) }}</td><td>{{ t('guide.origin_' ~ origin) }}</td></tr>
+{% endfor %}</tbody></table></div>
+<h2>{{ t('guide.flows') }}</h2>
+<section class="panel guide-list" id="guide-flows">
+{% for flow in flows %}<details{% if first and loop.first %} open{% endif %}><summary>{{ ui_icon(flow.icon) }} {{ loop.index }}. {{ flow.title }}</summary><ol>{% for step in flow.steps %}<li>{{ step }}</li>{% endfor %}</ol>{% if flow.note %}<p class="muted">{{ t(flow.note) }}</p>{% endif %}</details>
+{% endfor %}</section>
+<h2>{{ t('guide.know') }}</h2>
+<section class="panel guide-list" id="guide-know">
+<details><summary>{{ t('home.guide_search') }}</summary><p>{{ t('home.guide_search_body') }}</p><ul><li>{{ t('home.example1') }}</li><li>{{ t('home.example2') }}</li><li>{{ t('home.example3') }}</li></ul><p>{{ t('home.example_note') }}</p></details>
+<details><summary>{{ t('home.guide_data') }}</summary><p>{{ t('home.guide_data_body') }}</p></details>
+<details><summary>{{ t('home.guide_dictionary') }}</summary><p>{{ t('home.guide_dictionary_body') }}</p></details>
+<details><summary>{{ t('home.guide_backup') }}</summary><p>{{ t('home.guide_backup_body') }}</p></details>
+</section>
+<p class="muted guide-after">{{ t('guide.more') }}</p>
+{% endblock %}

@@ -38,6 +38,7 @@
 {% set more = [('/sessions', 'nav.sessions', 'session'), ('/reviews', 'review.title', 'info'), ('/dictionaries/roles', 'nav.dictionaries', 'book')] %}
 <hr class="nav-divider"><details id="nav-more"{% if active_path in more|map('first') %} open{% endif %}><summary>{{ t('nav.more') }}</summary>
 {% for entry in more %}{{ menu_link(*entry) }}{% endfor %}</details>
+<hr class="nav-divider">{{ menu_link('/guide', 'nav.guide', 'help') }}
 {% if shutdown_available %}<hr class="nav-divider"><a href="{{ url_for('shutdown_view') }}" target="_blank" rel="noopener">{{ ui_icon('power') }}<span>{{ t('shutdown.action') }}</span></a>{% endif %}
 </nav><main>{% if get_flashed_messages is defined %}{% for message in get_flashed_messages() %}<p class="panel media-flash" role="status">{{ message }}</p>{% endfor %}{% endif %}{% block content %}{% endblock %}</main></div>
 <footer>{{ t("common.footer") }}</footer>

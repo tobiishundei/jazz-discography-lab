@@ -568,7 +568,7 @@ class RecordingBlockTests(unittest.TestCase):
             client.set_cookie('jdl_language', lang, domain='127.0.0.1')
             home = get('/')
             self.assertIn(translate(lang, 'home.empty_title'), home.get_text(' ', strip=True))
-            self.assertEqual(len(home.select('nav a')), 10)
+            self.assertEqual(len(home.select('nav a')), 11)
             self.assertEqual(home.select_one('nav a[href="/recording-notes"]').get_text(strip=True), translate(lang, 'recording_note.title'))
             self.assertEqual(home.select_one('nav a[href="/albums"]').get_text(strip=True), translate(lang, 'nav.albums'))
             self.assertEqual(home.select_one('nav a[href="/reviews"]').get_text(strip=True), translate(lang, 'review.title'))
@@ -576,6 +576,8 @@ class RecordingBlockTests(unittest.TestCase):
             self.assertFalse(home.select('nav a[href="/media"]'))
             self.assertEqual(len(home.select('.source-flow > div')), 3)
             self.assertEqual([a['href'] for a in home.select('.home-next a')], ['/sources/import'])
+            opened = [d.has_attr('open') for d in get('/guide').select('#guide-flows > details')]
+            self.assertEqual(opened, [True] + [False] * 5)
             self.assertFalse(get('/sources').select_one('#source-empty').has_attr('hidden'))
             sources = get('/sources/import')
             self.assertEqual(len(sources.select('.source-flow > div')), 3)

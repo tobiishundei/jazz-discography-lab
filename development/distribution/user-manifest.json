@@ -716,6 +716,10 @@
       "category": "runtime"
     },
     {
+      "path": "jdl/web/guide_views.py",
+      "category": "runtime"
+    },
+    {
       "path": "jdl/web/home_views.py",
       "category": "runtime"
     },
@@ -877,6 +881,10 @@
     },
     {
       "path": "jdl/web/templates/error.html",
+      "category": "resource"
+    },
+    {
+      "path": "jdl/web/templates/guide.html",
       "category": "resource"
     },
     {

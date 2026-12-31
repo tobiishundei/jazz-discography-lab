@@ -68,7 +68,7 @@ class ListFormTests(unittest.TestCase):
             folded = [a["href"] for a in more.select("a")]
             self.assertEqual(folded, ["/sessions", "/reviews", "/dictionaries/roles"])
             self.assertEqual([a["href"] for a in nav.select("a") if a["href"] not in folded and a["href"] != "/shutdown"],
-                             ["/", "/recordings", "/personnel", "/albums", "/recording-notes", "/media/gallery", "/sources"])
+                             ["/", "/recordings", "/personnel", "/albums", "/recording-notes", "/media/gallery", "/sources", "/guide"])
 
     def test_menu_marks_exactly_one_current_entry(self):
         self.add_link()
@@ -81,13 +81,39 @@ class ListFormTests(unittest.TestCase):
                 ("/media/track/1", {"origin": "gallery?q=S"}, "/media/gallery"),
                 ("/albums", {}, "/albums"),
                 ("/sources", {}, "/sources"), ("/sources/import", {}, "/sources"),
-                ("/sources/albums", {}, "/sources"), ("/sources/backups", {}, "/sources"), ("/dictionaries/modifiers", {}, "/dictionaries/roles")):
+                ("/sources/albums", {}, "/sources"), ("/sources/backups", {}, "/sources"), ("/dictionaries/modifiers", {}, "/dictionaries/roles"),
+                ("/guide", {}, "/guide")):
             with self.subTest(path=path, args=args):
                 current = self.page(path, **args).select("nav [aria-current]")
                 self.assertEqual([a["href"] for a in current], [expected])
                 self.assertEqual(current[0]["aria-current"], "page" if path == expected else "location")
                 more = current[0].find_parent("nav").select_one("#nav-more")
                 self.assertEqual(more.has_attr("open"), current[0].find_parent("details") is more)
+
+    def test_guide_shows_the_flows_without_changing_anything(self):
+        def files():
+            return {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        before = files()
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            self.assertEqual(self.page("/").select_one('main a[href="/guide"]').get_text(strip=True),
+                             translate(lang, "home.guide_link"))
+            page = self.page("/guide")
+            flows = page.select("#guide-flows > details")
+            self.assertEqual([len(flow.select("ol > li")) for flow in flows], [4, 4, 3, 4, 3, 3])
+            self.assertFalse(page.select("main details[open]"))  # Sources are registered.
+            self.assertEqual(len(page.select("#guide-terms tbody tr")), 5)
+            self.assertEqual(len(page.select("#guide-know > details")), 4)
+            text = page.main.get_text(" ", strip=True)
+            self.assertNotRegex(text, r"[{}<>]|(?<!-)\bguide\.[a-z]")
+            for caption in ("import.title", "media.bulk_title", "note_compare.title", "management.full_backup"):
+                self.assertIn(translate(lang, caption), text)
+            links = {a["href"] for a in page.select("main a")}
+            self.assertEqual(links, {"/sources", "/sources/import", "/sources/backups", "/recordings", "/personnel",
+                                     "/albums", "/media/gallery", "/media", "/recording-notes", "/media/carry-over"})
+            for link in links:
+                self.page(link)
+        self.assertEqual(files(), before)
 
     def test_menu_heading_and_browser_tab_share_one_name(self):
         for lang in ("ja", "en"):

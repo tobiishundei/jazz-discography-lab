@@ -272,9 +272,14 @@ html[lang="en"] .research-table th {overflow-wrap: normal; white-space: normal}
 }
 .source-flow-panel > .source-flow {margin-top: 14px}
 
+/* How to use */
+.guide-list details + details {border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px}
+.guide-list details p {margin: 10px 0}
+.guide-list ol {margin: 10px 0; padding-left: 26px}
+.guide-list li + li {margin-top: 6px}
+.guide-after {margin-top: 16px}
+
 /* Home */
-.home-page .home-guide details + details {border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px}
-.home-page .home-guide details p {margin: 10px 0}
 .home-page .home-version {margin-top: 24px; border-top: 1px solid var(--line); padding-top: 12px}
 .home-map-grid {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px 34px}
 .home-map-column {display: grid; grid-row: span 4; grid-template-rows: subgrid}

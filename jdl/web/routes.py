@@ -54,6 +54,8 @@ def pending(section):
 
 
 from .search_views import CONFIG, search_view, detail_view
+from .guide_views import guide
+bp.add_url_rule('/guide', view_func=guide, methods=['GET'])
 
 
 @bp.get('/search/<section>')
