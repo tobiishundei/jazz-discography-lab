@@ -1208,7 +1208,6 @@
   "album.library_error.name_differs": "The typed name did not match, so nothing was deleted.",
   "album.analysis_changed": "The analysis in use has changed. Search for the album again.",
   "album.search_intro": "Search registered album pages by title, number, people, tracks and more.",
-  "album.search_number": "Label or number (including reissues)",
   "album.search_initial": "Enter conditions and search. An empty search shows every album.",
   "album.review_yes": "With points to check",
   "album.review_no": "Without points to check",

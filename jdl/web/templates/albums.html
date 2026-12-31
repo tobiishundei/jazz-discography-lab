@@ -7,7 +7,7 @@
 {% if not sources %}<section class="panel empty-result">{{ ui_icon('eye-off' if registered else 'album') }}<p>{{ t('album.none_enabled' if registered else 'album.none_registered') }}</p><a href="{{ url_for('web.album_sources_view') if registered else url_for('web.import_view') }}">{{ t('home.sources_link') if registered else t('import.title') }}</a></section>{% endif %}
 <form method="get" id="list-form" class="panel search-form">
 <div class="search-grid search-fields">
-{% for key, caption in [('title', t('album.title')), ('number', t('album.search_number')), ('year', t('album.year')), ('track_title', t('research.title'))] %}<label>{{ caption }}<input name="{{ key }}" value="{{ values[key] }}" maxlength="500"></label>{% endfor %}
+{% for key, caption in [('title', t('album.title')), ('number', t('album.identifier')), ('year', t('album.year')), ('track_title', t('research.title'))] %}<label>{{ caption }}<input name="{{ key }}" value="{{ values[key] }}" maxlength="500"></label>{% endfor %}
 <label>{{ t('research.names') }}<textarea name="personnel_names" rows="2">{{ values.personnel_names }}</textarea></label></div>
 {% call forms.filters(t('research.more_filters'), selected or match != 'partial' or values.review, forms.selected_sources(sources, selected)) %}
 <div class="search-grid search-fields">{{ forms.match_field(match) }}{{ forms.select_field('review', t('album.review'), [('', t('research.block_review_any')), ('yes', t('album.review_yes')), ('no', t('album.review_no'))], values.review) }}</div>

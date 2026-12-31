@@ -1208,7 +1208,6 @@
   "album.library_error.name_differs": "入力した名前が一致しないため、削除しませんでした。",
   "album.analysis_changed": "使用中の解析結果が変わりました。アルバムを検索し直してください。",
   "album.search_intro": "登録したアルバムのページを、アルバム名・番号・人名・曲名などで調べます。",
-  "album.search_number": "レーベル・番号（再発盤を含む）",
   "album.search_initial": "条件を入力して検索してください。空のまま検索すると、すべてのアルバムを表示します。",
   "album.review_yes": "確認事項あり",
   "album.review_no": "確認事項なし",
