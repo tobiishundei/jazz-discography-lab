@@ -1,17 +1,14 @@
 """Registered albums: search, detail, registration, and management."""
 from datetime import datetime
-import json
-import re
 from urllib.parse import urlencode
 
-from flask import Response, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, url_for
 
 from jdl.album_research import AlbumPageError, load_vocabulary
 from jdl.album_research.analysis import check_albums
-from jdl.album_research.export import export_document
-from jdl.album_research.library import AlbumLibrary, AlbumLibraryError, software_version
+from jdl.album_research.library import AlbumLibrary, AlbumLibraryError
 from jdl.album_research.registered import document_hash, read_registered, session_sources
-from jdl.album_research.search import SORTS, check_state, checked_album, checked_albums, search_albums
+from jdl.album_research.search import SORTS, check_state, checked_album, search_albums
 from .i18n import t
 from .management_views import _local_owner, csrf_token, message, require_csrf, safe_url
 
@@ -121,42 +118,6 @@ def album_detail():
         recording_url=recording_url if compared and compared["is_enabled"] else None,
         source_url=safe_url(source["source_url"]), previous=order[place - 1] if place else None,
         following=order[place + 1] if place + 1 < len(order) else None)
-
-
-def album_export():
-    """One JSON file with the chosen albums of one registered source."""
-    require_csrf()
-    _local_owner()
-    chosen = [value.partition(":") for value in request.form.getlist("album")]
-    if not chosen:
-        return message(t("album.export_none"), 400)
-    analyses, anchors = {_number(row[0]) for row in chosen}, {row[2] for row in chosen}
-    if len(analyses) > 1:
-        return message(t("album.export_several_sources"), 409)
-    analysis_id = analyses.pop()
-    try:
-        store = library()
-        source = next((s for s in store.sources() if s["active_analysis_id"] == analysis_id), None)
-        if source is None:
-            return message(t("album.analysis_changed"), 409)
-        if not source["is_enabled"]:
-            return message(t("research.disabled_source"), 409)
-        albums, checks = store.albums(analysis_id)
-        license = store.license(analysis_id)
-    except AlbumLibraryError as exc:
-        return _refused(exc)
-    albums = [album for album in albums if album["anchor"] in anchors]
-    if len(albums) != len(anchors):
-        abort(404)
-    albums, check = checked_albums(albums, checks, session_sources(_core()))
-    now = datetime.now().astimezone()
-    document = export_document(albums, source=source, license=license, check=check, version=software_version(),
-                               exported_at=now.isoformat(timespec="seconds"))
-    name = re.sub(r"[^A-Za-z0-9._-]+", "-", albums[0]["anchor"])[:80].strip("-.") if len(albums) == 1 else ""
-    filename = "-".join(filter(None, ("jdl-albums", name, now.strftime("%Y%m%d-%H%M%S")))) + ".json"
-    return Response(json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
-                    mimetype="application/json",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
 def recording_albums(item):

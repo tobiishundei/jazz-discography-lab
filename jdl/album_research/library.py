@@ -203,12 +203,6 @@ class AlbumLibrary:
             check["results"] = json.loads(check.pop("payload"))
         return albums, checks
 
-    def license(self, analysis_id):
-        """The page's own license lines; None for analyses made before they were read."""
-        with transaction(self.path) as db:
-            row = db.execute("SELECT page_payload FROM album_analyses WHERE analysis_id=?", (analysis_id,)).fetchone()
-        return json.loads(row[0]).get("license") if row else None
-
     def titles(self, analysis_id):
         with transaction(self.path) as db:
             return {row["anchor"]: row for row in _rows(

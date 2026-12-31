@@ -337,7 +337,6 @@ html[lang="en"] .research-table th {overflow-wrap: normal; white-space: normal}
 .album-results th.numeric, .album-tracks th.numeric {white-space: nowrap}
 .album-people {min-width: 220px}
 .album-track-title {min-width: 150px}
-.album-export {display: flex; flex-wrap: wrap; gap: 8px; align-items: center}
 .research-table .album-choice:first-child {width: 36px; min-width: 36px; text-align: center}
 
 /* Releases and media */

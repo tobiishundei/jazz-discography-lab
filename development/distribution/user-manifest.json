@@ -272,10 +272,6 @@
       "category": "runtime"
     },
     {
-      "path": "jdl/album_research/export.py",
-      "category": "runtime"
-    },
-    {
       "path": "jdl/album_research/library.py",
       "category": "runtime"
     },

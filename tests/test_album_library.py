@@ -21,7 +21,6 @@ try:
     from jdl.album_research.__main__ import main as restore_main
     from jdl.album_research.analysis import analyze_page, check_albums, with_check
     from jdl.album_research.backup import fingerprint, restore_backup
-    from jdl.album_research.export import VALUES, export_document
     from jdl.album_research.database import AlbumLibraryError, album_path, connect_albums, transaction
     from jdl.album_research.library import AlbumLibrary
     from jdl.album_research.registered import read_registered, session_sources
@@ -300,16 +299,13 @@ class AlbumLibraryTests(LibraryCase):
         self.assertEqual(album_path(other), self.root / "album-research/by-database/other.sqlite3/albums.sqlite3")
 
 
-def closed_values(document):
-    """Every (field, value) of the fields that promise a fixed set of values."""
+def closed_values(albums):
+    """Every (field, value) of the fields that hold one of a fixed set of values."""
     def many(field, values):
         return [(field, value) for value in values]
-    if document["checked_against"]:
-        yield "checked_against.state", document["checked_against"]["state"]
-    for album in document["albums"]:
-        for name in ("label_basis", "track_order", "number_check"):
-            yield "album." + name, album[name]
-        yield from many("album.review_reasons", album["review_reasons"])
+    for album in albums:
+        yield "album.label_basis", album["label_basis"]
+        yield from many("album.review_reasons", album["all_review_reasons"])
         for release in album["related_releases"]:
             for name in ("relation", "kind", "label_basis"):
                 yield "related_release." + name, release[name]
@@ -327,13 +323,13 @@ def closed_values(document):
                 for name in ("kind", "status", "scope"):
                     yield "personnel_reference." + name, session["personnel_reference"][name]
                 yield from many("personnel_reference.review_reasons", session["personnel_reference"]["review_reasons"])
-            if session["session_check"]:
+            if session.get("session_check"):
                 for name in ("status", "basis"):
                     yield "session.session_check." + name, session["session_check"][name]
                 if session["session_check"]["personnel"]:
                     yield "session.session_check.personnel.status", session["session_check"]["personnel"]["status"]
             for track in session["tracks"]:
-                yield "track.session_check", track["session_check"]
+                yield "track.session_check", track.get("session_check")
                 for person in track["participants"]:
                     yield "participant.participation", person["participation"]
                     yield "participant.certainty", person["certainty"]
@@ -341,53 +337,20 @@ def closed_values(document):
                     yield from many("instrument.participation", [i["participation"] for i in person["instruments"]])
 
 
-# The only fields of a fixed set that may be null when their parent is stated.
-NULLABLE = {"album.label_basis", "album.number_check", "related_release.label_basis", "date_value.season",
-            "date_value.period", "personnel_reference.scope", "session.session_check.basis", "track.session_check"}
+# The wording that the album pages show for a value.
+LABELS = {"album.review_reasons": "album.reason.", "session.review_reasons": "album.reason.",
+          "related_release.review_reasons": "album.reason.", "personnel_reference.review_reasons": "album.reason.",
+          "participant.review_reasons": "album.reason.", "related_release.relation": "album.relation.",
+          "participant.certainty": "album.certainty.", "personnel_reference.status": "album.reference_status.",
+          "session.session_check.status": "album.session_check.", "track.session_check": "album.track_check.",
+          "session.session_check.personnel.status": "album.personnel_check."}
 
 
-class AlbumExportTests(LibraryCase):
+class AlbumNotationTests(LibraryCase):
     FOOTER = ('<div id="footer"><p>Copyright (c) 2020 <a href="/">Sample Project</a>.<br>\nPermission is granted under '
               "the Sample License.<!-- hidden --></p></div>").encode()
 
-    def export(self, albums, check=None, license=None):
-        source = dict(name="Sample Catalog", artist_name="Alan Example", source_url=URL,
-                      active=dict(content_sha256="0" * 64, registered_at="2026-01-01T00:00:00+00:00"))
-        document = export_document(albums, source=source, license=license, check=check, version="0", exported_at="now")
-        for field, value in closed_values(document):
-            self.assertTrue(value in VALUES[field] or value is None and field in NULLABLE, (field, value))
-        return document
-
-    def checked(self):
-        results = self.check()["results"]
-        return [with_check(a, results[a["anchor"]]) for a in self.page["albums"]]
-
-    def test_statements_results_and_checks_stay_apart(self):
-        first, second = self.export(self.checked())["albums"]
-        self.assertEqual((first["album_id"], first["label_catalog_raw"], first["track_order"]),
-                         (URL + "#first", "Blue Note BLP 9001", "session_tables"))
-        inherited = first["sessions"][1]
-        self.assertEqual(inherited["personnel_raw"], "same personnel.")
-        self.assertEqual(inherited["personnel_reference"]["target_album_id"], URL + "#first")
-        ben = {p["name"]: p for p in inherited["tracks"][0]["participants"]}["Ben Sample"]
-        self.assertEqual((ben["participation"], ben["inherited"]), ("unresolved", True))
-        self.assertFalse(inherited["tracks"][0]["participants_complete"])  # One person's participation is unknown.
-        self.assertTrue(first["sessions"][0]["tracks"][0]["participants_complete"])
-        self.assertEqual(second["sessions"][0]["personnel_reference"]["target_album_id"], URL + "#first")
-        self.assertEqual([r["catalog_number"] for r in first["related_releases"]], ["PRLP 7001", "PRCD-7001-2"])
-        text = json.dumps(self.export(self.checked()))
-        for private in ("recording_id", "jdl:v1", "<td>", "anchor", "session_recording"):
-            self.assertNotIn(private, text)
-
-    def test_unchecked_albums_have_null_checks(self):
-        document = self.export(self.page["albums"])
-        self.assertIsNone(document["checked_against"])
-        for album in document["albums"]:
-            self.assertIsNone(album["number_check"])
-            for session in album["sessions"]:
-                self.assertEqual({session["session_check"], *(t["session_check"] for t in session["tracks"])}, {None})
-
-    def test_every_notation_keeps_to_the_documented_values(self):
+    def test_every_notation_is_told_apart_and_has_its_wording(self):
         from test_album_research import album, catalog, group
         dates = ("January 5 and 6, 1960", "January 5 or 6, 1960", "January 5-7, 1960", "probably March, 1960",
                  "early Summer, 1960", "circa 1960", "1960?", "unknown date", "Hall, NYC, January 5, 1960, and May 6, 1961")
@@ -402,9 +365,9 @@ class AlbumExportTests(LibraryCase):
                        *(album(f"p{i}", "P", "Prestige", group(p, DAY, ("1. A", "T"), ("B", "U")), notes, year="soon")
                          for i, p in enumerate(people)))
         albums = analyze_page(page, roles=self.roles)["albums"]
-        seen = {row for row in closed_values(self.export(albums)) if row[1] is not None}
+        seen = {row for row in closed_values(albums) if row[1] is not None}
         results = self.check(albums)["results"]
-        seen |= set(closed_values(self.export([with_check(a, results[a["anchor"]]) for a in albums])))
+        seen |= {row for row in closed_values([with_check(a, results[a["anchor"]]) for a in albums]) if row[1] is not None}
         for expected in (("date.kind", "multiple"), ("date.kind", "alternatives"), ("date.kind", "range"),
                          ("date.qualifier", "unclear"), ("date_value.season", "summer"), ("participant.certainty", "unknown"),
                          ("participant.certainty", "possible"), ("participant.review_reasons", "condition_scope"),
@@ -413,16 +376,11 @@ class AlbumExportTests(LibraryCase):
                          ("unresolved_personnel.reason", "notation_unresolved"), ("album.review_reasons", "number_missing"),
                          ("session.review_reasons", "date_place_unseparated")):
             self.assertIn(expected, seen)
-
-    def test_the_specification_lists_every_value(self):
-        import re
-        root = Path(__file__).resolve().parents[1]
-        text = (root / "development/specifications/album-export.md").read_text(encoding="utf-8")
-        listed = set(re.findall(r"`([a-z_]+)`", text))
-        self.assertEqual({v for values in VALUES.values() for v in values} - listed, set())
-        locale = json.loads((root / "jdl/web/locales/ja.json").read_text(encoding="utf-8"))
-        shown = {k.removeprefix("album.reason.") for k in locale if k.startswith("album.reason.")}
-        self.assertEqual(set(VALUES["album.review_reasons"]) - shown, set())
+        for lang in ("ja", "en"):
+            wording = json.loads((Path(__file__).resolve().parents[1] / f"jdl/web/locales/{lang}.json").read_text(encoding="utf-8"))
+            missing = {LABELS[field] + value for field, value in seen
+                       if field in LABELS and (field, value) != ("participant.certainty", "stated")} - wording.keys()
+            self.assertEqual(missing, set())
 
     def test_license_lines_are_read_from_the_page_and_stored(self):
         self.assertIsNone(self.page["license"])
@@ -432,7 +390,10 @@ class AlbumExportTests(LibraryCase):
         self.assertEqual(page["license"], expected)
         self.register()
         self.assertEqual(self.register(page, SAMPLE + self.FOOTER, source_id=1)["analysis_id"], 2)
-        self.assertEqual((self.store.license(1), self.store.license(2)), (None, expected))
+        with transaction(self.store.path) as db:
+            stored = [json.loads(row[0])["license"] for row in db.execute(
+                "SELECT page_payload FROM album_analyses ORDER BY analysis_id")]
+        self.assertEqual(stored, [None, expected])
 
 
 class AlbumLibraryPageTests(LibraryCase):
@@ -492,35 +453,6 @@ class AlbumLibraryPageTests(LibraryCase):
                           self.soup(links[3]).select_one("#recording-albums").get_text())
         self.assertEqual(self.paths.database_path.read_bytes(), self.original)
 
-    def test_export_downloads_only_the_chosen_albums(self):
-        self.register()
-        self.register(name="Other Catalog", artist="Ben Sample", url=URL)
-        before = self.state()
-        page = self.soup("/albums?title=")
-        boxes = [b["value"] for b in page.select("input[name=album]")]
-        self.assertEqual(sorted(boxes), ["1:first", "1:second", "2:first", "2:second"])
-        response = self.send("/albums/export", album=["1:second", "1:first"])
-        self.assertRegex(response.headers["Content-Disposition"], r'^attachment; filename="jdl-albums-\d{8}-\d{6}\.json"$')
-        document = json.loads(response.data.decode("utf-8"))
-        self.assertEqual([a["album_id"] for a in document["albums"]], [URL + "#first", URL + "#second"])
-        self.assertEqual((document["format"], document["format_version"]), ("jdl-album-export", "1.0"))
-        self.assertEqual({k: document["checked_against"][k] for k in ("name", "url", "state")},
-                         dict(name="Sample Discography", url="https://example.test/discography/", state="current"))
-        self.assertNotIn(str(self.root), response.text)
-        single = self.soup("/albums/detail?analysis=1&anchor=second").select_one("form input[name=album]")["value"]
-        response = self.send("/albums/export", album=single)
-        self.assertIn('filename="jdl-albums-second-', response.headers["Content-Disposition"])
-        self.assertEqual(len(json.loads(response.data)["albums"]), 1)
-        for data, status in ((dict(), 400), (dict(album=["1:first", "2:first"]), 409), (dict(album="9:first"), 409),
-                             (dict(album="1:absent"), 404), (dict(album="first"), 400),
-                             (dict(album="1:first", csrf="wrong"), 400)):
-            with self.subTest(data):
-                refused = self.send("/albums/export", **data)
-                self.assertEqual((refused.status_code, refused.headers.get("Content-Disposition")), (status, None))
-        self.assertEqual(self.state(), before)
-        self.store.set_enabled(1, 1, False)
-        self.assertEqual(self.send("/albums/export", album="1:first").status_code, 409)
-
     def test_albums_without_a_session_source_are_compared_later(self):
         token = self.analyze(url="https://example.test/other/catalog/")
         self.send("/sources/register", token=token)
@@ -554,6 +486,7 @@ class AlbumLibraryPageTests(LibraryCase):
     def test_refusals(self):
         self.register()
         before = self.state()
+        self.assertEqual(self.send("/albums/export", album="1:first").status_code, 404)  # Removed after v0.11.0.
         for path, data in (("/albums/manage", dict(action="disable", source="1", revision="1")),
                            ("/sources/register", dict(token="x"))):
             self.assertEqual(self.send(path, csrf="wrong", **data).status_code, 400)

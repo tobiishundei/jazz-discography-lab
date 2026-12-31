@@ -67,7 +67,6 @@ ALLOWED = frozenset([
     'jdl/album_research/backup.py',
     'jdl/album_research/cross_check.py',
     'jdl/album_research/database.py',
-    'jdl/album_research/export.py',
     'jdl/album_research/library.py',
     'jdl/album_research/page.py',
     'jdl/album_research/personnel.py',

@@ -31,17 +31,6 @@ def checked_album(album, checks, sessions):
     return with_check(album, check["results"][album["anchor"]]), info
 
 
-def checked_albums(albums, checks, sessions):
-    """Several albums beside one common check, for a single exported file."""
-    check = best_check(albums, checks, sessions)
-    if check is None:
-        return albums, None
-    current = sessions.get(check["source_document_id"])
-    info = dict(name=check["source_name"], url=current and current["url"], checked_at=check["checked_at"],
-                state=check_state(check, sessions))
-    return [with_check(album, check["results"][album["anchor"]]) for album in albums], info
-
-
 def _people(album):
     for session in album["sessions"]:
         for track in session["tracks"]:

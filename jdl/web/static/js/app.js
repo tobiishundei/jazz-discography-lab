@@ -271,21 +271,6 @@ for (const box of document.querySelectorAll('.media-playing')) {
     });
 }
 
-// Choosing every album on the page needs scripting; single choices do not.
-for (const form of document.querySelectorAll('[data-album-export]')) {
-    const all = form.querySelector('[data-choose-all]');
-    const boxes = [...form.querySelectorAll('input[name="album"]')];
-    const refresh = () => {
-        const count = boxes.filter(b => b.checked).length;
-        all.checked = count === boxes.length;
-        all.indeterminate = count > 0 && count < boxes.length;
-    };
-    all.hidden = false;
-    all.addEventListener('change', () => { boxes.forEach(b => { b.checked = all.checked; }); refresh(); });
-    boxes.forEach(b => b.addEventListener('change', refresh));
-    refresh();
-}
-
 // Drag table rows by their handle; move(row, target, after) changes the order.
 function dragRows(body, move) {
     let dragged = null;
