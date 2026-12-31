@@ -577,7 +577,7 @@ class RecordingBlockTests(unittest.TestCase):
             self.assertEqual(len(home.select('.source-flow > div')), 3)
             self.assertEqual([a['href'] for a in home.select('.home-next a')], ['/sources/import'])
             opened = [d.has_attr('open') for d in get('/guide').select('#guide-flows > details')]
-            self.assertEqual(opened, [True] + [False] * 5)
+            self.assertEqual(opened, [True] + [False] * 6)
             self.assertFalse(get('/sources').select_one('#source-empty').has_attr('hidden'))
             sources = get('/sources/import')
             self.assertEqual(len(sources.select('.source-flow > div')), 3)

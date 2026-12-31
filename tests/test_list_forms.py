@@ -99,7 +99,7 @@ class ListFormTests(unittest.TestCase):
                              translate(lang, "home.guide_link"))
             page = self.page("/guide")
             flows = page.select("#guide-flows > details")
-            self.assertEqual([len(flow.select("ol > li")) for flow in flows], [4, 4, 3, 4, 3, 3])
+            self.assertEqual([len(flow.select("ol > li")) for flow in flows], [4, 4, 3, 4, 3, 4, 3])
             self.assertFalse(page.select("main details[open]"))  # Sources are registered.
             self.assertEqual(len(page.select("#guide-terms tbody tr")), 5)
             self.assertEqual(len(page.select("#guide-know > details")), 4)
@@ -109,7 +109,8 @@ class ListFormTests(unittest.TestCase):
                 self.assertIn(translate(lang, caption), text)
             links = {a["href"] for a in page.select("main a")}
             self.assertEqual(links, {"/sources", "/sources/import", "/sources/backups", "/recordings", "/personnel",
-                                     "/albums", "/media/gallery", "/media", "/recording-notes", "/media/carry-over"})
+                                     "/albums", "/media/gallery", "/media", "/recording-notes", "/media/carry-over",
+                                     "/reviews", "/dictionaries/roles"})
             for link in links:
                 self.page(link)
         self.assertEqual(files(), before)
@@ -316,6 +317,70 @@ class ListFormTests(unittest.TestCase):
 
 
 class ReviewOrderTests(unittest.TestCase):
+    def test_a_dictionary_entry_makes_an_unread_instrument_readable(self):
+        """What the pages promise: unknown words are listed, lead to the dictionaries, and are read once registered."""
+        import dataclasses
+        import json
+        from unittest import mock
+        from jdl.personnel import role_dictionary
+        from jdl.search.review_queries import segment_reviews
+        from jdl.web.review_views import FIXABLE
+        from test_album_library import SESSIONS, session_document
+        load = role_dictionary.load_role_dictionary
+
+        def with_kazoo(**options):
+            found = load(**options)
+            return dataclasses.replace(found, roles=dict(found.roles, kazoo=dict(role="kazoo", category="woodwind")))
+
+        def codes(raw):
+            segments = json.loads(session_document.__wrapped__(raw))["personnel_segments"]
+            return {item["code"] for segment in segments for item in segment_reviews(segment)}
+        for text, expected in ((b"kazoo", {"other"}), (b"kazoo #1", {"other", "unknown_role"})):
+            raw = SESSIONS.replace(b"trumpet", text, 1)
+            self.assertEqual(codes(raw), expected)
+            self.assertLessEqual(expected, set(FIXABLE))
+            with mock.patch.object(role_dictionary, "load_role_dictionary", with_kazoo):
+                self.assertEqual(codes(raw), set())
+
+    def test_analysis_check_and_dictionaries_explain_themselves(self):
+        from test_search import RecordingBlockTests
+        from jdl.search.queries import COLLECTIONS
+        from jdl.search.review_queries import CODES
+        from jdl.web import create_app
+        fixture = RecordingBlockTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        for collection in COLLECTIONS:
+            fixture.data.setdefault(collection, [])
+        fixture.table(3, 1, fixture.date(1), fixture.people(2, "A"), 2)
+        fixture.data["personnel_segments"][0]["review_items"] = [
+            dict(code="syntax", text_raw="x"), dict(code="other", text_raw="y")]
+        db = fixture.search_db()
+        fixture.store_search_fixture(db)
+        app = create_app(db)
+        app.testing = True
+        client = app.test_client()
+        for lang in ("ja", "en"):
+            client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+
+            def page(path):
+                return BeautifulSoup(client.get(path, base_url="http://127.0.0.1").data, "html.parser").main
+            found = page("/reviews")
+            self.assertEqual(len(found.select("#review-use > ol > li")), 3)
+            meanings = [[cell.get_text() for cell in row.select("td")] for row in found.select("#review-use tbody tr")]
+            self.assertEqual([row[:2] for row in meanings],
+                             [[translate(lang, "review." + code), translate(lang, "review.meaning_" + code)] for code in CODES])
+            links = {row.select("td")[1].contents[0].strip(): [a["href"].split("?")[0] for a in row.select("a")]
+                     for row in found.select(".review-table tbody tr")}
+            offered = ["/dictionaries/roles", "/dictionaries/modifiers", "/dictionaries/modifiers/person"]
+            self.assertEqual(links[translate(lang, "review.other")][-3:], offered)
+            self.assertFalse(set(links[translate(lang, "review.syntax")]) & set(offered))
+            for path in offered:
+                notice = page(path).select_one(".dictionary-notice")
+                self.assertEqual(len(notice.select("ol > li")), 4)
+                self.assertFalse(notice.select("details"))
+                self.assertEqual([a["href"] for a in notice.select("a")], ["/reviews", "/sources"])
+
     def test_several_sources_and_direction(self):
         from test_search import RecordingBlockTests
         from jdl.search.queries import COLLECTIONS

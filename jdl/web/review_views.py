@@ -2,6 +2,10 @@ from flask import current_app, request, render_template, abort
 from jdl.search.review_queries import search_reviews, CODES
 from .metadata_views import display_sources
 
+# Reasons that a dictionary entry can remove; the rows of these lead to the dictionaries.
+FIXABLE = dict(unknown_role='likely', additional_information='likely', personnel_boundary='sometimes',
+               role_completion_ambiguous='sometimes', other='sometimes')
+
 
 def review_view():
     db = current_app.config['DATABASE']
@@ -17,4 +21,4 @@ def review_view():
         result = search_reviews(db, source_ids=selected, **options)
     except ValueError:
         abort(400)
-    return render_template('review_list.html', sources=sources, selected=selected, codes=CODES, options=options, result=result)
+    return render_template('review_list.html', sources=sources, selected=selected, codes=CODES, fixable=FIXABLE, options=options, result=result)

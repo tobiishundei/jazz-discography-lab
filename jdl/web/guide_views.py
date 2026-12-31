@@ -21,6 +21,8 @@ SCREENS = {
     "releases": ("media.gallery", "web.media_gallery", {}),
     "arrange": ("media.library", "web.media_library", {}),
     "notes": ("recording_note.title", "web.recording_notes", {}),
+    "reviews": ("review.title", "web.review_view", {}),
+    "dictionaries": ("nav.dictionaries", "web.dictionary_view", {}),
     "carry": ("media.carry_title", "web.carry_over", {}),
 }
 BUTTONS = {
@@ -35,11 +37,12 @@ BUTTONS = {
     "compare": "note_compare.title",
     "conclusions": "recording_note.edit",
     "backup_all": "management.full_backup",
+    "keep": "guide.keep",
 }
 # (flow, icon, number of steps, note under the steps)
 FLOWS = (("import", "file-up", 4, "home.guide_import_body"), ("search", "recording", 4, None),
          ("listen", "list-music", 3, None), ("releases", "release", 4, None),
-         ("notes", "notebook", 3, None), ("keep", "backup", 3, None))
+         ("notes", "notebook", 3, None), ("improve", "book", 4, None), ("keep", "backup", 3, None))
 TERMS = (("nav.recordings", "recording", "stated"), ("nav.sessions", "session", "stated"),
          ("nav.albums", "album", "stated"), ("media.edition", "edition", "own"),
          ("recording_note.title", "note", "own"))

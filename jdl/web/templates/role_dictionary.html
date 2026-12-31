@@ -15,15 +15,13 @@
 <section class="panel dictionary-notice">
 <h3>{{ ui_icon('info') }} {{ t('dictionary.change_title') }}</h3>
 <p>{{ t('dictionary.notice') }}</p>
-<details><summary>{{ t('dictionary.change_flow_title') }}</summary>
 <ol class="dictionary-flow">
 {% for icon,label in [('book','dictionary.change_step1'),('original','dictionary.change_step2'),('analysis','dictionary.change_step3'),('database','dictionary.change_step4')] %}
 <li>{{ ui_icon(icon) }} {{ t(label) }}</li>
 {% endfor %}
 </ol>
 {% if modifier %}<p class="muted">{{ t('dictionary.scope_notice') }}</p>{% endif %}
-</details>
-<a href="{{ url_for('web.sources_view') }}">{{ t('dictionary.reanalysis_link') }}</a>
+<p><a href="{{ url_for('web.review_view') }}">{{ t('dictionary.find_words', reviews=t('review.title')) }}</a>　<a href="{{ url_for('web.sources_view') }}">{{ t('dictionary.reanalysis_link') }}</a></p>
 </section>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% macro fields(role='', category='', aliases=[], locked=false) %}

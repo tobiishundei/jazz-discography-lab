@@ -121,7 +121,7 @@ JDLの現行実装と、今後の変更で維持する設計上の契約を説�
 
 `jdl/web/app.py` のFlaskアプリはIPv4ループバックを前提とし、`127.0.0.1` のHost制限、CSRF、セッションCookieのHttpOnly・SameSite Strict、CSP、no-storeなどの保護を維持する。遠隔利用・マルチユーザー向け公開サーバーとして設計していない。外部CDNや解析時の外部送信を前提としない。
 
-主要画面はホーム `/`、セッション `/sessions`、録音 `/recordings`、人物 `/personnel`、研究上の注意 `/reviews`、アルバム `/albums`、資料管理 `/sources`（取り込み `/sources/import`、その確認 `/sources/import/review`、アルバム資料 `/sources/albums`、バックアップ `/sources/backups` を含む）、辞書管理 `/dictionaries/roles`（`/dictionaries/modifiers`、`/dictionaries/modifiers/person` を含む）。詳細URL、検索パラメーター、内部IDは表示用語だけで変更しない。実行時の画面文言・書式変数は `jdl/web/locales/ja.json` と `en.json` が正本である。
+主要画面はホーム `/`、セッション `/sessions`、録音 `/recordings`、人物 `/personnel`、解析の確認 `/reviews`、アルバム `/albums`、資料管理 `/sources`（取り込み `/sources/import`、その確認 `/sources/import/review`、アルバム資料 `/sources/albums`、バックアップ `/sources/backups` を含む）、辞書管理 `/dictionaries/roles`（`/dictionaries/modifiers`、`/dictionaries/modifiers/person` を含む）。詳細URL、検索パラメーター、内部IDは表示用語だけで変更しない。実行時の画面文言・書式変数は `jdl/web/locales/ja.json` と `en.json` が正本である。
 
 | 表示用語 | 意味・区別 |
 | --- | --- |
@@ -137,7 +137,7 @@ JDLの現行実装と、今後の変更で維持する設計上の契約を説�
 | 人物記述 / Personnel Entry | 原資料の人物・役割等の記述 |
 | 関連人物候補 / Potentially Related Persons | 同じ原資料見出しに基づく候補。共演の確定ではない |
 | 収録先（原資料に基づく） / Releases (Based on Source) | 録音に関連付けた原資料の収録記述。物理リリースの外部検証ではない |
-| 研究上の注意 / Research Notes | 任意の確認情報。全件確認・修正を要求しない |
+| 解析の確認 / Analysis Check | 任意の確認情報。全件確認・修正を要求しない |
 | 人名の別名と辞書の別表記 | `person_aliases` と辞書のaliasesを区別 |
 
 検索フォームの条件・ソート・資料指定をページ移動で維持し、検索前、検索対象なし、0件、範囲外ページを区別する。件数は右寄せ、狭幅では表コンテナ内のスクロールを許容する。人物一覧の列幅は `.personnel-results` の既存設定を優先する。原資料と候補、技術情報、重要属性を区別し、詳細根拠を失わない。人物参照は原表記と明示演奏者記述の参照先を示し、別セッション由来という理由だけで要確認にしない。

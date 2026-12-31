@@ -314,13 +314,15 @@ html[lang="en"] .research-table th {overflow-wrap: normal; white-space: normal}
 .dictionary-table th:nth-child(3) {width: 20%}
 .dictionary-table th:nth-child(4) {width: 12%}
 .dictionary-table th:nth-child(5) {width: 26%}
-.review-table th:nth-child(1) {width: 22%}
-.review-table th:nth-child(2) {width: 23%}
-.review-table th:nth-child(3) {width: 39%}
-.review-table th:nth-child(4) {width: 16%}
+.review-table {min-width: 650px}
+.review-table th:nth-child(1) {width: 19%}
+.review-table th:nth-child(2) {width: 20%}
+.review-table th:nth-child(3) {width: 33%}
+.review-table th:nth-child(4) {width: 28%}
 .support-table td:first-child, .support-table td:last-child {min-width: 0}
 .support-page .pagination {margin-top: 12px; flex-wrap: wrap}
 .dictionary-notice {margin: 12px 0}
+.dictionary-notice h2 {margin-top: 0}
 .dictionary-notice details {margin: 8px 0}
 .dictionary-flow {padding-left: 24px}
 .dictionary-flow li {margin: 6px 0}
