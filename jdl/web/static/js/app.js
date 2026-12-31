@@ -10,15 +10,6 @@ document.getElementById("theme").addEventListener("click", () => {
     try { localStorage.setItem("jdl.theme", root.dataset.theme); } catch (_) { /* Session-only preference. */ }
 });
 
-// The further menu entries stay as the user left them; a page among them always shows them.
-(() => {
-    const more = document.getElementById("nav-more");
-    try { if (localStorage.getItem("jdl.menu.more") === "open") more.open = true; } catch (_) { /* Storage may be disabled. */ }
-    more.querySelector("summary").addEventListener("click", () => {
-        try { localStorage.setItem("jdl.menu.more", more.open ? "closed" : "open"); } catch (_) { /* This page only. */ }
-    });
-})();
-
 (() => {
     const tools = document.querySelector(".display-tools");
     if (!tools) return;

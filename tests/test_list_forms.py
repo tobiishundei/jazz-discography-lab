@@ -59,16 +59,17 @@ class ListFormTests(unittest.TestCase):
         self.assertEqual(response.status_code, status, (path, args))
         return BeautifulSoup(response.data, "html.parser")
 
-    def test_menu_shows_the_usual_entries_and_folds_the_rest(self):
+    def test_menu_shows_every_entry_under_its_heading(self):
         for lang in ("ja", "en"):
             self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
             nav = self.page("/").nav
-            more = nav.select_one("details#nav-more")
-            self.assertEqual(more.summary.get_text(strip=True), translate(lang, "nav.more"))
-            folded = [a["href"] for a in more.select("a")]
-            self.assertEqual(folded, ["/sessions", "/reviews", "/dictionaries/roles"])
-            self.assertEqual([a["href"] for a in nav.select("a") if a["href"] not in folded and a["href"] != "/shutdown"],
-                             ["/", "/recordings", "/personnel", "/albums", "/recording-notes", "/media/gallery", "/sources", "/guide"])
+            self.assertFalse(nav.select("details"))
+            shown = [a["href"] if a.name == "a" else a.get_text(strip=True) for a in nav.select("a, .nav-heading")]
+            self.assertEqual([entry for entry in shown if entry != "/shutdown"], [
+                "/", "/guide",
+                translate(lang, "nav.research"), "/recordings", "/sessions", "/personnel", "/albums",
+                translate(lang, "nav.own_research"), "/recording-notes", "/media/gallery",
+                translate(lang, "nav.prepare"), "/sources", "/reviews", "/dictionaries/roles"])
 
     def test_menu_marks_exactly_one_current_entry(self):
         self.add_link()
@@ -87,8 +88,6 @@ class ListFormTests(unittest.TestCase):
                 current = self.page(path, **args).select("nav [aria-current]")
                 self.assertEqual([a["href"] for a in current], [expected])
                 self.assertEqual(current[0]["aria-current"], "page" if path == expected else "location")
-                more = current[0].find_parent("nav").select_one("#nav-more")
-                self.assertEqual(more.has_attr("open"), current[0].find_parent("details") is more)
 
     def test_guide_shows_the_flows_without_changing_anything(self):
         def files():
