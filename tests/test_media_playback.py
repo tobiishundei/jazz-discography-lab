@@ -247,14 +247,14 @@ class PlaybackWebTests(unittest.TestCase):
         self.client.set_cookie("jdl_language", "ja", domain="127.0.0.1")
         pages = ("/recordings?page=1",)
         for path in pages:
-            self.assertNotIn('value="stay"', self.client.get(path, base_url=self.BASE).get_data(as_text=True))
+            self.assertNotIn('action="/media/open"', self.client.get(path, base_url=self.BASE).get_data(as_text=True))
         self.prepare()
         for path in pages:
             html = self.client.get(path, base_url=self.BASE).get_data(as_text=True)
-            self.assertEqual(html.count('name="back" value="stay"'), 1, path)
+            self.assertEqual(html.count('action="/media/open"'), 1, path)
             self.assertNotIn("#register-source", html)
         with patch("jdl.web.media_views.launch_source") as launch:
-            response = self.post("/media/open", **self.fields, back="stay")
+            response = self.post("/media/open", **self.fields)
             self.assertEqual(response.status_code, 204)
             self.assertEqual(response.data, b"")
             launch.assert_called_once()
@@ -312,9 +312,8 @@ class PlaybackWebTests(unittest.TestCase):
         self.client.set_cookie("jdl_language", "ja", domain="127.0.0.1")
         html = self.client.get(f"/media/edition/{edition_id}", base_url=self.BASE).get_data(as_text=True)
         self.assertEqual(html.count('action="/media/open"'), 1)
-        self.assertIn('name="back" value="stay"', html)
         with patch("jdl.web.media_views.launch_source") as launch:
-            response = self.post("/media/open", **self.fields, back="stay")
+            response = self.post("/media/open", **self.fields)
             self.assertEqual((response.status_code, response.data, response.location), (204, b"", None))
             launch.assert_called_once()
             self.assertEqual(self.post("/media/open", **self.fields, back="https://example.invalid").status_code, 400)
@@ -323,9 +322,8 @@ class PlaybackWebTests(unittest.TestCase):
         self.repo.create_media(loose, "external_url", "https://example.invalid/loose")
         html = self.client.get("/media", base_url=self.BASE).get_data(as_text=True)
         self.assertEqual(html.count('action="/media/open"'), 1)
-        self.assertIn('name="back" value="stay"', html)
         # A problem is still explained, on the page of the track.
-        response = self.post("/media/open", **(self.fields | {"fingerprint": "0" * 64}), back="stay")
+        response = self.post("/media/open", **(self.fields | {"fingerprint": "0" * 64}))
         self.assertEqual((response.status_code, response.location), (303, f"/media/track/{self.tid}"))
         self.assertIn('role="status"', self.get(response.location).get_data(as_text=True))
         self.launcher.assert_not_called()
@@ -344,11 +342,11 @@ class PlaybackWebTests(unittest.TestCase):
                 self.assertIn(self.fields["fingerprint"], html)
                 self.assertIn("リンクを開く" if lang=="ja" else "Open link", html)
         self.launcher.assert_not_called()
-        response = self.post("/media/open", **self.fields)
-        self.assertEqual(response.status_code, 303)
-        self.assertEqual(response.location, f"/media/track/{self.tid}")
-        self.assertIn("external app open was requested", self.get(response.location).get_data(as_text=True))
-        response = self.post("/media/open", **self.fields, link_id=str(self.link))
+        for fields in (self.fields, self.fields | {"link_id": str(self.link)}):
+            response = self.post("/media/open", **fields)
+            self.assertEqual((response.status_code, response.data, response.location), (204, b"", None))
+        # Only a problem leads to another page: the recording's own one when the button belongs to it.
+        response = self.post("/media/open", **(self.fields | {"fingerprint": "0" * 64}), link_id=str(self.link))
         self.assertEqual(response.status_code, 303)
         self.assertTrue(response.location.startswith("/recordings/detail?"))
         self.assertEqual(self.get(response.location).status_code, 200)

@@ -101,7 +101,14 @@ class CompareTests(MatchCase):
             self.assertEqual({(m["basis"], m["confirmation"]) for m in note["members"]}, {("Same numbers", "confirmed")})
             self.assertEqual(self.get(f"/recording-notes/{note['note_id']}").status_code, 200)
         # The checked track is the discography recording itself.
-        self.assertIsNotNone(self.notes.for_place(self.place("First Tune")))
+        note = self.notes.for_place(self.place("First Tune"))
+        self.assertIsNotNone(note)
+        shown = self.soup(f"/recording-notes/{note['note_id']}").select("#note-recordings thead a.button")
+        self.assertEqual(sorted(a.get_text(strip=True) for a in shown),
+                         [self.t("recording_note.open_album"), self.t("album.open_recording")])
+        other = self.soup(next(a["href"] for a in shown if "/recordings/" in a["href"])).select_one("#same-recordings li")
+        self.assertIn(self.t("recording_note.album_track"), other.get_text())
+        self.assertIn("/albums/detail", other.a["href"])
         page = self.soup(self.compare())
         self.assertEqual(page.get_text().count(self.t("note_compare.state.together")), 2)
         self.assertNotIn("pair_0", str(page))
@@ -185,7 +192,11 @@ class CompareTests(MatchCase):
         page = f"/albums/detail?{address}"
         self.assertFalse(self.soup(page).select("#album-notes .media-open"))
         self.notes.create_track(note["note_id"], title="Audio", media=("spotify_uri", self.SPOTIFY), **dict(basis=None, confirmation="confirmed"))
-        self.assertEqual(len(self.soup(page).select("#album-notes .media-open")), 1)
+        button = self.soup(page).select("#album-notes .media-open")
+        self.assertEqual(len(button), 1)
+        with mock.patch("jdl.web.media_views.launch_source"):
+            fields = {i["name"]: i["value"] for i in button[0].select("input") if i["name"] != "csrf"}
+            self.assertEqual(self.send("/media/open", **fields).status_code, 204)
         source = self.source(OTHER)
         self.store.set_enabled(source["album_source_id"], source["revision"], False)
         text = self.soup(f"/recording-notes/{note['note_id']}").get_text()

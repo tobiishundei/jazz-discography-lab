@@ -170,6 +170,18 @@ def _track_summaries(snapshot):
             for track in snapshot["edition_tracks"]]
 
 
+def _other_members(repository, notes, note):
+    """The other recordings and album tracks on the note of a recording, while their pages can be opened."""
+    from .note_statements import album_member_states
+    found = notes.get(note["note_id"]) if note else None
+    rows = [row for row in found["members"] if row["member_id"] != note["member_id"]] if found else []
+    for row in rows:
+        if row["kind"] == "recording":
+            row.update(member_state(repository, row))
+    album_member_states(rows)
+    return [row for row in rows if row["url"]]
+
+
 def recording_panel(item):
     """Failure in the sidecar must never hide original recording details."""
     try:
@@ -189,12 +201,13 @@ def recording_panel(item):
                     sources=_open_sources(data["media_sources"], track["track_id"])))
         linked_ids = {link["track_id"] for link in links}
         notes = RecordingNotes(repository)
+        note = notes.for_place(recording_place(ref))
         shared = [dict(track=tracks[track_id], edition=editions.get(tracks[track_id]["edition_id"]), review=review,
                        sources=_open_sources(data["media_sources"], track_id))
                   for track_id, review in sorted(notes.shared_tracks().of_recording(identity(ref)).items())
                   if track_id not in linked_ids]
         return dict(ref=ref, links=links, unavailable=False, csrf=csrf_token(),
-            note=notes.for_place(recording_place(ref)), shared=shared,
+            note=note, same=_other_members(repository, notes, note), shared=shared,
             unlinked_tracks=[track for track in _track_summaries(data) if track["track_id"] not in linked_ids],
             editions=data["editions"], initialized=repository.path.exists())
     except ERRORS:
@@ -608,8 +621,7 @@ def media_open():
     _post()
     required = {"csrf", "media_id", "fingerprint"}
     if (request.remote_addr != "127.0.0.1" or request.args or request.files
-            or set(request.form) - {"link_id", "back", "origin"} != required
-            or request.form.get("back", "stay") != "stay"):
+            or set(request.form) - {"link_id", "origin"} != required):
         abort(400)
     try:
         r = repo()
@@ -634,10 +646,7 @@ def media_open():
         except MediaOpenError as exc:
             flash(t("media." + exc.reason))
         else:
-            # A button in a list leaves the person where they are, without loading the page again.
-            if request.form.get("back") == "stay":
-                return "", 204
-            flash(t("media.open_requested"))
+            return "", 204  # The person stays where they are; the page is not loaded again.
         return redirect(destination, code=303)
     except ERRORS as exc:
         return _error(exc)

@@ -60,10 +60,10 @@
 {%- endmacro %}
 
 {% macro listen(button) -%}
-{% if button %}<div class="media-listen">{{ open_button(button.source,button.csrf,'stay',button.link_id) }}{% if button.needs_review %}<span class="media-tag">{{ t('media.needs_review') }}</span>{% endif %}</div>{% endif %}
+{% if button %}<div class="media-listen">{{ open_button(button.source,button.csrf,button.link_id) }}{% if button.needs_review %}<span class="media-tag">{{ t('media.needs_review') }}</span>{% endif %}</div>{% endif %}
 {%- endmacro %}
-{% macro open_button(source,token,back=none,link_id=none,large=false) -%}
-{% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-open"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{{ origin_field() }}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}<button type="submit" class="button-primary{{ '' if large else ' button-small' }}" title="{{ source.locator }}">▶ {{ t('media.open_kind_' ~ source.kind) }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
+{% macro open_button(source,token,link_id=none,large=false) -%}
+{% if source.openable %}<form method="post" action="{{ url_for('web.media_open') }}" class="media-open"><input type="hidden" name="csrf" value="{{ token }}"><input type="hidden" name="media_id" value="{{ source.media_id }}"><input type="hidden" name="fingerprint" value="{{ source.fingerprint }}">{{ origin_field() }}{% if link_id is not none %}<input type="hidden" name="link_id" value="{{ link_id }}">{% endif %}<button type="submit" class="button-primary{{ '' if large else ' button-small' }}" title="{{ source.locator }}">▶ {{ t('media.open_kind_' ~ source.kind) }}</button></form>{% else %}<p class="muted">{{ t('media.open_physical_note') }}</p>{% endif %}
 {%- endmacro %}
 {% macro media_tabs(unsorted=0) -%}<h1>{{ ui_icon('release') }} {{ t('media.gallery') }}</h1>
 <div class="dictionary-tabs" aria-label="{{ t('media.gallery') }}">

@@ -107,10 +107,11 @@ class ReturnLinkTests(unittest.TestCase):
         fields.pop("csrf")
         with patch("jdl.web.media_views.launch_source"):
             response = self.post("/media/open", **fields)
+            self.assertEqual((response.status_code, response.location), (204, None))
+            fields["fingerprint"] = "0" * 64
+            response = self.post("/media/open", **fields)
             self.assertEqual(query(response.location)["origin"], [origin])
             fields.pop("link_id")
-            response = self.post("/media/open", **(fields | {"back": "stay"}))
-            self.assertEqual((response.status_code, response.location), (204, None))
             response = self.post("/media/open", **(fields | {"origin": "https://example.invalid/"}))
             self.assertEqual(response.location, "/media/track/1")
         response = self.post("/media/action", action="update_track", track_id="1", title="Renamed", origin=origin)

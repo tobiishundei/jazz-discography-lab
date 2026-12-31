@@ -327,6 +327,39 @@ class PageTests(NoteCase):
                              (translate(lang, "recording_note.open"), "/recording-notes/1"))
         self.assertEqual(self.soup(self.address("First Tune", "/recording-notes/add")).select("main form"), [])
 
+    def test_recordings_on_a_note_lead_to_each_other(self):
+        self.add(confirmation="confirmed")
+        self.assertFalse(self.soup(self.address("First Tune")).select("#same-recordings"))
+        self.add("Second Tune", "recording_note.add_submit", note_id="1")
+        for lang in ("ja", "en"):
+            self.client.set_cookie("jdl_language", lang, domain="127.0.0.1")
+            page = self.soup("/recording-notes/1").select_one("#note-recordings")
+            buttons = page.select("thead a.button")
+            self.assertEqual([b.get_text(strip=True) for b in buttons], [translate(lang, "album.open_recording")] * 2)
+            addresses = [b["href"] for b in buttons]
+            self.assertEqual([a["href"] for a in page.select("article h3 a")], addresses)
+            for own, other, title in ((0, 1, "Second Tune"), (1, 0, "First Tune")):
+                links = self.soup(addresses[own]).select("#same-recordings a")
+                self.assertEqual([a["href"] for a in links], [addresses[other]])
+                self.assertIn(title, links[0].get_text())
+        state = get_metadata(self.paths.database_path, self.session_id)
+        set_enabled(self.paths.database_path, self.session_id, enabled=False, expected_revision=state["revision"])
+        self.assertFalse(self.soup("/recording-notes/1").select("#note-recordings thead a, #note-recordings h3 a"))
+
+    def test_every_play_button_leaves_the_page_where_it_is(self):
+        self.add()
+        self.add("Second Tune", "recording_note.add_submit", note_id="1")
+        self.notes.create_track(1, title="Audio", media=("spotify_uri", self.SPOTIFY), **SURE)
+        for path in ("/recording-notes/1", self.address("First Tune"), "/media/track/1", "/media", "/recordings?page=1"):
+            forms = self.soup(path).select('form[action="/media/open"]')
+            self.assertTrue(forms, path)
+            for form in forms:
+                fields = {i["name"]: i["value"] for i in form.select("input") if i["name"] != "csrf"}
+                with mock.patch("jdl.web.media_views.launch_source") as launch:
+                    response = self.send("/media/open", **fields)
+                self.assertEqual((response.status_code, response.location), (204, None), path)
+                launch.assert_called_once()
+
     def test_likely_notes_come_first_but_nothing_is_chosen(self):
         self.notes.create("Unrelated")
         self.notes.create("first  tune")
